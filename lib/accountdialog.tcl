@@ -103,6 +103,9 @@ proc accdlg::build_list {f} {
     tooltip::add $f.pm.del [mc "Remove account"]
     pack $f.pm.add $f.pm.del -side left -padx {0 4}
     pack $f.tv -fill both -expand 1
+    # Hint below the empty list, shown by fill_list when there is no account
+    ttk::label $f.empty -text [mc "No account yet. Add one with \"+\"."] \
+        -style Muted.TLabel -wraplength 220 -justify left
     pack $f.pm -fill x -pady {6 0}
 }
 
@@ -334,6 +337,12 @@ proc accdlg::fill_list {} {
             continue
         }
         $tv insert {} end -id $id -text [list_text $id]
+    }
+    # No account: show the hint right above the "+" button
+    if {[llength [$tv children {}]] == 0} {
+        pack $w.f.left.empty -before $w.f.left.pm -anchor w -pady {6 0}
+    } else {
+        pack forget $w.f.left.empty
     }
 }
 

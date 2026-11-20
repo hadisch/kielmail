@@ -146,3 +146,4 @@
 ::msgcat::mcset de "Remove the account \"%s\"? The mails on the server are not affected." "Das Konto „%s“ entfernen? Die Mails auf dem Server bleiben unberührt."
 ::msgcat::mcset de "Also delete the local mails" "Lokale Mails ebenfalls löschen"
 ::msgcat::mcset de "Remove" "Entfernen"
+::msgcat::mcset de "No account yet. Add one with \"+\"." "Noch kein Konto. Mit „+“ ein Konto hinzufügen."

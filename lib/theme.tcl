@@ -178,15 +178,23 @@ proc theme::_style_ttk {} {
     # Entries
     ttk::style configure TEntry -padding {5 3} \
         -lightcolor $c(field) -darkcolor $c(field)
+    # Disabled fields get the window background, so one can see
+    # at once that nothing can be typed into them
     ttk::style map TEntry \
-        -bordercolor [list focus $c(accent)] \
-        -lightcolor  [list focus $c(accent)]
+        -fieldbackground [list disabled $c(bg)] \
+        -lightcolor  [list disabled $c(bg) focus $c(accent)] \
+        -darkcolor   [list disabled $c(bg)] \
+        -bordercolor [list focus $c(accent)]
+    ttk::style map TSpinbox \
+        -fieldbackground [list disabled $c(bg)] \
+        -lightcolor  [list disabled $c(bg)] \
+        -darkcolor   [list disabled $c(bg)]
     ttk::style configure TCombobox -padding {5 3} -arrowcolor $c(muted) \
         -background $c(field) -lightcolor $c(field) -darkcolor $c(field)
     # clam draws a focused read-only combobox in the selection colours
     # (white text); we keep the field colours, so the text stays readable
     ttk::style map TCombobox \
-        -fieldbackground [list readonly $c(field)] \
+        -fieldbackground [list disabled $c(bg) readonly $c(field)] \
         -foreground [list disabled $c(disfg) {readonly focus} $c(fg)] \
         -bordercolor [list focus $c(accent)]
 
