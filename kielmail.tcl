@@ -39,8 +39,16 @@ package require Tk 8.6
 source -encoding utf-8 [file join $root lib theme.tcl]
 # Check for the external programs (mbsync, msmtp, ...)
 source -encoding utf-8 [file join $root lib syscheck.tcl]
+# Central table of keyboard shortcuts
+source -encoding utf-8 [file join $root lib keys.tcl]
+# Actions started from menus, keys and toolbar buttons
+source -encoding utf-8 [file join $root lib actions.tcl]
+# Small tooltips for the toolbar
+source -encoding utf-8 [file join $root lib tooltip.tcl]
 # Menu bar of the main window
 source -encoding utf-8 [file join $root lib menus.tcl]
+# Main window: toolbar and three columns
+source -encoding utf-8 [file join $root lib mainwindow.tcl]
 
 # --- Start ------------------------------------------------------------------------
 fonts::setup                             ;# creates the font "mailfont"
@@ -50,6 +58,8 @@ set mode [settings::get general mode light]
 if {$mode ni {light dark}} {
     set mode light
 }
+# Shared by the switch in the toolbar and the menu: 0 = light, 1 = dark
+set dark [expr {$mode eq "dark"}]
 theme::apply $mode
 
 # Hide the main window while checking: without the required
@@ -58,11 +68,8 @@ wm withdraw .
 syscheck::run
 syscheck::check_required
 
-# Main window (built in a later step)
-wm title . "KielMail $version"
-wm iconphoto . -default img::kielmail-logo-64
-wm geometry . 1180x680
-menus::build
+# Main window with menus, toolbar and three columns
+mainwindow::build
 wm deiconify .
 
 # Notice about missing optional programs, shown over the main window

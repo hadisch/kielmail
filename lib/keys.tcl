@@ -1,0 +1,120 @@
+# KielMail - central table of keyboard shortcuts (DESIGN.md, section 15)
+#
+# All key bindings are defined here and nowhere else. To change a key,
+# change the table. Every action is a command action::<name> (actions.tcl).
+#
+# Usage:
+#   keys::init              ;# once at start: bind the global keys
+#   keys::attach <widget>   ;# single keys (j, k, r, ...) for this widget
+#   keys::label <action>    ;# text for menus and tooltips, e.g. "Ctrl+N"
+
+namespace eval keys {
+    # One line per entry:
+    #   action   name of the action (command action::<action>)
+    #   scope    global = everywhere in KielMail (Ctrl keys)
+    #            mail   = only in the conversation list and the card view,
+    #                     never in entry fields (single keys like Mutt)
+    #            tk     = Tk handles the key itself; only shown in the menu
+    #   events   Tk key events; written as Tk itself reports them
+    #            (<Control-Key-n>, not <Control-n>), see keys::init
+    #   shown    text in menus and tooltips ("" = none). "Ctrl", "Shift"
+    #            and "Del" are translated by keys::label.
+    variable table {
+        compose        global {<Control-Key-n>}                 "Ctrl+N"
+        get_mail       global {<Key-F5>}                        "F5"
+        quit           global {<Control-Key-q>}                 "Ctrl+Q"
+        find           global {<Control-Key-f>}                 "Ctrl+F"
+        preferences    global {<Control-Key-comma>}             "Ctrl+,"
+        toggle_mode    global {<Control-Key-d>}                 "Ctrl+D"
+        larger_text    global {<Control-Key-plus> <Control-Key-KP_Add> <Control-Key-equal>} "Ctrl++"
+        smaller_text   global {<Control-Key-minus> <Control-Key-KP_Subtract>} "Ctrl+-"
+        show_source    global {<Control-Key-u>}                 "Ctrl+U"
+        reply          global {<Control-Key-r>}                 "Ctrl+R"
+        reply_all      global {<Control-Key-R>}                 "Ctrl+Shift+R"
+        forward        global {<Control-Key-l>}                 "Ctrl+L"
+
+        undo           tk     {}                                "Ctrl+Z"
+        cut            tk     {}                                "Ctrl+X"
+        copy           tk     {}                                "Ctrl+C"
+        paste          tk     {}                                "Ctrl+V"
+        select_all     tk     {}                                "Ctrl+A"
+
+        next_conv      mail   {<Key-j> <Key-Down>}              ""
+        prev_conv      mail   {<Key-k> <Key-Up>}                ""
+        open_conv      mail   {<Key-Return>}                    ""
+        page_down      mail   {<Key-space>}                     ""
+        next_unread    mail   {<Key-Tab>}                       ""
+        change_folder  mail   {<Key-c>}                         ""
+        compose        mail   {<Key-m>}                         ""
+        reply          mail   {<Key-r>}                         ""
+        reply_all      mail   {<Key-g>}                         ""
+        forward        mail   {<Key-f>}                         ""
+        archive        mail   {<Key-a>}                         ""
+        move           mail   {<Key-s>}                         ""
+        delete         mail   {<Key-d> <Key-Delete>}            "Del"
+        toggle_read    mail   {<Key-N>}                         ""
+        toggle_star    mail   {<Key-F>}                         ""
+        toggle_headers mail   {<Key-h>}                         ""
+        search         mail   {<Key-slash>}                     ""
+        shortcuts      mail   {<Key-question>}                  ""
+    }
+}
+
+# Bind all keys of the table
+proc keys::init {} {
+    variable table
+
+    # Ctrl+A selects all (Tk itself only uses Ctrl+/ on Linux and
+    # moves to the start of the line with Ctrl+A, like Emacs)
+    free <Control-Key-a>
+    event add <<SelectAll>> <Control-Key-a>
+
+    foreach {action scope events shown} $table {
+        foreach ev $events {
+            if {$scope eq "global"} {
+                free $ev
+                bind all $ev [list action::$action]
+            } elseif {$scope eq "mail"} {
+                # "break": the widget itself must not handle the key too
+                bind MailKeys $ev "[list action::$action]; break"
+            }
+        }
+    }
+}
+
+# Tk uses some Ctrl keys in entry and text fields like Emacs does
+# (Ctrl+D deletes a character, Ctrl+F moves forward, ...). Remove those
+# bindings, otherwise Ctrl+D would delete a character AND switch the mode.
+proc keys::free {ev} {
+    # 1. Virtual events such as <<NextChar>> that contain this key
+    foreach virtual [event info] {
+        if {$ev in [event info $virtual]} {
+            event delete $virtual $ev
+        }
+    }
+    # 2. Direct bindings of the widget classes; a comment as binding
+    #    means "do nothing", the binding on "all" still works.
+    foreach class {Text Entry TEntry Spinbox TSpinbox TCombobox} {
+        if {[bind $class $ev] ne ""} {
+            bind $class $ev {# used by KielMail, see keys.tcl}
+        }
+    }
+}
+
+# Give a widget the single keys (scope "mail"). The tag MailKeys comes
+# first, so its bindings are handled before those of the widget class.
+proc keys::attach {w} {
+    bindtags $w [linsert [bindtags $w] 0 MailKeys]
+}
+
+# Text of the key for menus and tooltips, e.g. "Strg+N" in German.
+# Returns "" if the action has no key to show.
+proc keys::label {action} {
+    variable table
+    foreach {name scope events shown} $table {
+        if {$name eq $action && $shown ne ""} {
+            return [string map [list Ctrl [mc "Ctrl"] Shift [mc "Shift"] Del [mc "Del"]] $shown]
+        }
+    }
+    return ""
+}

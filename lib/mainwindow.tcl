@@ -1,0 +1,150 @@
+# KielMail - main window: toolbar and three columns (DESIGN.md, section 3)
+#
+# Built like the prototype tests/themetest.tcl. The three columns are
+# still empty and only show a placeholder text.
+#
+# Usage:
+#   mainwindow::build       ;# once at start, after theme::apply
+
+namespace eval mainwindow {}
+
+proc mainwindow::build {} {
+    wm title . "KielMail"
+    wm iconphoto . -default img::kielmail-logo-64
+    wm geometry . 1180x680
+    # Closing the window is the same as Ctrl+Q
+    wm protocol . WM_DELETE_WINDOW action::quit
+
+    menus::build
+    toolbar
+    columns
+    keys::init
+
+    # Colours of the placeholder texts depend on the mode
+    theme::on_change mainwindow::colour_tags
+    colour_tags
+}
+
+# Tooltip with the key, e.g. "Reply (Ctrl+R)"
+proc mainwindow::tip {w text action} {
+    set key [keys::label $action]
+    if {$key ne ""} {
+        set text [mc "%s (%s)" $text $key]
+    }
+    tooltip::add $w $text
+}
+
+# --- Toolbar ---------------------------------------------------------------------------
+proc mainwindow::toolbar {} {
+    ttk::frame .tb -style Toolbar.TFrame -padding {8 5}
+
+    # Left: logo and "Compose"
+    ttk::label .tb.logo -image img::kielmail-logo-28 -style Toolbar.TLabel
+    ttk::button .tb.compose -text [mc "Compose"] -image img::compose \
+        -compound left -style Toolbutton -command action::compose
+    tip .tb.compose [mc "New message"] compose
+
+    # Above the list: search field (only with notmuch, DESIGN.md section 22)
+    ttk::separator .tb.s1 -orient vertical
+    ttk::label .tb.sicon -image img::search -style Toolbar.TLabel
+    ttk::entry .tb.search -width 24
+    if {![syscheck::have notmuch]} {
+        .tb.search state disabled
+    }
+    tooltip::add .tb.search [mc "Search"]
+
+    # Above the conversation: reply, reply all, forward
+    ttk::separator .tb.s2 -orient vertical
+    ttk::button .tb.reply    -image img::reply    -style Toolbutton -command action::reply
+    ttk::button .tb.replyall -image img::replyall -style Toolbutton -command action::reply_all
+    ttk::button .tb.forward  -image img::forward  -style Toolbutton -command action::forward
+    tip .tb.reply    [mc "Reply"]     reply
+    tip .tb.replyall [mc "Reply all"] reply_all
+    tip .tb.forward  [mc "Forward"]   forward
+
+    # Right of it: archive and delete
+    ttk::button .tb.archive -image img::tb-archive -style Toolbutton -command action::archive
+    ttk::button .tb.trash   -image img::tb-trash   -style Toolbutton -command action::delete
+    tip .tb.archive [mc "Archive"] archive
+    tip .tb.trash   [mc "Delete"]  delete
+
+    # Far right: sun - switch - moon (DESIGN.md, section 9).
+    # Same variable as the menu entry View -> Light / dark.
+    ttk::label .tb.sun  -image img::sun  -style Toolbar.TLabel
+    ttk::checkbutton .tb.switch -style Switch.TCheckbutton \
+        -variable ::dark -command action::apply_mode -takefocus 1
+    ttk::label .tb.moon -image img::moon -style Toolbar.TLabel
+    tip .tb.switch [mc "Light / dark"] toggle_mode
+
+    pack .tb.logo .tb.compose -side left -padx {0 8}
+    pack .tb.s1 -side left -fill y -padx 6
+    pack .tb.sicon .tb.search -side left -padx {0 4}
+    pack .tb.s2 -side left -fill y -padx 8
+    pack .tb.reply .tb.replyall .tb.forward -side left
+    pack .tb.moon .tb.switch .tb.sun -side right -padx 2
+    pack .tb.trash .tb.archive -side right -padx {0 16}
+    pack .tb -fill x
+    ttk::separator .tbline -orient horizontal
+    pack .tbline -fill x
+}
+
+# --- Three columns --------------------------------------------------------------------
+proc mainwindow::columns {} {
+    ttk::panedwindow .pw -orient horizontal
+    pack .pw -fill both -expand 1
+
+    # Left: accounts and folders (ttk::treeview, DESIGN.md section 18)
+    ttk::frame .left
+    ttk::treeview .left.tv -show tree -columns count -selectmode browse
+    # Wide enough for folder names and for the placeholder text
+    # (+ 30 pixels for the indent of the tree)
+    set placeholder [mc "No accounts set up yet"]
+    set width [expr {[font measure TkDefaultFont $placeholder] + 30}]
+    if {$width < 190} {
+        set width 190
+    }
+    .left.tv column #0 -width $width
+    .left.tv column count -width 34 -anchor e
+    ttk::scrollbar .left.sb -orient vertical -command {.left.tv yview}
+    .left.tv configure -yscrollcommand {.left.sb set}
+    pack .left.sb -side right -fill y
+    pack .left.tv -fill both -expand 1
+    .left.tv insert {} end -text $placeholder -tags placeholder
+    .pw add .left -weight 0
+
+    # Middle: list of conversations (text widget, DESIGN.md section 17)
+    ttk::frame .mid
+    text .mid.t -wrap word -width 40 -cursor arrow -padx 12 -pady 12 \
+        -font TkDefaultFont
+    ttk::scrollbar .mid.sb -orient vertical -command {.mid.t yview}
+    .mid.t configure -yscrollcommand {.mid.sb set}
+    pack .mid.sb -side right -fill y
+    pack .mid.t -fill both -expand 1
+    .mid.t insert end [mc "The conversations of the selected folder will appear here."] placeholder
+    .mid.t configure -state disabled
+    theme::register_text .mid.t
+    keys::attach .mid.t
+    .pw add .mid -weight 0
+
+    # Right: conversation as cards (text widget, DESIGN.md section 4)
+    ttk::frame .right
+    text .right.t -wrap word -cursor arrow -padx 14 -pady 12 -font mailfont
+    ttk::scrollbar .right.sb -orient vertical -command {.right.t yview}
+    .right.t configure -yscrollcommand {.right.sb set}
+    pack .right.sb -side right -fill y
+    pack .right.t -fill both -expand 1
+    .right.t insert end [mc "Select a conversation to read it."] placeholder
+    .right.t configure -state disabled
+    theme::register_text .right.t
+    keys::attach .right.t
+    .pw add .right -weight 1
+}
+
+# Placeholder texts in grey; called again after every switch of the mode
+proc mainwindow::colour_tags {} {
+    .left.tv tag configure placeholder -foreground [theme::color muted]
+    .mid.t   tag configure placeholder -foreground [theme::color muted]
+    # Not in the mail font: it is a note from KielMail, not mail text
+    .right.t tag configure placeholder -foreground [theme::color muted] \
+        -font TkDefaultFont
+}

@@ -1,0 +1,70 @@
+# KielMail - actions (DESIGN.md, sections 11 and 15)
+#
+# Every function that can be started from the menu, a key or a toolbar
+# button is a command action::<name>. Menu, key and button all call the
+# same command, so it is written only once.
+
+namespace eval action {}
+
+# --- Not yet implemented --------------------------------------------------------
+# These actions exist already, so that menus and keys can use them.
+# They do nothing yet and will be filled in later steps.
+foreach name {
+    compose get_mail save_message save_attachments
+    find preferences
+    larger_text smaller_text expand_all collapse_all show_source open_browser
+    reply reply_all forward toggle_read toggle_star move archive delete
+    edit_accounts sync_contacts
+    shortcuts about
+    next_conv prev_conv open_conv page_down next_unread change_folder
+    search toggle_headers
+} {
+    proc action::$name {} {}
+}
+
+# --- Program ----------------------------------------------------------------------
+
+# Quit KielMail (Ctrl+Q, menu, closing the window)
+proc action::quit {} {
+    exit
+}
+
+# Help -> System check
+proc action::system_check {} {
+    syscheck::dialog
+}
+
+# --- Light / dark mode ---------------------------------------------------------------
+# The variable ::dark (0 = light, 1 = dark) is shared by the switch in the
+# toolbar and the menu entry, so both always show the current state.
+
+# Switch to the mode in ::dark and save it in the settings file
+proc action::apply_mode {} {
+    set mode [expr {$::dark ? "dark" : "light"}]
+    theme::apply $mode
+    settings::put general mode $mode
+    settings::save
+}
+
+# Ctrl+D: switch to the other mode
+proc action::toggle_mode {} {
+    set ::dark [expr {!$::dark}]
+    apply_mode
+}
+
+# --- Edit menu ------------------------------------------------------------------------
+# Tk entry and text widgets already know these as virtual events;
+# the menu only sends the event to the widget that has the focus.
+
+proc action::send_event {event} {
+    set w [focus]
+    if {$w ne ""} {
+        event generate $w $event
+    }
+}
+
+proc action::undo {}       { send_event <<Undo>> }
+proc action::cut {}        { send_event <<Cut>> }
+proc action::copy {}       { send_event <<Copy>> }
+proc action::paste {}      { send_event <<Paste>> }
+proc action::select_all {} { send_event <<SelectAll>> }
