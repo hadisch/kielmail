@@ -235,3 +235,6 @@
 ::msgcat::mcset de "%d bytes" "%d Bytes"
 ::msgcat::mcset de "%d KB" "%d KB"
 ::msgcat::mcset de "%d MB" "%d MB"
+
+# --- Actions on mails (lib/mailops.tcl) ---
+::msgcat::mcset de "This account has no archive folder. Please choose one in \"Edit accounts\", tab \"Folders\"." "Dieses Konto hat keinen Archivordner. Bitte unter „Konten bearbeiten“, Reiter „Ordner“, einen wählen."

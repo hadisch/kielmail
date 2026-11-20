@@ -89,29 +89,14 @@ proc cardview::unread_files {conversation} {
     return $result
 }
 
-# Mark the unread mails as read: mails in new/ first go to cur/ (minc,
-# like every Maildir program), then mflag -S. Then the list and the
+# Mark the unread mails as read (mailops::flag). Then the list and the
 # counters are loaded again; the server learns it with the next fetch.
 proc cardview::mark_read {conversation id folder} {
     set unread [unread_files $conversation]
     if {[llength $unread] == 0} {
         return
     }
-    set dir [folders::path $id $folder]
-    if {[catch {
-        # minc prints the new names of the mails it moved
-        set moved [exec -ignorestderr minc $dir]
-        set new_name {}
-        foreach file [split $moved \n] {
-            dict set new_name [threads::uid $file] $file
-        }
-        set list {}
-        foreach file $unread {
-            set uid [threads::uid $file]
-            lappend list [expr {[dict exists $new_name $uid] ? [dict get $new_name $uid] : $file}]
-        }
-        exec -ignorestderr mflag -S << [join $list \n]
-    } err]} {
+    if {[catch {mailops::flag $unread S 1} err]} {
         mainwindow::status [mc "The mails could not be marked as read."] error
         return
     }

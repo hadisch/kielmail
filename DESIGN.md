@@ -702,6 +702,23 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
   betreffen nur die Mails im aktuellen Ordner. Eigene Antworten bleiben
   im Gesendet-Ordner.
 
+### Aktionen auf Mails
+
+- **Löschen** (`d`, `Entf`): in den Papierkorb. **Im Papierkorb selbst**
+  endgültig, nach einer Rückfrage.
+- **Danach** ist die nächste Unterhaltung darunter ausgewählt, am Ende
+  der Liste die darüber.
+- **`N`** (gelesen/ungelesen): Ist etwas ungelesen, wird alles gelesen;
+  sonst wird die neueste Mail ungelesen. **`F`** (Stern): Hat eine Mail
+  einen Stern, verlieren alle ihn; sonst bekommt die neueste einen.
+  Jeweils nur Mails im aktuellen Ordner (wie Geary).
+- **Server:** 5 Sekunden nach der letzten Aktion ruft KielMail das Konto
+  ab; mehrere Aktionen hintereinander landen so in einem Abruf.
+- Läuft gerade ein Abruf des Kontos, wartet die Aktion, bis er fertig
+  ist (mbsync und KielMail verschieben nie gleichzeitig Dateien).
+- Flags setzt `mflag` (mblaze); Mails in `new/` verschiebt vorher `minc`
+  nach `cur/`.
+
 ### Umsetzung
 
 - `ttk::treeview` zeigt pro Eintrag nur eine Zeile. Die Liste ist
@@ -820,6 +837,9 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 - Alle als gelesen markieren
 
 Rechtsklick auf den Kontonamen bietet nur „Neuer Ordner“.
+Rechtsklick auf den Papierkorb bietet zusätzlich **„Papierkorb leeren“**,
+auf Spam **„Spam leeren“**: endgültig, nach einer Rückfrage mit der Zahl
+der Mails.
 
 - **Eigene Ordner** sind alle außer den sechs Standardordnern, also
   auch die Jahresordner im Archiv.
@@ -1088,6 +1108,8 @@ vorhanden sind.
 - [x] Farben der Symbole in der Liste (Abschnitt 17)
 - [x] Kartenansicht: Anzeige bei Auswahl, gelesen beim Anzeigen (Abschnitt 4)
 - [x] Kartenansicht: Zitate ab 4 Zeilen einklappen, Knöpfe rechts in der Kopfzeile (Abschnitt 4)
+- [x] Aktionen auf Mails: Löschen im Papierkorb, Auswahl danach, Server, N/F (Abschnitt 17)
+- [x] Papierkorb leeren, Spam leeren (Abschnitt 18)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

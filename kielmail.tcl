@@ -67,6 +67,8 @@ source -encoding utf-8 [file join $root lib foldertree.tcl]
 source -encoding utf-8 [file join $root lib threads.tcl]
 # One mail prepared for the card view (mhdr, mshow)
 source -encoding utf-8 [file join $root lib message.tcl]
+# Actions on mails: move, archive, delete, flags
+source -encoding utf-8 [file join $root lib mailops.tcl]
 # Right column: a conversation as cards
 source -encoding utf-8 [file join $root lib cardview.tcl]
 # Middle column: list of conversations
