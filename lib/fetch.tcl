@@ -9,6 +9,8 @@
 #   fetch::start            ;# once at start: fetch all, then the timer
 #   fetch::all              ;# F5 / File -> Get mail
 #   fetch::show_errors      ;# click on the error in the status line
+#   fetch::then <id> <cmd>  ;# fetch, then call <cmd> 1 (success) or 0 (error)
+#   fetch::busy <id>        ;# 1 while the account is fetched or a step waits
 
 namespace eval fetch {
     variable queue {}          ;# accounts waiting to be fetched
@@ -18,6 +20,8 @@ namespace eval fetch {
     array set last {}
     variable errors            ;# errors(<id>) = message of mbsync, if it failed
     array set errors {}
+    variable then              ;# then(<id>) = commands to call after the next fetch
+    array set then {}
 }
 
 # Once at start: fetch all accounts, then check every minute
@@ -34,6 +38,24 @@ proc fetch::all {} {
     }
 }
 
+# Fetch an account and then call a command (a list, e.g. built with
+# [list folderops::step2 privat Kiel]) with 1 or 0 added: fetch worked or
+# not. Used for folder actions that need mbsync (folderops.tcl).
+proc fetch::then {id cmd} {
+    variable then
+    lappend then($id) $cmd
+    add $id
+}
+
+# 1 while the account is being fetched or a command waits for its fetch.
+# Folder actions are refused then, so that mbsync and KielMail never
+# move files at the same time.
+proc fetch::busy {id} {
+    variable running
+    variable then
+    return [expr {$id eq $running || [info exists then($id)]}]
+}
+
 # Put one account into the queue and start, if nothing is running
 proc fetch::add {id} {
     variable queue
@@ -42,8 +64,12 @@ proc fetch::add {id} {
     if {$id eq $running || $id in $queue} {
         return
     }
-    # Accounts with invalid values are not in the mbsyncrc
+    # Accounts with invalid values are not in the mbsyncrc. Commands
+    # waiting for a fetch are dropped, otherwise the account would stay
+    # "busy" for ever (fetch::busy).
     if {[llength [accounts::check $id]] > 0} {
+        variable then
+        unset -nocomplain then($id)
         return
     }
     lappend queue $id
@@ -123,10 +149,25 @@ proc fetch::on_output {fd id} {
 proc fetch::done {id} {
     variable last
     variable running
+    variable errors
+    variable then
     set last($id) [clock seconds]
     set running ""
     foldertree::fill                     ;# new folders appear at once
-    next
+    # Commands waiting for this fetch (fetch::then). Called as a command
+    # with its arguments, never evaluated as a script.
+    if {[info exists then($id)]} {
+        set commands $then($id)
+        unset then($id)
+        set ok [expr {![info exists errors($id)]}]
+        foreach cmd $commands {
+            {*}$cmd $ok
+        }
+    }
+    # A command may have started the next fetch already
+    if {$running eq ""} {
+        next
+    }
 }
 
 # Status line after the last account: time, or the failed accounts

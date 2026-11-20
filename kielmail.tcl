@@ -63,6 +63,8 @@ source -encoding utf-8 [file join $root lib accountcheck.tcl]
 source -encoding utf-8 [file join $root lib folders.tcl]
 # Left column: accounts and folders
 source -encoding utf-8 [file join $root lib foldertree.tcl]
+# Right-click menu actions: new folder, rename, delete, mark as read
+source -encoding utf-8 [file join $root lib folderops.tcl]
 # Fetch mail with mbsync, in the background
 source -encoding utf-8 [file join $root lib fetch.tcl]
 # Menu bar of the main window
@@ -97,5 +99,9 @@ mainwindow::restore_columns
 
 # Notice about missing optional programs, shown over the main window
 after idle syscheck::notify_optional
+# Write the configuration of mbsync and msmtp anew: a newer KielMail may
+# need new settings in it (e.g. "Remove Both" since version 0.3.0).
+# Problems with single accounts are shown in "Edit accounts".
+toolconf::write_all
 # Fetch all accounts once, then every account in its interval
 after idle fetch::start

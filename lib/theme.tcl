@@ -276,6 +276,7 @@ proc theme::_style_classic {} {
     option add *Menu.borderWidth        1          widgetDefault
     option add *Menu.activeBorderWidth  0          widgetDefault
     option add *Menu.selectColor        $c(accent) widgetDefault
+    option add *Menu.disabledForeground $c(disfg)  widgetDefault
     option add *TCombobox*Listbox.background       $c(field) widgetDefault
     option add *TCombobox*Listbox.foreground       $c(fg)    widgetDefault
     option add *TCombobox*Listbox.selectBackground $c(selbg) widgetDefault

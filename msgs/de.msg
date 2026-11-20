@@ -182,3 +182,27 @@
 
 # --- Left column (lib/foldertree.tcl) ---
 ::msgcat::mcset de "Inbox" "Posteingang"
+
+# --- Right-click menu of the folders (lib/foldertree.tcl, lib/folderops.tcl) ---
+::msgcat::mcset de "New folder …" "Neuer Ordner …"
+::msgcat::mcset de "Rename …" "Umbenennen …"
+::msgcat::mcset de "Delete …" "Löschen …"
+::msgcat::mcset de "Mark all as read" "Alle als gelesen markieren"
+::msgcat::mcset de "New folder" "Neuer Ordner"
+::msgcat::mcset de "Name of the new folder:" "Name des neuen Ordners:"
+::msgcat::mcset de "Create" "Anlegen"
+::msgcat::mcset de "Rename folder" "Ordner umbenennen"
+::msgcat::mcset de "New name of the folder \"%s\":" "Neuer Name des Ordners „%s“:"
+::msgcat::mcset de "Rename" "Umbenennen"
+::msgcat::mcset de "Please enter a name." "Bitte einen Namen eingeben."
+::msgcat::mcset de "The name must not contain \"/\" or \".\"." "Der Name darf weder „/“ noch „.“ enthalten."
+::msgcat::mcset de "A folder with this name already exists." "Einen Ordner mit diesem Namen gibt es schon."
+::msgcat::mcset de "Delete folder" "Ordner löschen"
+::msgcat::mcset de "Delete the folder \"%s\"?" "Den Ordner „%s“ löschen?"
+::msgcat::mcset de "Mails in it: %d. They are moved to the trash." "Mails darin: %d. Sie kommen in den Papierkorb."
+::msgcat::mcset de "The folder \"%s\" is not empty and the account has no trash folder. Please move the mails to another folder first." "Der Ordner „%s“ ist nicht leer und das Konto hat keinen Papierkorb. Bitte die Mails zuerst in einen anderen Ordner verschieben."
+::msgcat::mcset de "Mail is being fetched for this account right now. Please try again in a moment." "Für dieses Konto werden gerade Mails abgerufen. Bitte gleich noch einmal versuchen."
+::msgcat::mcset de "The folder could not be created." "Der Ordner konnte nicht angelegt werden."
+::msgcat::mcset de "The folder could not be renamed." "Der Ordner konnte nicht umbenannt werden."
+::msgcat::mcset de "The mails could not be moved to the trash." "Die Mails konnten nicht in den Papierkorb verschoben werden."
+::msgcat::mcset de "The mails could not be marked as read." "Die Mails konnten nicht als gelesen markiert werden."

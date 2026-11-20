@@ -99,6 +99,9 @@ proc toolconf::mbsync_account {id {key ""} {maildir ""}} {
     # Folders created or deleted on one side (e.g. archive years,
     # section 16) are also created or deleted on the other side
     append s "Create Both\n"
+    # Folders deleted on one side are deleted on the other side, too.
+    # mbsync only deletes empty folders (DESIGN.md, section 18).
+    append s "Remove Both\n"
     append s "Expunge Both\n"
     append s "SyncState *\n"
     # Keep the date of arrival when mails are moved

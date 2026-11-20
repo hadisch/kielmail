@@ -635,7 +635,7 @@ schließen. Beenden nur mit `Strg+Q` oder über das Menü.
 - **Fehlt der Jahresordner, legt KielMail ihn ohne Rückfrage an**
   (lokaler Maildir-Ordner mit `cur`, `new`, `tmp`). mbsync legt ihn
   beim nächsten Abruf auf dem Server an. Dafür enthält die erzeugte
-  mbsync-Konfiguration `Create Both` und `Expunge Both`.
+  mbsync-Konfiguration `Create Both`, `Remove Both` und `Expunge Both`.
 - Kein Bestätigungsdialog. Die Mail verschwindet sofort aus der Liste.
 - **In der Liste** (mittlere Spalte) archiviert `a` die **ganze
   Unterhaltung**: alle ihre Mails im aktuellen Ordner, jede in den
@@ -748,6 +748,39 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 - Umbenennen (nur eigene Ordner)
 - Löschen (nur eigene Ordner, mit Rückfrage)
 - Alle als gelesen markieren
+
+Rechtsklick auf den Kontonamen bietet nur „Neuer Ordner“.
+
+- **Eigene Ordner** sind alle außer den sechs Standardordnern, also
+  auch die Jahresordner im Archiv.
+- **Neuer Ordner** entsteht unter dem angeklickten Ordner; beim
+  Kontonamen auf oberster Ebene. Liegen die Standardordner des Kontos
+  unter `INBOX` (Dovecot), heißt er dort `INBOX/<Name>`.
+- **Namen:** nicht leer, ohne `/` und `.` (Trennzeichen auf dem
+  Server), nicht mit `.` beginnend, nicht schon vorhanden.
+- **Umbenennen und Löschen nur bei Ordnern ohne Unterordner**; sonst
+  sind die Einträge ausgegraut.
+- **Löschen:** Die Mails kommen in den Papierkorb des Kontos, danach
+  wird der leere Ordner gelöscht. Die Rückfrage nennt die Zahl der
+  Mails. Ohne Papierkorb-Ordner geht Löschen nur bei leeren Ordnern.
+- Während eines Abrufs dieses Kontos sind die Aktionen gesperrt
+  (Hinweis), damit mbsync und KielMail nicht gleichzeitig Dateien
+  verschieben.
+
+**Umsetzung mit mbsync** (es kann Ordner anlegen und leere löschen,
+aber nicht umbenennen):
+
+- Neuer Ordner: lokal anlegen (`cur`, `new`, `tmp`), dann das Konto
+  abrufen; `Create Both` legt ihn auf dem Server an.
+- Löschen: Mails verschieben (`,U=` aus dem Dateinamen entfernen,
+  Abschnitt 16), Konto abrufen (Server-Ordner wird leer), dann lokal
+  `cur/` entfernen und noch einmal abrufen: `Remove Both` löscht den
+  leeren Ordner auf dem Server, danach räumt KielMail den lokalen
+  Rest weg.
+- Umbenennen: neuen Ordner anlegen, Mails hinein verschieben, alten
+  Ordner wie oben löschen. Die Mails werden dabei neu hochgeladen.
+- Alle als gelesen: `mflag -S` (mblaze) für die ungelesenen Mails aus
+  `mlist -s`, dann Konto abrufen, damit der Server es übernimmt.
 
 ### Symbole und Farben
 
@@ -980,6 +1013,7 @@ vorhanden sind.
 - [x] Fenstergröße und Spaltenbreiten merken (Abschnitte 3 und 12)
 - [x] Eigene Ordner unter `INBOX` ohne Präfix anzeigen (Abschnitt 18)
 - [x] Zähler der Entwürfe: normale Schrift statt grau (Abschnitt 18)
+- [x] Rechtsklickmenü der Ordner: Verhalten und Umsetzung (Abschnitt 18)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

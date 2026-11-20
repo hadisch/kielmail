@@ -123,6 +123,8 @@ proc mainwindow::columns {} {
     # events come just before the row changes, hence "after idle".
     bind .left.tv <<TreeviewOpen>>  {after idle foldertree::account_counts}
     bind .left.tv <<TreeviewClose>> {after idle foldertree::account_counts}
+    # Right-click menu: new folder, rename, delete, mark all as read
+    bind .left.tv <Button-3> {foldertree::context_menu %W %x %y %X %Y}
     # The address of an account as tooltip (DESIGN.md, section 18)
     bind .left.tv <Motion> {foldertree::account_tip %W %x %y}
     bind .left.tv <Leave> {set foldertree::tip_item ""; tooltip::hide}

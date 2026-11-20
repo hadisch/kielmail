@@ -246,3 +246,47 @@ proc foldertree::account_tip {tv x y} {
         }
     }
 }
+
+# --- Right-click menu (DESIGN.md, section 18) -------------------------------------------
+
+# Right click on a row: select it and show the menu.
+# x, y: position in the tree; rootx, rooty: position on the screen.
+proc foldertree::context_menu {tv x y rootx rooty} {
+    set row [$tv identify item $x $y]
+    if {$row eq ""} {
+        return
+    }
+    # Account row or folder row; the placeholder has neither
+    if {[regexp {^account:(.+)$} $row -> id]} {
+        set name ""
+    } elseif {![regexp {^f:([^:]+):(.*)$} $row -> id name]} {
+        return
+    }
+    $tv selection set $row
+    set shown [$tv item $row -text]
+
+    set m .left.menu
+    destroy $m
+    menu $m -tearoff 0
+    # Values from the server are added as list elements, never as script
+    $m add command -label [mc "New folder …"] \
+        -command [list folderops::new_folder $id $name]
+    if {$name ne ""} {
+        # Own folder = not a standard folder; only without subfolders
+        set own [expr {$name ni [dict values [folders::standard $id]]}]
+        set real [file isdirectory [file join [folders::path $id $name] cur]]
+        set alone [expr {![folderops::has_children $id $name]}]
+        set change [expr {$own && $real && $alone ? "normal" : "disabled"}]
+        $m add command -label [mc "Rename …"] -state $change \
+            -command [list folderops::rename_folder $id $name $shown]
+        $m add command -label [mc "Delete …"] -state $change \
+            -command [list folderops::delete_folder $id $name $shown]
+        $m add separator
+        $m add command -label [mc "Mark all as read"] \
+            -state [expr {$real ? "normal" : "disabled"}] \
+            -command [list folderops::mark_read $id $name]
+    }
+    # The menu is created anew each time, so it gets the colours of the
+    # current mode from the option database (theme.tcl)
+    tk_popup $m $rootx $rooty
+}
