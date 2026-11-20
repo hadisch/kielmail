@@ -79,9 +79,11 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
 - **Anzeige sofort bei Auswahl** in der Liste (Klick, `j`/`k`).
   `Enter` oder Doppelklick setzt den Fokus in die Kartenansicht
   (dort blättert die Leertaste).
-- **Gelesen beim Anzeigen:** Erscheint eine Unterhaltung, werden ihre
+- **Gelesen beim Anzeigen:** Wird eine Unterhaltung gewählt, werden ihre
   ungelesenen Mails im aktuellen Ordner als gelesen markiert
   (`mflag -S`); Punkt und Zähler verschwinden. `N` schaltet zurück.
+  Beim Neuladen derselben Unterhaltung (nach `N`, nach einem Abruf)
+  wird nichts markiert, sonst wäre `N` sofort wieder aufgehoben.
 - Älteste Mail oben, neueste unten.
 - Aufgeklappt sind nur ungelesene Mails und die neueste Mail.
   Alle anderen sind auf **eine Zeile** zusammengeklappt:

@@ -285,6 +285,14 @@ proc foldertree::context_menu {tv x y rootx rooty} {
         $m add command -label [mc "Mark all as read"] \
             -state [expr {$real ? "normal" : "disabled"}] \
             -command [list folderops::mark_read $id $name]
+        # Trash and spam can be emptied (DESIGN.md, section 18)
+        set standard [folders::standard $id]
+        foreach {role label} [list trash [mc "Empty trash"] spam [mc "Empty spam"]] {
+            if {[dict exists $standard $role] && [dict get $standard $role] eq $name} {
+                $m add command -label $label \
+                    -command [list convops::empty_folder $id $name $shown]
+            }
+        }
     }
     # The menu is created anew each time, so it gets the colours of the
     # current mode from the option database (theme.tcl)

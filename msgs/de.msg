@@ -238,3 +238,14 @@
 
 # --- Actions on mails (lib/mailops.tcl) ---
 ::msgcat::mcset de "This account has no archive folder. Please choose one in \"Edit accounts\", tab \"Folders\"." "Dieses Konto hat keinen Archivordner. Bitte unter „Konten bearbeiten“, Reiter „Ordner“, einen wählen."
+
+# --- Actions on conversations (lib/convops.tcl) ---
+::msgcat::mcset de "The conversation is already in the archive." "Die Unterhaltung ist schon im Archiv."
+::msgcat::mcset de "The action failed: %s" "Die Aktion ist fehlgeschlagen: %s"
+::msgcat::mcset de "This account has no trash folder. Please choose one in \"Edit accounts\", tab \"Folders\"." "Dieses Konto hat keinen Papierkorb. Bitte unter „Konten bearbeiten“, Reiter „Ordner“, einen wählen."
+::msgcat::mcset de "Delete for ever" "Endgültig löschen"
+::msgcat::mcset de "Delete these mails for ever? Mails: %d" "Diese Mails endgültig löschen? Mails: %d"
+::msgcat::mcset de "Empty folder" "Ordner leeren"
+::msgcat::mcset de "Delete all mails in \"%s\" for ever? Mails: %d" "Alle Mails in „%s“ endgültig löschen? Mails: %d"
+::msgcat::mcset de "Empty trash" "Papierkorb leeren"
+::msgcat::mcset de "Empty spam" "Spam leeren"

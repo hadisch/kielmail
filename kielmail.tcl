@@ -69,6 +69,8 @@ source -encoding utf-8 [file join $root lib threads.tcl]
 source -encoding utf-8 [file join $root lib message.tcl]
 # Actions on mails: move, archive, delete, flags
 source -encoding utf-8 [file join $root lib mailops.tcl]
+# Archive, delete, read/unread and star on the selected conversation
+source -encoding utf-8 [file join $root lib convops.tcl]
 # Right column: a conversation as cards
 source -encoding utf-8 [file join $root lib cardview.tcl]
 # Middle column: list of conversations

@@ -74,8 +74,12 @@ proc cardview::show {conversation id folder} {
     # Same conversation: where it was; another one: from the top (title,
     # then the closed cards, one line each, then the open ones)
     $t yview moveto [expr {$same ? $position : 0}]
-    # DESIGN.md, section 4: unread mails count as read once they are shown
-    mark_read $conversation $id $folder
+    # DESIGN.md, section 4: unread mails count as read once they are shown.
+    # Only when the conversation is newly chosen: after a reload (e.g. N
+    # made it unread on purpose) it stays as it is.
+    if {!$same} {
+        mark_read $conversation $id $folder
+    }
 }
 
 # The unread mails of a conversation in the shown folder (flag "S" missing)

@@ -104,6 +104,25 @@ proc convlist::show {new_id new_folder} {
     render
 }
 
+# After archive or delete: load again and select the conversation now
+# at the same place, i.e. the next one below; at the end of the list
+# the one above (DESIGN.md, section 17)
+proc convlist::reload_select {index} {
+    variable id
+    variable folder
+    variable shown
+    variable conversations
+    show $id $folder
+    set count [expr {min($shown, [llength $conversations])}]
+    if {$count == 0} {
+        return
+    }
+    if {$index >= $count} {
+        set index [expr {$count - 1}]
+    }
+    select $index
+}
+
 # Click on "Show older conversations": the next page
 proc convlist::more {} {
     variable shown

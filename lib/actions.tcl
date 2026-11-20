@@ -13,7 +13,7 @@ foreach name {
     compose save_message save_attachments
     find preferences
     larger_text smaller_text expand_all collapse_all show_source open_browser
-    reply reply_all forward toggle_read toggle_star move archive delete
+    reply reply_all forward move
     sync_contacts
     shortcuts about
     change_folder
@@ -42,6 +42,13 @@ proc action::prev_conv {}   { convlist::prev_conv }     ;# k, Up
 proc action::next_unread {} { convlist::next_unread }   ;# Tab
 proc action::open_conv {}   { convlist::open_conv }     ;# Enter
 proc action::page_down {}   { cardview::page_down }     ;# Space
+
+# --- Actions on the selected conversation (lib/convops.tcl) -----------------------
+
+proc action::archive {}     { convops::archive }        ;# a
+proc action::delete {}      { convops::delete }         ;# d, Del
+proc action::toggle_read {} { convops::toggle_read }    ;# N
+proc action::toggle_star {} { convops::toggle_star }    ;# F
 
 # Accounts -> Edit accounts
 proc action::edit_accounts {} {
