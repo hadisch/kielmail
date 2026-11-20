@@ -88,6 +88,11 @@ proc toolconf::write_mblaze {} {
         # Without w3m: show nothing instead of the HTML source
         set filter "text/html: cat >/dev/null\n"
     }
+    # format=flowed: mflow joins the lines of a paragraph; with a huge
+    # width every paragraph becomes one line, the text widget wraps it.
+    # Other text is printed unchanged (DESIGN.md, section 5).
+    append filter "text/plain: mflow -w 100000\n"
+
     write_file [file join $::env(MBLAZE) profile] $profile
     write_file [file join $::env(MBLAZE) filter] $filter
     write_file [file join $::env(MBLAZE) seq] ""

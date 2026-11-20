@@ -65,6 +65,8 @@ source -encoding utf-8 [file join $root lib folders.tcl]
 source -encoding utf-8 [file join $root lib foldertree.tcl]
 # Conversations of a folder (mthread, mscan, mshow)
 source -encoding utf-8 [file join $root lib threads.tcl]
+# One mail prepared for the card view (mhdr, mshow)
+source -encoding utf-8 [file join $root lib message.tcl]
 # Middle column: list of conversations
 source -encoding utf-8 [file join $root lib convlist.tcl]
 # Right-click menu actions: new folder, rename, delete, mark as read

@@ -76,6 +76,12 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
 
 ### Verhalten (wie Geary)
 
+- **Anzeige sofort bei Auswahl** in der Liste (Klick, `j`/`k`).
+  `Enter` oder Doppelklick setzt den Fokus in die Kartenansicht
+  (dort blättert die Leertaste).
+- **Gelesen beim Anzeigen:** Erscheint eine Unterhaltung, werden ihre
+  ungelesenen Mails im aktuellen Ordner als gelesen markiert
+  (`mflag -S`); Punkt und Zähler verschwinden. `N` schaltet zurück.
 - Älteste Mail oben, neueste unten.
 - Aufgeklappt sind nur ungelesene Mails und die neueste Mail.
   Alle anderen sind auf **eine Zeile** zusammengeklappt:
@@ -115,7 +121,10 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
 - Knopf **„Im Browser öffnen“** zeigt bei Bedarf das HTML-Original.
 - Bilder von fremden Servern werden nie nachgeladen.
 - Mails mit `format=flowed` (RFC 3676) werden zu Absätzen
-  zusammengefügt, die sich der Spaltenbreite anpassen.
+  zusammengefügt, die sich der Spaltenbreite anpassen. Das erledigt
+  `mflow` (mblaze) als Filter für `text/plain` mit sehr großer Breite;
+  jeder Absatz wird eine Zeile, die das `text`-Widget umbricht. Andere
+  Mails gibt mflow unverändert aus.
 
 Bewusst in Kauf genommen: Newsletter und Shop-Mails sehen als Text
 schlichter aus als in einem Browser.
@@ -732,7 +741,8 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 - Darin, von KielMail bei jedem Start neu erzeugt:
   - `profile`: `Local-Mailbox` und `Alternate-Mailboxes` mit den
     Adressen aller Konten (für „ich“).
-  - `filter`: `text/html: w3m -dump …` für die Vorschau.
+  - `filter`: `text/html: w3m -dump …` für Vorschau und Kartenansicht,
+    `text/plain: mflow …` für `format=flowed`.
   - `seq`: leer (mblaze erwartet die Datei).
 
 ## 18. Linke Spalte: Konten und Ordner
@@ -1061,6 +1071,7 @@ vorhanden sind.
 - [x] Rechtsklickmenü der Ordner: Verhalten und Umsetzung (Abschnitt 18)
 - [x] Mittlere Spalte: Menge, HTML-Vorschau, Startordner, eigenes mblaze-Verzeichnis (Abschnitt 17)
 - [x] Farben der Symbole in der Liste (Abschnitt 17)
+- [x] Kartenansicht: Anzeige bei Auswahl, gelesen beim Anzeigen (Abschnitt 4)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
