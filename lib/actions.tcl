@@ -14,7 +14,7 @@ foreach name {
     find preferences
     larger_text smaller_text expand_all collapse_all show_source open_browser
     reply reply_all forward toggle_read toggle_star move archive delete
-    edit_accounts sync_contacts
+    sync_contacts
     shortcuts about
     next_conv prev_conv open_conv page_down next_unread change_folder
     search toggle_headers
@@ -27,6 +27,11 @@ foreach name {
 # Quit KielMail (Ctrl+Q, menu, closing the window)
 proc action::quit {} {
     exit
+}
+
+# Accounts -> Edit accounts
+proc action::edit_accounts {} {
+    accdlg::show
 }
 
 # Help -> System check

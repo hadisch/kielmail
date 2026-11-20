@@ -101,7 +101,9 @@ proc accounts::create {name} {
 # With delete_mail = 1 also the local mails. The server stays untouched.
 proc accounts::remove {id delete_mail} {
     variable maildir_root
-    keyring::delete [get $id address]
+    set address [get $id address]
+    keyring::delete $address                 ;# mail password
+    keyring::delete carddav:$address         ;# CardDAV password, if any
     file delete [signature_file $id]
     if {$delete_mail && [regexp {^[a-z0-9-]+$} $id]} {
         # The id is checked above, so this can only ever delete

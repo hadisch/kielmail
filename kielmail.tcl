@@ -45,6 +45,14 @@ source -encoding utf-8 [file join $root lib keys.tcl]
 source -encoding utf-8 [file join $root lib actions.tcl]
 # Small tooltips for the toolbar
 source -encoding utf-8 [file join $root lib tooltip.tcl]
+# Passwords in the keyring of the desktop (secret-tool)
+source -encoding utf-8 [file join $root lib keyring.tcl]
+# Mail accounts in the settings file
+source -encoding utf-8 [file join $root lib accounts.tcl]
+# Configuration files for mbsync and msmtp
+source -encoding utf-8 [file join $root lib toolconf.tcl]
+# Dialog "Edit accounts"
+source -encoding utf-8 [file join $root lib accountdialog.tcl]
 # Menu bar of the main window
 source -encoding utf-8 [file join $root lib menus.tcl]
 # Main window: toolbar and three columns

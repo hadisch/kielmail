@@ -2,12 +2,14 @@
 # (DESIGN.md, section 12)
 #
 # Passwords are never written to a file, a log or an error message.
-# Each password is stored under: service kielmail, account <mail address>.
+# Each password is stored under: service kielmail, account <key>.
+# The key is the mail address for the mail password and
+# "carddav:<mail address>" for the CardDAV password (section 14).
 #
 # Usage:
-#   keyring::store <address> <password>   ;# "" on success, else error text
-#   keyring::lookup <address>             ;# password, or "" if none
-#   keyring::delete <address>
+#   keyring::store <key> <password>   ;# "" on success, else error text
+#   keyring::lookup <key>             ;# password, or "" if none
+#   keyring::delete <key>
 #
 # The generated mbsyncrc and msmtprc fetch the password themselves with
 # the command from keyring::lookup_command.
@@ -16,14 +18,14 @@ namespace eval keyring {}
 
 # Save a password. Returns "" on success, otherwise the error message
 # of secret-tool (which never contains the password).
-proc keyring::store {address password} {
+proc keyring::store {key password} {
     # The password goes to secret-tool on standard input, not as an
     # argument: arguments can be seen by every user with "ps".
     # A pipe is used instead of "exec ... << $password", because Tcl
     # writes "<<" data to a temporary file first.
     # 2>@1: error messages of secret-tool come back through the pipe too.
-    set cmd [list secret-tool store --label "KielMail: $address" \
-        service kielmail account $address 2>@1]
+    set cmd [list secret-tool store --label "KielMail: $key" \
+        service kielmail account $key 2>@1]
     if {[catch {open |$cmd r+} fd]} {
         return $fd                       ;# secret-tool could not be started
     }
@@ -42,8 +44,8 @@ proc keyring::store {address password} {
 
 # Return the password, or "" if there is none (or no keyring is running;
 # secret-tool lookup does not tell the difference).
-proc keyring::lookup {address} {
-    if {[catch {exec secret-tool lookup service kielmail account $address} password]} {
+proc keyring::lookup {key} {
+    if {[catch {exec secret-tool lookup service kielmail account $key} password]} {
         return ""
     }
     return $password
@@ -51,13 +53,13 @@ proc keyring::lookup {address} {
 
 # Remove the password, e.g. when the account is deleted.
 # Errors are ignored: if there is no entry, there is nothing to remove.
-proc keyring::delete {address} {
-    catch {exec secret-tool clear service kielmail account $address}
+proc keyring::delete {key} {
+    catch {exec secret-tool clear service kielmail account $key}
 }
 
 # Command line for PassCmd (mbsync) and passwordeval (msmtp).
-# These tools run it with a shell, so the address must be checked with
-# accounts::valid_address before; it then contains no special characters.
-proc keyring::lookup_command {address} {
-    return "secret-tool lookup service kielmail account $address"
+# These tools run it with a shell, so the key must only contain a mail
+# address checked with accounts::valid_address (no special characters).
+proc keyring::lookup_command {key} {
+    return "secret-tool lookup service kielmail account $key"
 }

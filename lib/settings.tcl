@@ -121,3 +121,15 @@ proc settings::remove_section {section} {
     variable data
     dict unset data $section
 }
+
+# Copy of all settings in memory, e.g. when a dialog opens ...
+proc settings::snapshot {} {
+    variable data
+    return $data
+}
+
+# ... and back to that copy when the dialog is cancelled
+proc settings::restore {copy} {
+    variable data
+    set data $copy
+}

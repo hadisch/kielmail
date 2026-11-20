@@ -89,7 +89,7 @@ expect "mbsync PassCmd" [regexp {PassCmd "secret-tool lookup service kielmail ac
 expect "msmtp STARTTLS" [regexp {tls_starttls on} $msmtp] 1
 expect "no password in files" [string first $pw "$mbsync$msmtp"] -1
 # msmtp itself must accept the file (syntax check, no connection)
-expect "msmtp reads its file" [catch {exec msmtp -C [toolconf::msmtprc] -a $id -P}] 0
+expect "msmtp reads its file" [catch {exec msmtp -C [toolconf::msmtprc] -a $id -P </dev/null}] 0
 puts "\n--- mbsyncrc ---\n$mbsync\n--- msmtprc ---\n$msmtp"
 
 # --- Remove the account ---

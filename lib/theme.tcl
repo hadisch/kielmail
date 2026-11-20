@@ -183,8 +183,11 @@ proc theme::_style_ttk {} {
         -lightcolor  [list focus $c(accent)]
     ttk::style configure TCombobox -padding {5 3} -arrowcolor $c(muted) \
         -background $c(field) -lightcolor $c(field) -darkcolor $c(field)
+    # clam draws a focused read-only combobox in the selection colours
+    # (white text); we keep the field colours, so the text stays readable
     ttk::style map TCombobox \
         -fieldbackground [list readonly $c(field)] \
+        -foreground [list disabled $c(disfg) {readonly focus} $c(fg)] \
         -bordercolor [list focus $c(accent)]
 
     # Checkbuttons and radiobuttons

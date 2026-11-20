@@ -1,0 +1,718 @@
+# KielMail - dialog "Edit accounts" (DESIGN.md, section 13)
+#
+# Left the list of accounts with + and -, right the settings of the
+# selected account in tabs, below the buttons.
+#
+# How editing works:
+# - When the dialog opens, a copy of all settings is made.
+# - Changes go directly into the settings in memory.
+# - "Cancel" puts the copy back, "Save" writes everything to disk.
+# - Passwords, signatures and removed accounts are only kept in the
+#   dialog and handled on "Save", because they live outside the
+#   settings file (keyring, signature files, mail folders).
+#
+# Usage:
+#   accdlg::show
+
+namespace eval accdlg {
+    variable w .accounts       ;# the dialog window
+    variable current ""        ;# id of the account shown in the form
+    variable loading 0         ;# 1 while the form is filled (see traces)
+    variable old_address ""    ;# address before the last change
+    variable snapshot          ;# settings when the dialog was opened
+    variable removed {}        ;# accounts to remove: {id delete_mail ...}
+    variable gpg_keys {}       ;# secret keys: {label fingerprint ...}
+    variable form              ;# values shown in the form
+    variable passwords         ;# passwords(<id>) = new mail password
+    variable cd_passwords      ;# cd_passwords(<id>) = new CardDAV password
+    variable signatures        ;# signatures(<id>) = signature text
+    array set form {}
+    array set passwords {}
+    array set cd_passwords {}
+    array set signatures {}
+
+    # Account keys shown 1:1 in an entry, radio button or checkbutton
+    variable fields {
+        name sender_name address
+        imap_server imap_port imap_security imap_user
+        smtp_server smtp_port smtp_security smtp_user
+        gpg_sign carddav_url carddav_user carddav_minutes
+    }
+    # Default ports for SSL/TLS and STARTTLS
+    variable ports {imap,ssl 993 imap,starttls 143 smtp,ssl 465 smtp,starttls 587}
+}
+
+# --- Open and build the dialog -------------------------------------------------------
+
+proc accdlg::show {} {
+    variable w
+    variable snapshot
+    variable removed
+    variable current
+    if {[winfo exists $w]} {
+        raise $w                         ;# already open
+        return
+    }
+    set snapshot [settings::snapshot]
+    set removed {}
+    set current ""
+    array unset ::accdlg::passwords
+    array unset ::accdlg::cd_passwords
+    array unset ::accdlg::signatures
+
+    toplevel $w -background [theme::color bg]
+    wm title $w [mc "Edit accounts"]
+    wm transient $w .
+    wm protocol $w WM_DELETE_WINDOW accdlg::cancel
+    bind $w <Escape> accdlg::cancel
+
+    ttk::frame $w.f -padding 12
+    pack $w.f -fill both -expand 1
+    build_list $w.f.left
+    build_tabs $w.f.nb
+    build_buttons $w.f.btn
+    grid $w.f.left $w.f.nb -sticky nsew -padx {0 12}
+    grid $w.f.btn - -sticky ew -pady {12 0}
+    grid columnconfigure $w.f 1 -weight 1
+    grid rowconfigure $w.f 0 -weight 1
+
+    fill_list
+    # Show the first account, or an empty, disabled form
+    set first [lindex [accounts::ids] 0]
+    if {$first ne ""} {
+        $w.f.left.tv selection set $first
+    } else {
+        form_state disabled
+    }
+}
+
+# Left: list of accounts (name, below it the address) with + and -
+proc accdlg::build_list {f} {
+    ttk::frame $f
+    # Own style with two lines per row; the folder list keeps its height
+    set line [font metrics TkDefaultFont -linespace]
+    ttk::style configure Accounts.Treeview -rowheight [expr {2 * $line + 8}]
+    ttk::treeview $f.tv -show tree -selectmode browse -style Accounts.Treeview \
+        -height 8
+    $f.tv column #0 -width 230
+    bind $f.tv <<TreeviewSelect>> accdlg::selected
+    ttk::frame $f.pm
+    ttk::button $f.pm.add -text "+" -width 3 -command accdlg::add
+    ttk::button $f.pm.del -text "−" -width 3 -command accdlg::remove
+    tooltip::add $f.pm.add [mc "Add account"]
+    tooltip::add $f.pm.del [mc "Remove account"]
+    pack $f.pm.add $f.pm.del -side left -padx {0 4}
+    pack $f.tv -fill both -expand 1
+    pack $f.pm -fill x -pady {6 0}
+}
+
+# Right: the tabs with the settings of the selected account
+proc accdlg::build_tabs {nb} {
+    ttk::notebook $nb
+    tab_general  $nb.general
+    tab_server   $nb.server
+    tab_signature $nb.signature
+    $nb add $nb.general   -text [mc "General"]
+    $nb add $nb.server    -text [mc "Server"]
+    $nb add $nb.signature -text [mc "Signature"]
+    # GnuPG only if gpg is installed (DESIGN.md, section 2)
+    if {[syscheck::have gpg]} {
+        tab_gnupg $nb.gnupg
+        $nb add $nb.gnupg -text [mc "GnuPG"]
+    }
+    tab_contacts $nb.contacts
+    $nb add $nb.contacts -text [mc "Contacts"]
+}
+
+# Below: check connection on the left, cancel and save on the right
+proc accdlg::build_buttons {f} {
+    ttk::frame $f
+    # "Check connection" follows in the next step
+    ttk::button $f.check -text [mc "Check connection"] -state disabled
+    ttk::button $f.save -text [mc "Save"] -command accdlg::save
+    ttk::button $f.cancel -text [mc "Cancel"] -command accdlg::cancel
+    pack $f.check -side left
+    pack $f.save $f.cancel -side right -padx {6 0}
+}
+
+# One line of a form: label on the left, widget on the right
+proc accdlg::row {parent r text widget} {
+    ttk::label $parent.l$r -text $text
+    grid $parent.l$r -row $r -column 0 -sticky w -padx {0 8} -pady 3
+    grid $widget -row $r -column 1 -sticky w -pady 3
+}
+
+# A grey note below the fields
+proc accdlg::note {w text} {
+    ttk::label $w -text $text -style Muted.TLabel -wraplength 420 -justify left
+    return $w
+}
+
+# --- Tab "General" -------------------------------------------------------------------
+proc accdlg::tab_general {t} {
+    ttk::frame $t -padding 12
+    row $t 0 [mc "Account name"] [ttk::entry $t.name -width 32 \
+        -textvariable ::accdlg::form(name)]
+    row $t 1 [mc "Sender name"] [ttk::entry $t.sender -width 32 \
+        -textvariable ::accdlg::form(sender_name)]
+    row $t 2 [mc "Mail address"] [ttk::entry $t.address -width 32 \
+        -textvariable ::accdlg::form(address)]
+    # Automatic fetching: interval in minutes, or only by hand (0)
+    ttk::frame $t.fetch
+    ttk::checkbutton $t.fetch.auto -text [mc "Fetch mail automatically every"] \
+        -variable ::accdlg::form(fetch_auto) -command accdlg::fetch_changed
+    ttk::spinbox $t.fetch.min -from 1 -to 1440 -width 5 \
+        -textvariable ::accdlg::form(fetch_minutes)
+    ttk::label $t.fetch.l -text [mc "minutes"]
+    pack $t.fetch.auto $t.fetch.min $t.fetch.l -side left -padx {0 6}
+    grid $t.fetch -row 3 -column 0 -columnspan 2 -sticky w -pady {12 3}
+
+    # The user names follow the address (DESIGN.md, section 13)
+    trace add variable ::accdlg::form(address) write accdlg::address_changed
+}
+
+# Spinbox only usable with automatic fetching
+proc accdlg::fetch_changed {} {
+    variable w
+    variable form
+    set spin $w.f.nb.general.fetch.min
+    if {$form(fetch_auto)} {
+        $spin state !disabled
+    } else {
+        $spin state disabled
+    }
+}
+
+# --- Tab "Server" -----------------------------------------------------------------------
+proc accdlg::tab_server {t} {
+    ttk::frame $t -padding 12
+    server_frame $t.imap imap [mc "Incoming mail (IMAP)"]
+    server_frame $t.smtp smtp [mc "Outgoing mail (SMTP)"]
+    pack $t.imap $t.smtp -fill x -pady {0 10}
+
+    # One password for IMAP and SMTP, stored in the keyring
+    ttk::frame $t.pw
+    row $t.pw 0 [mc "Password"] [ttk::entry $t.pw.e -width 32 -show "•" \
+        -textvariable ::accdlg::form(password)]
+    grid [note $t.pw.n [mc "Stored in the keyring of the desktop. Leave it empty to keep the saved password."]] \
+        -row 1 -column 0 -columnspan 2 -sticky w
+    pack $t.pw -fill x
+}
+
+# Server, port, security and user for IMAP or SMTP
+proc accdlg::server_frame {f proto title} {
+    ttk::labelframe $f -text $title -padding 8
+    row $f 0 [mc "Server"] [ttk::entry $f.server -width 32 \
+        -textvariable ::accdlg::form(${proto}_server)]
+    ttk::frame $f.sec
+    ttk::radiobutton $f.sec.ssl -text "SSL/TLS" -value ssl \
+        -variable ::accdlg::form(${proto}_security) \
+        -command [list accdlg::security_changed $proto]
+    ttk::radiobutton $f.sec.tls -text "STARTTLS" -value starttls \
+        -variable ::accdlg::form(${proto}_security) \
+        -command [list accdlg::security_changed $proto]
+    pack $f.sec.ssl $f.sec.tls -side left -padx {0 12}
+    row $f 1 [mc "Security"] $f.sec
+    row $f 2 [mc "Port"] [ttk::entry $f.port -width 6 \
+        -textvariable ::accdlg::form(${proto}_port)]
+    row $f 3 [mc "User"] [ttk::entry $f.user -width 32 \
+        -textvariable ::accdlg::form(${proto}_user)]
+}
+
+# Other security: use the usual port, unless a special port was entered
+proc accdlg::security_changed {proto} {
+    variable form
+    variable ports
+    set new [dict get $ports $proto,$form(${proto}_security)]
+    if {$form(${proto}_port) in [list "" [dict get $ports $proto,ssl] [dict get $ports $proto,starttls]]} {
+        set form(${proto}_port) $new
+    }
+}
+
+# The user names are filled in with the address, as long as they were
+# empty or equal to the old address (DESIGN.md, section 13)
+proc accdlg::address_changed {args} {
+    variable form
+    variable loading
+    variable old_address
+    if {$loading} {
+        return                           ;# form is being filled, not typed
+    }
+    foreach key {imap_user smtp_user} {
+        if {$form($key) eq "" || $form($key) eq $old_address} {
+            set form($key) $form(address)
+        }
+    }
+    set old_address $form(address)
+}
+
+# --- Tab "Signature" --------------------------------------------------------------------
+proc accdlg::tab_signature {t} {
+    ttk::frame $t -padding 12
+    pack [note $t.n [mc "KielMail adds the separator line \"-- \" itself; it does not belong here."]] \
+        -anchor w -pady {0 6}
+    text $t.text -font mailfont -width 60 -height 10 -wrap word -undo 1 \
+        -padx 6 -pady 4
+    theme::register_text $t.text
+    pack $t.text -fill both -expand 1
+}
+
+# --- Tab "GnuPG" ----------------------------------------------------------------------
+proc accdlg::tab_gnupg {t} {
+    variable gpg_keys
+    ttk::frame $t -padding 12
+    set gpg_keys [secret_keys]
+    set labels [list [mc "(none)"]]
+    foreach {label fpr} $gpg_keys {
+        lappend labels $label
+    }
+    row $t 0 [mc "Key"] [ttk::combobox $t.key -state readonly -width 50 \
+        -values $labels -textvariable ::accdlg::form(gpg_label)]
+    ttk::checkbutton $t.sign -text [mc "Sign by default"] \
+        -variable ::accdlg::form(gpg_sign)
+    grid $t.sign -row 1 -column 1 -sticky w -pady 3
+    if {[llength $gpg_keys] == 0} {
+        grid [note $t.n [mc "No secret keys found in GnuPG."]] \
+            -row 2 -column 0 -columnspan 2 -sticky w -pady {8 0}
+    }
+}
+
+# Secret keys of the user: list of {label fingerprint ...}.
+# Read from "gpg --with-colons", the format meant for programs.
+proc accdlg::secret_keys {} {
+    if {[catch {exec gpg --batch --with-colons --list-secret-keys} out]} {
+        return {}
+    }
+    set keys {}
+    set fpr ""
+    foreach line [split $out \n] {
+        set f [split $line :]
+        switch -- [lindex $f 0] {
+            sec { set fpr ""; set uid "" }
+            fpr { if {$fpr eq ""} { set fpr [lindex $f 9] } }
+            uid {
+                # Only the first user id of each key; "\x3a" is a colon
+                if {$uid eq ""} {
+                    set uid [string map {\\x3a :} [lindex $f 9]]
+                    lappend keys "$uid ([string range $fpr end-15 end])" $fpr
+                }
+            }
+        }
+    }
+    return $keys
+}
+
+# --- Tab "Contacts" -----------------------------------------------------------------------
+proc accdlg::tab_contacts {t} {
+    ttk::frame $t -padding 12
+    row $t 0 [mc "CardDAV address"] [ttk::entry $t.url -width 40 \
+        -textvariable ::accdlg::form(carddav_url)]
+    row $t 1 [mc "User"] [ttk::entry $t.user -width 32 \
+        -textvariable ::accdlg::form(carddav_user)]
+    row $t 2 [mc "Password"] [ttk::entry $t.pw -width 32 -show "•" \
+        -textvariable ::accdlg::form(carddav_password)]
+    ttk::frame $t.int
+    ttk::spinbox $t.int.min -from 5 -to 1440 -width 5 \
+        -textvariable ::accdlg::form(carddav_minutes)
+    ttk::label $t.int.l -text [mc "minutes"]
+    pack $t.int.min $t.int.l -side left -padx {0 6}
+    row $t 3 [mc "Sync every"] $t.int
+    grid [note $t.n [mc "Leave the address empty if you do not use CardDAV. Without a password of its own, the password of the mail account is used."]] \
+        -row 4 -column 0 -columnspan 2 -sticky w -pady {8 0}
+}
+
+# --- List of accounts ------------------------------------------------------------------
+
+# Fill the list; removed accounts are not shown
+proc accdlg::fill_list {} {
+    variable w
+    variable removed
+    set tv $w.f.left.tv
+    $tv delete [$tv children {}]
+    foreach id [accounts::ids] {
+        if {[dict exists $removed $id]} {
+            continue
+        }
+        $tv insert {} end -id $id -text [list_text $id]
+    }
+}
+
+# Two lines: account name, below it the address
+proc accdlg::list_text {id} {
+    return "[accounts::get $id name]\n[accounts::get $id address]"
+}
+
+# Another account was selected in the list
+proc accdlg::selected {} {
+    variable w
+    variable current
+    set id [lindex [$w.f.left.tv selection] 0]
+    if {$id eq "" || $id eq $current} {
+        return
+    }
+    if {$current ne ""} {
+        store_form $current
+    }
+    load_form $id
+}
+
+# + : ask for the name, then create the account
+proc accdlg::add {} {
+    variable w
+    variable current
+    set name [ask_name]
+    if {$name eq ""} {
+        return                           ;# cancelled
+    }
+    if {$current ne ""} {
+        store_form $current              ;# keep the changes of the old one
+        set current ""
+    }
+    set id [accounts::create $name]
+    fill_list
+    form_state normal
+    $w.f.left.tv selection set $id
+    $w.f.nb select $w.f.nb.general
+    focus $w.f.nb.general.address
+}
+
+# - : ask, then mark the account as removed (done on "Save")
+proc accdlg::remove {} {
+    variable w
+    variable current
+    variable removed
+    if {$current eq ""} {
+        return
+    }
+    set delete_mail [ask_remove [accounts::get $current name]]
+    if {$delete_mail eq ""} {
+        return                           ;# cancelled
+    }
+    dict set removed $current $delete_mail
+    set current ""
+    fill_list
+    set first [lindex [$w.f.left.tv children {}] 0]
+    if {$first ne ""} {
+        $w.f.left.tv selection set $first
+    } else {
+        clear_form                       ;# last account removed
+        form_state disabled
+    }
+}
+
+# --- Form <-> account ----------------------------------------------------------------------
+
+# Show the values of an account in the form
+proc accdlg::load_form {id} {
+    variable w
+    variable form
+    variable fields
+    variable current
+    variable loading
+    variable old_address
+    variable passwords
+    variable cd_passwords
+    variable signatures
+    variable gpg_keys
+
+    set loading 1
+    foreach key $fields {
+        set form($key) [accounts::get $id $key]
+    }
+    # 0 minutes means: fetch only by hand
+    set minutes [accounts::get $id fetch_minutes]
+    set form(fetch_auto) [expr {$minutes > 0}]
+    set form(fetch_minutes) [expr {$minutes > 0 ? $minutes : 15}]
+    # Passwords: only what was typed in this dialog; empty = keep
+    set form(password) [expr {[info exists passwords($id)] ? $passwords($id) : ""}]
+    set form(carddav_password) [expr {[info exists cd_passwords($id)] ? $cd_passwords($id) : ""}]
+    # GnuPG key: the label that belongs to the stored fingerprint
+    set form(gpg_label) [mc "(none)"]
+    foreach {label fpr} $gpg_keys {
+        if {$fpr eq [accounts::get $id gpg_key]} {
+            set form(gpg_label) $label
+        }
+    }
+    # Signature: changed in this dialog, or from its file
+    set text $w.f.nb.signature.text
+    $text delete 1.0 end
+    if {[info exists signatures($id)]} {
+        $text insert end $signatures($id)
+    } else {
+        $text insert end [accounts::signature $id]
+    }
+    set old_address $form(address)
+    set current $id
+    set loading 0
+    fetch_changed
+}
+
+# Take the values from the form into the account (in memory)
+proc accdlg::store_form {id} {
+    variable w
+    variable form
+    variable fields
+    variable passwords
+    variable cd_passwords
+    variable signatures
+    variable gpg_keys
+
+    foreach key $fields {
+        accounts::put $id $key [string trim $form($key)]
+    }
+    accounts::put $id fetch_minutes \
+        [expr {$form(fetch_auto) ? [string trim $form(fetch_minutes)] : 0}]
+    set passwords($id) $form(password)
+    set cd_passwords($id) $form(carddav_password)
+    # Label of the GnuPG key -> fingerprint ("" = none)
+    set fingerprint ""
+    foreach {label fpr} $gpg_keys {
+        if {$label eq $form(gpg_label)} {
+            set fingerprint $fpr
+        }
+    }
+    accounts::put $id gpg_key $fingerprint
+    # end-1c: without the newline the text widget always adds at the end
+    set signatures($id) [$w.f.nb.signature.text get 1.0 end-1c]
+    # Name or address may have changed
+    $w.f.left.tv item $id -text [list_text $id]
+}
+
+# Empty form, when no account is left
+proc accdlg::clear_form {} {
+    variable w
+    variable form
+    variable loading
+    set loading 1
+    foreach key [array names form] {
+        set form($key) ""
+    }
+    set form(fetch_auto) 0
+    $w.f.nb.signature.text delete 1.0 end
+    set loading 0
+}
+
+# Enable or disable all fields (disabled while there is no account)
+proc accdlg::form_state {state} {
+    variable w
+    set_state $w.f.nb $state
+    $w.f.left.pm.del state [expr {$state eq "normal" ? "!disabled" : "disabled"}]
+}
+
+proc accdlg::set_state {widget state} {
+    foreach child [winfo children $widget] {
+        switch -- [winfo class $child] {
+            Text {
+                $child configure -state $state
+            }
+            TEntry - TSpinbox - TCheckbutton - TRadiobutton {
+                $child state [expr {$state eq "normal" ? "!disabled" : "disabled"}]
+            }
+            TCombobox {
+                $child state [expr {$state eq "normal" ? "!disabled" : "disabled"}]
+            }
+        }
+        set_state $child $state
+    }
+}
+
+# --- Save and cancel ----------------------------------------------------------------------
+
+proc accdlg::cancel {} {
+    variable w
+    variable snapshot
+    settings::restore $snapshot          ;# forget all changes
+    close_dialog
+}
+
+proc accdlg::close_dialog {} {
+    variable w
+    # Passwords must not stay in memory longer than needed
+    array unset ::accdlg::passwords
+    array unset ::accdlg::cd_passwords
+    array unset ::accdlg::form
+    destroy $w
+}
+
+proc accdlg::save {} {
+    variable w
+    variable current
+    variable removed
+    variable snapshot
+    variable passwords
+    variable cd_passwords
+    variable signatures
+
+    if {$current ne ""} {
+        store_form $current
+    }
+
+    # 1. Check all accounts that stay; stop at the first with problems
+    set keep {}
+    foreach id [accounts::ids] {
+        if {![dict exists $removed $id]} {
+            lappend keep $id
+        }
+    }
+    foreach id $keep {
+        set problems [accounts::check $id]
+        set new_pw [expr {[info exists passwords($id)] ? $passwords($id) : ""}]
+        if {$new_pw eq "" && [old_password $id] eq ""} {
+            lappend problems [mc "No password has been entered."]
+        }
+        if {[llength $problems] > 0} {
+            $w.f.left.tv selection set $id
+            tk_messageBox -parent $w -icon warning -title [mc "Edit accounts"] \
+                -message [mc "Please check the account \"%s\":" [accounts::get $id name]] \
+                -detail [join $problems \n]
+            return
+        }
+    }
+
+    # 2. Passwords into the keyring. If that fails, nothing is saved.
+    foreach id $keep {
+        set address [accounts::get $id address]
+        set new_pw [expr {[info exists passwords($id)] ? $passwords($id) : ""}]
+        if {$new_pw eq ""} {
+            # Unchanged, but the address may have changed: move it
+            set new_pw [old_password $id]
+        }
+        if {![store_password $address $new_pw]} {
+            return
+        }
+        # CardDAV: own password, the one stored before, or the mail password
+        if {[accounts::get $id carddav_url] ne ""} {
+            set cd_pw [expr {[info exists cd_passwords($id)] ? $cd_passwords($id) : ""}]
+            if {$cd_pw eq ""} {
+                set cd_pw [keyring::lookup carddav:[snapshot_get $id address]]
+            }
+            if {$cd_pw eq ""} {
+                set cd_pw $new_pw
+            }
+            if {![store_password carddav:$address $cd_pw]} {
+                return
+            }
+        }
+        # Address changed: remove the entries under the old address
+        set old_address [snapshot_get $id address]
+        if {$old_address ne "" && $old_address ne $address} {
+            keyring::delete $old_address
+            keyring::delete carddav:$old_address
+        }
+    }
+
+    # 3. Removed accounts: settings, password, signature, maybe mails
+    dict for {id delete_mail} $removed {
+        accounts::remove $id $delete_mail
+    }
+
+    # 4. Signatures, settings file and the files for mbsync and msmtp
+    foreach id $keep {
+        if {[info exists signatures($id)]} {
+            accounts::set_signature $id $signatures($id)
+        }
+    }
+    settings::save
+    toolconf::write_all
+    close_dialog
+}
+
+# Value of an account as it was when the dialog was opened
+proc accdlg::snapshot_get {id key} {
+    variable snapshot
+    if {[dict exists $snapshot "account $id" $key]} {
+        return [dict get $snapshot "account $id" $key]
+    }
+    return ""
+}
+
+# Password stored before this dialog (under the address of that time)
+proc accdlg::old_password {id} {
+    set address [snapshot_get $id address]
+    if {$address eq ""} {
+        return ""                        ;# account is new
+    }
+    return [keyring::lookup $address]
+}
+
+# Store a password; on error explain what is missing (DESIGN.md, section 12)
+proc accdlg::store_password {key password} {
+    variable w
+    set err [keyring::store $key $password]
+    if {$err eq ""} {
+        return 1
+    }
+    tk_messageBox -parent $w -icon error -title [mc "Keyring"] \
+        -message [mc "The password could not be stored in the keyring."] \
+        -detail "$err\n\n[mc "KielMail keeps passwords only in the keyring of the desktop (Secret Service, e.g. GNOME Keyring, KeePassXC or KWallet). Please make sure that one is installed, running and unlocked."]"
+    return 0
+}
+
+# --- Small dialogs ------------------------------------------------------------------------
+
+# Ask for the name of a new account. Returns "" if cancelled.
+proc accdlg::ask_name {} {
+    variable w
+    set d $w.ask
+    toplevel $d -background [theme::color bg]
+    wm title $d [mc "Add account"]
+    wm transient $d $w
+    set ::accdlg::answer ""
+    set ::accdlg::newname ""
+    ttk::frame $d.f -padding 12
+    pack $d.f -fill both -expand 1
+    ttk::label $d.f.l -text [mc "Name of the new account, e.g. \"Private\" or \"Club\":"]
+    ttk::entry $d.f.e -width 32 -textvariable ::accdlg::newname
+    ttk::button $d.f.ok -text [mc "Add"] -command {set ::accdlg::answer ok}
+    ttk::button $d.f.cancel -text [mc "Cancel"] -command {set ::accdlg::answer cancel}
+    grid $d.f.l - - -sticky w
+    grid $d.f.e - - -sticky ew -pady 8
+    grid x $d.f.cancel $d.f.ok -sticky e -padx {6 0}
+    grid columnconfigure $d.f 0 -weight 1
+    bind $d <Return> {set ::accdlg::answer ok}
+    bind $d <Escape> {set ::accdlg::answer cancel}
+    wm protocol $d WM_DELETE_WINDOW {set ::accdlg::answer cancel}
+    focus $d.f.e
+    grab $d
+    # Wait here until a button sets the answer
+    vwait ::accdlg::answer
+    destroy $d
+    if {$::accdlg::answer ne "ok"} {
+        return ""
+    }
+    return [string trim $::accdlg::newname]
+}
+
+# Ask before removing an account. Returns "" if cancelled,
+# otherwise 1 or 0: also delete the local mails or not.
+proc accdlg::ask_remove {name} {
+    variable w
+    set d $w.ask
+    toplevel $d -background [theme::color bg]
+    wm title $d [mc "Remove account"]
+    wm transient $d $w
+    set ::accdlg::answer ""
+    set ::accdlg::delete_mail 0          ;# default: keep the mails (section 13)
+    ttk::frame $d.f -padding 12
+    pack $d.f -fill both -expand 1
+    ttk::label $d.f.l -text [mc "Remove the account \"%s\"? The mails on the server are not affected." $name] \
+        -wraplength 380 -justify left
+    ttk::checkbutton $d.f.c -text [mc "Also delete the local mails"] \
+        -variable ::accdlg::delete_mail
+    ttk::button $d.f.ok -text [mc "Remove"] -command {set ::accdlg::answer ok}
+    ttk::button $d.f.cancel -text [mc "Cancel"] -command {set ::accdlg::answer cancel}
+    grid $d.f.l - - -sticky w
+    grid $d.f.c - - -sticky w -pady 8
+    grid x $d.f.cancel $d.f.ok -sticky e -padx {6 0}
+    grid columnconfigure $d.f 0 -weight 1
+    bind $d <Escape> {set ::accdlg::answer cancel}
+    wm protocol $d WM_DELETE_WINDOW {set ::accdlg::answer cancel}
+    focus $d.f.cancel
+    grab $d
+    vwait ::accdlg::answer
+    destroy $d
+    if {$::accdlg::answer ne "ok"} {
+        return ""
+    }
+    return $::accdlg::delete_mail
+}
