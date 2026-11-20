@@ -30,6 +30,8 @@ Stand: 18.11.2026
 | Verschlüsselung    | GnuPG (`gpg`), **optional**                    |
 | Übersetzungen      | `msgcat` (in Tcl enthalten)                    |
 | Adresssuche        | `khard` (durchsucht die vCards von vdirsyncer) |
+| Listen, Unterhaltungen | mblaze (`mlist`, `mthread`, `mscan`, `mflag`) |
+| Suche              | `notmuch` (nur Suchindex, keine Schlagwörter)  |
 
 **Warum Tk 8.6 und nicht 9:** 8.6 ist fast überall der Standard. Tk 9
 bringt zwar eingebaute SVG-Unterstützung, ist aber bei den meisten
@@ -263,7 +265,20 @@ Von oben nach unten:
     - `-64.png` für Fenstersymbol und „Über KielMail“
   - Neu erzeugen: `logo-erzeugen.py`, danach `rsvg-convert`
 - Hell/Dunkel wird zur Laufzeit umgeschaltet und gespeichert.
-  Beim Umschalten wird auch das Logo getauscht.
+  Beim Umschalten werden auch Logo und Ordnersymbole getauscht.
+
+### Schalter Hell/Dunkel
+
+- Ganz rechts in der Werkzeugleiste: **Sonne – Schalter – Mond**.
+  Schalter links (aus) = hell, rechts (an) = dunkel.
+- Umsetzung: `ttk::checkbutton` mit eigenem Stil-Element aus Bildern
+  (`ttk::style element create … image`), wie bei ttk-Themes üblich.
+  Damit ist er auch per Tab und Leertaste bedienbar.
+- Bilder: Schalter aus/an, jeweils für hell und dunkel (4 PNGs),
+  dazu Sonne und Mond (Tabler `sun`, `moon`) in beiden Modi.
+- Tooltip: „Hell / Dunkel (Strg+D)“.
+- `Strg+D` und Menü Ansicht → Hell / Dunkel schalten zusätzlich um;
+  der Schalter folgt dem Zustand.
 
 ## 10. Mehrsprachigkeit
 
@@ -342,6 +357,7 @@ deutsche Text, in Klammern der englische Originaltext im Code.
 
 **Hilfe** (Help)
 - Tastenkürzel (Keyboard shortcuts)
+- Systemprüfung (System check) – siehe Abschnitt 22
 - Über KielMail (About KielMail)
 
 **Bewusst weggelassen: Drucken.** Tk 8.6 hat keine Druckfunktion.
@@ -518,6 +534,12 @@ schließen. Beenden nur mit `Strg+Q` oder über das Menü.
   beim nächsten Abruf auf dem Server an. Dafür enthält die erzeugte
   mbsync-Konfiguration `Create Both` und `Expunge Both`.
 - Kein Bestätigungsdialog. Die Mail verschwindet sofort aus der Liste.
+- **In der Liste** (mittlere Spalte) archiviert `a` die **ganze
+  Unterhaltung**: alle ihre Mails im aktuellen Ordner, jede in den
+  Jahresordner ihres eigenen Datums. Eigene Antworten bleiben im
+  Gesendet-Ordner.
+- **Einzelne Mails** archiviert man in der Kartenansicht über „Mehr“
+  an der jeweiligen Karte.
 
 > **Stolperfalle mbsync:** Dateinamen im Maildir enthalten die UID der
 > Mail auf dem Server (`,U=1234`). Beim Verschieben in einen anderen
@@ -525,7 +547,280 @@ schließen. Beenden nur mit `Strg+Q` oder über das Menü.
 > gerät der Abgleich durcheinander. Gilt für jedes Verschieben, nicht
 > nur fürs Archivieren.
 
-## 17. Offene Punkte
+## 17. Mittlere Spalte: Liste der Unterhaltungen
+
+### Einträge
+
+Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
+
+1. Beteiligte (der Nutzer selbst als „ich“), Zahl der Mails;
+   rechts das Datum der neuesten Mail
+2. Betreff; rechts Symbole für Stern, Anhang, Signatur, Verschlüsselung
+3. Anfang des Textes der neuesten Mail (grau, eine Zeile)
+
+- **Ungelesen:** blauer Punkt links und fette Schrift (Zeilen 1 und 2).
+- **Sortierung:** Unterhaltung mit der neuesten Mail oben.
+- Datum: heute nur Uhrzeit, gestern „gestern“, in der laufenden Woche
+  der Wochentag, sonst das Datum (alles über `msgcat`/`clock format`).
+
+### Bündeln zu Unterhaltungen
+
+- Mit `mthread` aus mblaze (Kopfzeilen `References` und
+  `In-Reply-To`), nicht selbst programmiert.
+- **Eigene Antworten gehören dazu:** Für das Bündeln werden der
+  aktuelle Ordner **und** der Gesendet-Ordner des Kontos gemeinsam
+  ausgewertet. Angezeigt werden nur Unterhaltungen, die mindestens eine
+  Mail im aktuellen Ordner haben. In der Kartenansicht erscheinen die
+  eigenen Antworten an ihrer zeitlichen Stelle.
+- Aktionen auf eine Unterhaltung (archivieren, löschen, verschieben)
+  betreffen nur die Mails im aktuellen Ordner. Eigene Antworten bleiben
+  im Gesendet-Ordner.
+
+### Umsetzung
+
+- `ttk::treeview` zeigt pro Eintrag nur eine Zeile. Die Liste ist
+  deshalb, wie die Kartenansicht, ein **`text`-Widget**: jeder Eintrag
+  ein Bereich mit Tags.
+- Auswahl, Hervorhebung, Klick und Tastatur (`j`/`k`, Pfeile, `Tab`,
+  `Enter`) werden selbst programmiert. Die gewählte Unterhaltung wird
+  beim Blättern immer sichtbar gehalten (`see`).
+- Verworfen: einzeilige Tabelle (Absender | Betreff | Datum) mit
+  `ttk::treeview`. Robuster, aber nicht das gewünschte Geary-Bild.
+
+## 18. Linke Spalte: Konten und Ordner
+
+### Aufbau
+
+- **Pro Konto ein Abschnitt** (Kontoname, daneben klein die Adresse),
+  einklappbar. Zugeklappt steht neben dem Kontonamen die Zahl der
+  ungelesenen Mails im Posteingang.
+- **Standardordner zuerst**, immer in dieser Reihenfolge:
+  Posteingang, Entwürfe, Gesendet, Archiv, Spam, Papierkorb.
+  Angezeigt werden die übersetzten Namen (`msgcat`), unabhängig vom
+  Namen auf dem Server (z. B. `INBOX.Archives` → „Archiv“).
+- **Archiv** ist einklappbar, darunter die Jahresordner, neuestes
+  Jahr oben.
+- **Eigene Ordner** danach alphabetisch, Unterordner eingerückt.
+- **Kein gemeinsamer Posteingang** („Alle Posteingänge“) über mehrere
+  Konten. Bewusst weggelassen.
+
+### Zähler
+
+| Ordner                        | Zähler                              |
+|-------------------------------|-------------------------------------|
+| Posteingang, Spam, eigene     | ungelesene Mails, fett (nur wenn > 0) |
+| Entwürfe                      | Gesamtzahl, grau                    |
+| Gesendet, Archiv, Papierkorb  | keiner                              |
+
+- Ordnername fett, solange er ungelesene Mails enthält.
+- Gezählt wird mit mblaze; aktualisiert nach jedem Abruf und jeder Aktion.
+
+### Rechtsklick auf einen Ordner
+
+- Neuer Ordner
+- Umbenennen (nur eigene Ordner)
+- Löschen (nur eigene Ordner, mit Rückfrage)
+- Alle als gelesen markieren
+
+### Symbole und Farben
+
+- Symbolsatz: **Tabler Icons** (MIT-Lizenz), als PNG mitgeliefert.
+- Jede Farbvariante ist eine eigene Datei (Tk 8.6 kann PNGs nicht
+  umfärben). Erzeugt per Skript aus den SVGs, wie beim Logo.
+- Alle Symbole farbig:
+
+| Ordner              | Tabler-Symbol   | Hell      | Dunkel    |
+|---------------------|-----------------|-----------|-----------|
+| Posteingang         | `inbox`         | `#1F5FA8` | `#7FB2E8` |
+| Entwürfe            | `file-pencil`   | `#B07A12` | `#E8C060` |
+| Gesendet            | `send`          | `#2E7D4F` | `#7CC79A` |
+| Archiv, Jahresordner| `archive`, `folder` | `#A0522D` | `#E0A070` |
+| Spam                | `alert-octagon` | `#B03A3A` | `#EC8A8A` |
+| Papierkorb          | `trash`         | `#7A7A7A` | `#A0A0A0` |
+| Eigene Ordner       | `folder`        | `#7A3E9D` | `#C39BE0` |
+
+### Umsetzung
+
+- `ttk::treeview` (eine Zeile pro Eintrag, Einrückung eingebaut).
+
+## 19. Theme und Farbpalette der Oberfläche
+
+**Eigenes ttk-Theme auf Basis von `clam`**, kein fertiges Theme
+(Sun Valley, Azure, Forest wurden verworfen: Windows-Optik, bildbasiert
+und schwer an unsere Farben anzupassen, kaum noch gepflegt).
+
+- Datei: `theme.tcl` (Prototyp in `prototyp/`, freigegeben, wird
+  unverändert übernommen). Demo: `prototyp/themetest.tcl`.
+- Schnittstelle:
+  - `theme::init <bilderordner>` – einmal beim Start
+  - `theme::apply light|dark` – schaltet alles um (ttk-Stile, Menüs,
+    Bilder, registrierte Text-Widgets)
+  - `theme::register_text <w>` – Text-Widgets, die der Palette folgen
+  - `theme::on_change <script>` – eigener Code nach dem Umschalten
+    (z. B. Tag-Farben in Liste und Kartenansicht)
+  - `theme::color <schlüssel>` – Farbe der aktuellen Palette
+- Bilder heißen `img::<name>`; beim Umschalten wird nur der Inhalt neu
+  geladen, die Widgets behalten ihre Bildnamen.
+- Bildlaufleisten schmal und ohne Pfeile; Werkzeugleisten-Knöpfe
+  (`Toolbutton`) erst beim Überfahren mit der Maus sichtbar.
+- Karten in der Kartenansicht sind heller als ihr Hintergrund
+  (`canvas`), in beiden Modi.
+
+### Palette
+
+| Schlüssel | Bedeutung                        | Hell      | Dunkel    |
+|-----------|----------------------------------|-----------|-----------|
+| `bg`      | Fensterhintergrund               | `#F3F1EC` | `#2A2A2A` |
+| `panel`   | Werkzeugleiste                   | `#ECE9E2` | `#303030` |
+| `field`   | Eingabefelder, Listen, Karten    | `#FBFAF7` | `#242424` |
+| `canvas`  | Hintergrund hinter den Karten    | `#EEEBE4` | `#1B1B1B` |
+| `fg`      | Text                             | `#1E1E1E` | `#E4E4E4` |
+| `muted`   | Nebentext (Datum, Vorschau)      | `#6B6B6B` | `#9A9A9A` |
+| `border`  | Linien, Rahmen                   | `#D4D0C6` | `#454545` |
+| `accent`  | Fokus, Ungelesen-Punkt, Schalter | `#1F5FA8` | `#7FB2E8` |
+| `selbg`   | Auswahl Hintergrund              | `#D6E2F0` | `#34465E` |
+| `selfg`   | Auswahl Text                     | `#1E1E1E` | `#E4E4E4` |
+| `hover`   | Maus über Knopf                  | `#E3DFD6` | `#3A3A3A` |
+| `pressed` | Knopf gedrückt                   | `#D7D2C7` | `#444444` |
+| `disfg`   | deaktivierter Text               | `#A8A49A` | `#6A6A6A` |
+| `trough`  | Rinne (Bildlauf)                 | `#E6E3DB` | `#2E2E2E` |
+| `thumb`   | Schieber (Bildlauf)              | `#CFCABF` | `#4A4A4A` |
+
+Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
+
+### Bilder
+
+- `bilder-erzeugen.py` erzeugt alle PNGs (Tabler-Symbole in den
+  Farben beider Modi, Schalterbilder) aus den SVGs von Tabler Icons.
+- Dateinamen: `<name>-light.png` / `<name>-dark.png` (siehe Abschnitt 21).
+- Der Lizenztext der Tabler Icons (MIT) liegt bei den Bildern
+  (`LICENSE-tabler-icons.txt`) und muss mitgeliefert werden.
+
+## 20. Suche
+
+### Umfang
+
+- Durchsucht werden **Betreff, Absender und Text**.
+- **Alle Ordner des aktuellen Kontos**, also auch Archiv-Jahresordner
+  und Gesendet. Andere Konten werden nicht durchsucht.
+- **Spam und Papierkorb sind ausgenommen.**
+
+### Werkzeug: notmuch
+
+- `grep` scheidet aus: Mailtexte liegen oft kodiert vor
+  (quoted-printable, Base64), HTML enthält Tags, und jede Suche müsste
+  alle Mails lesen.
+- `notmuch` legt einen Suchindex an, dekodiert dabei die Mails und
+  findet auch in vielen Jahren Archiv sofort. KielMail nutzt notmuch
+  **nur zum Suchen**, nicht für dessen Schlagwort-Funktionen.
+- Ein gemeinsamer Index über alle Konten. Die Einschränkung auf das
+  aktuelle Konto und das Ausnehmen von Spam und Papierkorb geschieht in
+  der Abfrage (`path:<kontoordner>/**`, `not folder:…`).
+- Nach jedem Abruf (`mbsync`) ruft KielMail `notmuch new` auf.
+- Konfiguration wie bei den anderen Werkzeugen von KielMail erzeugt
+  (`~/.config/kielmail/notmuch`, Aufruf mit gesetztem `NOTMUCH_CONFIG`).
+  Eine vorhandene notmuch-Konfiguration des Nutzers bleibt unberührt.
+- Der erste Durchlauf dauert bei großem Archiv einige Minuten; KielMail
+  zeigt dabei einen Hinweis, damit niemand denkt, es hänge. Der Index
+  braucht grob ein Zehntel des Platzes der Mails.
+
+### Bedienung
+
+- Suchfeld in der Werkzeugleiste; `/` springt hinein, `Enter` sucht,
+  `Escape` beendet die Suche.
+- Die mittlere Spalte zeigt die Treffer als Unterhaltungen
+  (Abschnitt 17). Oben eine Zeile „Suche: <begriff>“ mit Knopf zum
+  Beenden. Bei jedem Treffer steht klein der Ordner, in dem er liegt.
+- Einfache Eingabe: Wörter, gesucht wird in Betreff, Absender und Text.
+- Gezielte Suche mit notmuch-Syntax möglich, z. B. `from:kassenwart`,
+  `subject:Belege`, `date:2025`.
+
+## 21. Ordnerstruktur im Repo
+
+Ordner- und Dateinamen sind **englisch**, passend zu Code und
+Kommentaren.
+
+```
+kielmail/
+├── kielmail.tcl     Hauptprogramm, bindet alles per source ein
+├── lib/             Module (theme.tcl und alle weiteren .tcl-Dateien)
+├── msgs/            Übersetzungen (de.msg, …)
+├── images/          PNGs + LICENSE-tabler-icons.txt
+├── fonts/           Courier Prime + Lizenztext (OFL)
+├── data/            Anbieterliste (Abschnitt 13)
+├── tools/           Erzeugungsskripte und Quellen (SVGs), nur für Entwickler
+├── tests/           Testprogramme und Tests
+├── DESIGN.md
+├── CLAUDE.md
+├── LICENSE
+└── README.md
+```
+
+- Was nur zum **Erzeugen** gebraucht wird (Python, `rsvg-convert`),
+  liegt in `tools/`. Zum **Ausführen** von KielMail ist es nicht nötig.
+- Bilder: `<name>-light.png` / `<name>-dark.png`. `theme.tcl` und die
+  Erzeugungsskripte werden entsprechend angepasst.
+
+### Umzug des bisherigen Stands (erster Arbeitsschritt für Claude Code)
+
+| Bisher                                   | Neu                              |
+|------------------------------------------|----------------------------------|
+| `prototyp/theme.tcl`                     | `lib/theme.tcl`                  |
+| `prototyp/themetest.tcl`, `schrifttest.tcl` | `tests/`                      |
+| `prototyp/bilder/*-hell.png`, `*-dunkel.png` | `images/*-light.png`, `*-dark.png` |
+| `prototyp/bilder/LICENSE-tabler-icons.txt` | `images/`                      |
+| `kielmail-logo-*-28.png`, `-64.png`      | `images/kielmail-logo-28-light.png` usw. |
+| `kielmail-logo-*.svg`, `logo-erzeugen.py`, `prototyp/bilder-erzeugen.py` | `tools/` |
+| `logo.png` (alt, Schachbrettmuster)      | löschen                          |
+| `prototyp/`                              | danach leer, löschen             |
+
+Danach müssen `tests/themetest.tcl` und `tests/schrifttest.tcl`
+weiterhin laufen.
+
+## 22. Installation und Abhängigkeiten
+
+Vorerst keine Pakete. KielMail läuft direkt aus dem Repo und setzt die
+externen Werkzeuge voraus (KISS). Pakete erst, wenn alles läuft und
+hinreichend getestet ist.
+
+### Courier Prime
+
+- Tk liest die verfügbaren Schriften einmal beim Laden ein. Deshalb
+  startet `kielmail.tcl` mit **`tclsh`**, nicht mit `wish`, und lädt
+  Tk erst mit `package require Tk`, **nachdem** die Schrift geprüft ist.
+- Fehlt Courier Prime (Prüfung über `fc-list`), kopiert KielMail die
+  Dateien aus `fonts/` nach `~/.local/share/fonts/kielmail/` und ruft
+  `fc-cache` für diesen Ordner auf. Danach wird Tk geladen.
+- **Beim Programmieren prüfen**, ob Tk die Schrift so tatsächlich im
+  selben Start findet. Falls nicht: Hinweis „Schrift installiert,
+  wirksam nach Neustart“ und bis dahin die Rückfallebene (Abschnitt 6).
+
+### Abhängigkeiten
+
+Beim Start prüft KielMail mit `auto_execok`, welche Werkzeuge
+vorhanden sind.
+
+| Werkzeug                         | Fehlt es …                                         |
+|----------------------------------|----------------------------------------------------|
+| `mbsync` (isync), `msmtp`, mblaze, `secret-tool` | **Pflicht:** Dialog mit den fehlenden Werkzeugen und Paketnamen, dann Programmende |
+| `notmuch`                        | Suche nicht verfügbar                              |
+| `khard`, `vdirsyncer`            | keine CardDAV-Kontakte; Vervollständigung nur aus gesammelten Adressen |
+| `w3m`                            | reine HTML-Mails nur über „Im Browser öffnen“      |
+| `gpg`                            | keine Signatur- und Verschlüsselungsfunktionen     |
+| `xdg-open`                       | „Im Browser öffnen“ und Öffnen von Anhängen nicht verfügbar |
+
+- Fehlt ein **optionales** Werkzeug, erscheint **einmalig** ein Hinweis,
+  welche Funktionen deshalb fehlen (nicht bei jedem Start).
+- **Hilfe → Systemprüfung** zeigt jederzeit alle Werkzeuge mit Status:
+  vorhanden / fehlt / was dann nicht geht.
+- Menüpunkte und Knöpfe für fehlende Funktionen werden ausgeblendet
+  oder deaktiviert, nicht erst beim Anklicken mit Fehler quittiert.
+- Die Paketnamen für **Debian und Arch/Artix** stehen in der
+  `README.md`. Sie unterscheiden sich teilweise (z. B. `secret-tool` in
+  Debian-Paket `libsecret-tools`) und werden beim Schreiben **geprüft**,
+  nicht aus dem Gedächtnis übernommen.
+
+## 23. Offene Punkte
 
 - [x] Inhalt der Menüs (Abschnitt 11)
 - [x] Ablage der Passwörter (Abschnitt 12: Schlüsselbund)
@@ -535,12 +830,13 @@ schließen. Beenden nur mit `Strg+Q` oder über das Menü.
 - [x] Archivieren in Jahresordner (Abschnitt 16)
 - [x] Fenster zum Schreiben (Abschnitt 8)
 - [x] Format ausgehender Mails (Abschnitt 8)
-- [ ] Linke Spalte: Darstellung mehrerer Konten, Ordnersymbole,
-      Zähler für ungelesene Mails
-- [ ] Mittlere Spalte: Markierungen (ungelesen, Stern, Anhang),
-      Gruppierung zu Unterhaltungen. Dabei klären: Archiviert `a` in der
-      Liste die ganze Unterhaltung oder nur eine Mail?
-- [ ] Schalter Hell/Dunkel: ttk hat kein Schalter-Widget, eigene Lösung nötig
-- [ ] ttk-Theme und Farbpalette für hell und dunkel
-- [ ] Suche (Umfang, Werkzeug)
-- [ ] Ordnerstruktur im Repo (z. B. `bilder/`, `schriften/`)
+- [x] Linke Spalte (Abschnitt 18)
+- [x] Mittlere Spalte (Abschnitt 17)
+- [x] Schalter Hell/Dunkel (Abschnitt 9)
+- [x] Theme und Farbpalette (Abschnitt 19)
+- [x] Suche (Abschnitt 20)
+- [x] Ordnerstruktur im Repo (Abschnitt 21)
+- [x] Installation und Abhängigkeiten (Abschnitt 22)
+
+Alle Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
+Programmieren auftauchen, werden hier ergänzt.
