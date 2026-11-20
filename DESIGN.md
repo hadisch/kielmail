@@ -308,7 +308,9 @@ Von oben nach unten:
    - Von: Auswahlliste der Konten. Bei Antworten ist das Konto
      vorgewählt, auf dem die beantwortete Mail eingegangen ist.
    - An, Kopie: mit Adressvervollständigung (Abschnitt 14).
-   - Blindkopie: normalerweise ausgeblendet, bei Bedarf einblendbar.
+   - Blindkopie: normalerweise ausgeblendet, bei Bedarf einblendbar
+     (Knopf „Blindkopie“ rechts neben Kopie). Ausgeblendet wird sie
+     auch nicht verschickt.
    - Betreff.
    - Anhänge: Zeile nur sichtbar, wenn es Anhänge gibt; jeder Anhang
      mit Name, Größe und Knopf zum Entfernen. Hinzufügen über Knopf und
@@ -330,7 +332,11 @@ Von oben nach unten:
 
 - Wird beim Öffnen des Fensters aus den Kontoeinstellungen eingefügt,
   mit Trennzeile `-- `. Beim Wechsel des Kontos unter „Von“ wird sie
-  ausgetauscht.
+  ausgetauscht. Ihr Bereich (Leerzeile, `-- `, Text) liegt zwischen den
+  Text-Marken `sigstart` und `sigend`; was davor oder dahinter getippt
+  wird, gehört nicht dazu.
+- Schließen eines Fensters mit Inhalt fragt „Diese Nachricht verwerfen?“
+  (bis es Entwürfe gibt).
 - Beim Senden prüft KielMail, ob die Trennzeile vor der Signatur genau
   `-- ` lautet, und korrigiert sie notfalls.
 

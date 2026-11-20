@@ -10,7 +10,6 @@ namespace eval action {}
 # These actions exist already, so that menus and keys can use them.
 # They do nothing yet and will be filled in later steps.
 foreach name {
-    compose
     find preferences
     reply reply_all forward
     sync_contacts
@@ -53,6 +52,21 @@ proc action::toggle_star {} { convops::toggle_star }    ;# F
 proc action::move {}        { convops::move }           ;# s
 
 # --- File ---------------------------------------------------------------------------
+
+# Ctrl+N, m, "Compose": new mail from the account of the shown folder
+# (or the first account) (lib/compose.tcl)
+proc action::compose {} {
+    set id $convlist::id
+    if {$id eq ""} {
+        set id [lindex [accounts::ids] 0]
+    }
+    if {$id eq ""} {
+        tk_messageBox -parent . -icon info -title "KielMail" \
+            -message [mc "Please set up an account first (Accounts -> Edit accounts)."]
+        return
+    }
+    compose::open_window $id
+}
 
 # All attachments of the shown conversation into a folder (lib/attach.tcl)
 proc action::save_attachments {}   { cardview::save_attachments }
