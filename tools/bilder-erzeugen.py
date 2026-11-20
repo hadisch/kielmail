@@ -30,6 +30,7 @@ ICONS = {
     "forward":    ("arrow-forward-up", 18, "#3A3A3A", "#D0D0D0"),
     "tb-archive": ("archive",          18, "#3A3A3A", "#D0D0D0"),
     "tb-trash":   ("trash",            18, "#3A3A3A", "#D0D0D0"),
+    "more":       ("dots",             18, "#3A3A3A", "#D0D0D0"),
     "sun":        ("sun",              16, "#6B6B6B", "#9A9A9A"),
     "moon":       ("moon",             16, "#6B6B6B", "#9A9A9A"),
     # list of conversations (DESIGN.md, section 17): star yellow, the others

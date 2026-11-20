@@ -6,6 +6,11 @@
 # option -elide hides one of the two:
 #   short<i>   collapsed: sender, beginning of the text, date
 #   full<i>    expanded: header, text
+# Long quotes inside a card can be hidden the same way (qblock<k>).
+#
+# -elide: of several tags with -elide the newest one decides. So a shown
+# part gets "" (not set) instead of 0; otherwise an opened quote would
+# stay visible inside a closed card. See cardview::hide.
 # The mails come from threads.tcl (files, oldest first), their content
 # from message.tcl.
 #
@@ -21,6 +26,12 @@ namespace eval cardview {
     variable cache             ;# cache(<file>) = {header body}, mshow runs once
     array set cache {}
     variable width 0           ;# width the cards were drawn for
+    variable quote_open        ;# quote_open(<uid>/<n>) = 1 if quote n is shown
+    array set quote_open {}
+    variable quote_key         ;# quote_key(<k>) = "<uid>/<n>" of tag qblock<k>
+    array set quote_key {}
+    variable count 0           ;# counter for tag and widget names
+    variable min_quote 4       ;# quote blocks from this length are hidden
 }
 
 # Show a conversation (dict from threads::load). Called again for the same
@@ -48,6 +59,7 @@ proc cardview::show {conversation id folder} {
         # Another conversation: open the unread mails and the newest one
         array unset expanded
         array unset cache
+        array unset quote_open
         set unread [unread_files $conversation]
         foreach file $new_files {
             set expanded([threads::uid $file]) [expr {$file in $unread}]
@@ -114,9 +126,17 @@ proc cardview::render {} {
     variable files
     variable subject
     variable width
+    variable count
+    variable quote_key
     set t .right.t
     $t configure -state normal
     $t delete 1.0 end
+    # Buttons embedded in the cards (window create) are made anew
+    foreach child [winfo children $t] {
+        destroy $child
+    }
+    set count 0
+    array unset quote_key
     set width [winfo width $t]
     if {[llength $files] == 0} {
         $t insert end [mc "Select a conversation to read it."] placeholder
@@ -140,7 +160,7 @@ proc cardview::content {file} {
     variable cache
     if {![info exists cache($file)]} {
         set cache($file) [dict create header [message::header $file] \
-            body [message::body $file]]
+            body [message::body $file] attachments [message::attachments $file]]
     }
     return $cache($file)
 }
@@ -171,39 +191,170 @@ proc cardview::draw_card {t file} {
     $t insert end $name [concat $short name] "  " $short $first [concat $short muted] \
         "\t" $short $date [concat $short muted] \n $short
 
-    # --- Full card: header, text
+    # --- Full card: header with buttons, To, Cc, attachments, text
     set full [concat $card full$uid]
-    $t insert end [convlist::fit [dict get $header from] boldfont [expr {$room - $date_width - 16}]] \
+    set buttons [buttons $t $file]
+    set buttons_width 0
+    foreach button $buttons {
+        incr buttons_width [winfo reqwidth $button]
+    }
+    set long [long_date [dict get $header date]]
+    set from_room [expr {$room - [font measure TkDefaultFont "$long "] - $buttons_width - 16}]
+    $t insert end [convlist::fit [dict get $header from] boldfont $from_room] \
         [concat $full head name] "\t" [concat $full head] \
-        [long_date [dict get $header date]] [concat $full head muted] \n [concat $full head]
+        "$long " [concat $full head muted]
+    # Reply, reply all, forward, more: right of the date (DESIGN.md section 4)
+    foreach button $buttons {
+        $t window create end -window $button -align center
+    }
+    $t insert end \n [concat $full head]
+    set line [expr {[lindex [split [$t index end-2c] .] 0]}]
+    $t tag add head $line.0 $line.end
+    $t tag add card $line.0 $line.end
+    $t tag add card$uid $line.0 $line.end
+    $t tag add full$uid $line.0 $line.end
     if {[dict get $header to] ne ""} {
         $t insert end [mc "To: %s" [dict get $header to]] [concat $full meta] \n [concat $full meta]
     }
     if {[dict get $header cc] ne ""} {
         $t insert end [mc "Cc: %s" [dict get $header cc]] [concat $full meta] \n [concat $full meta]
     }
+    # Attachments as badges: clip, file name and size
+    set attachments [dict get $content attachments]
+    if {[llength $attachments] > 0} {
+        foreach attachment $attachments {
+            $t image create end -image img::attach -align center
+            $t insert end " [dict get $attachment name] · [size [dict get $attachment size]] " \
+                [concat $full meta badge] "  " [concat $full meta]
+        }
+        $t insert end \n [concat $full meta]
+        set line [expr {[lindex [split [$t index end-2c] .] 0]}]
+        foreach tag [concat $full meta] {
+            $t tag add $tag $line.0 $line.end
+        }
+    }
     $t insert end \n [concat $full meta]
     if {[string trim $body] eq ""} {
         # E.g. an encrypted mail (GnuPG follows in a later step)
         $t insert end [mc "This message has no text that can be shown."] [concat $full muted body] \n [concat $full body]
     }
-    foreach entry [message::lines $body] {
-        lassign $entry kind level line
-        # Quote level 5 has the colour of level 1, and so on (section 7)
-        switch $kind {
-            quote   { set colour q[expr {($level - 1) % 4 + 1}] }
-            sig     { set colour sig }
-            default { set colour "" }
-        }
-        $t insert end $line [concat $full body $colour] \n [concat $full body]
-    }
+    draw_body $t $uid $full [message::lines $body]
     # Space at the end of the card, then a gap in the colour of the background
     $t insert end \n [concat $full body] \n gap
 
     # Show one of the two
     set open [expr {[info exists expanded($uid)] && $expanded($uid)}]
-    $t tag configure short$uid -elide $open
-    $t tag configure full$uid -elide [expr {!$open}]
+    hide short$uid $open
+    hide full$uid [expr {!$open}]
+}
+
+# Hide (1) or show (0) the text with this tag. Shown = -elide not set,
+# so that an outer hidden tag (a closed card) still hides it.
+proc cardview::hide {tag hidden} {
+    .right.t tag configure $tag -elide [expr {$hidden ? 1 : ""}]
+}
+
+# The text of a card. Quote blocks of min_quote lines or more get a line
+# "Show quoted text (n lines)" and are hidden (DESIGN.md section 4).
+# lines: from message::lines, i.e. {kind level line}
+proc cardview::draw_body {t uid full lines} {
+    variable count
+    variable quote_open
+    variable quote_key
+    variable min_quote
+    set n 0                              ;# number of the quote block in this mail
+    set i 0
+    set total [llength $lines]
+    while {$i < $total} {
+        lassign [lindex $lines $i] kind level line
+        # Length of the quote block starting here
+        set end $i
+        while {$end < $total && [lindex $lines $end 0] eq "quote"} {
+            incr end
+        }
+        set block {}
+        if {$end - $i >= $min_quote} {
+            incr n
+            incr count
+            set k $count
+            set quote_key($k) $uid/$n
+            set block qblock$k
+            # Two link lines; one of them is hidden
+            $t insert end [mc "Show quoted text (%d lines)" [expr {$end - $i}]] \
+                [concat $full body quotelink qshow$k] \n [concat $full body qshow$k]
+            $t insert end [mc "Hide quoted text"] \
+                [concat $full body quotelink qhide$k] \n [concat $full body qhide$k]
+            set open [expr {[info exists quote_open($uid/$n)] && $quote_open($uid/$n)}]
+            hide qblock$k [expr {!$open}]
+            hide qshow$k $open
+            hide qhide$k [expr {!$open}]
+        } else {
+            set end [expr {$i + 1}]      ;# one normal line (or a short quote line)
+        }
+        # The lines of the block (or the one normal line)
+        for {} {$i < $end} {incr i} {
+            lassign [lindex $lines $i] kind level line
+            # Quote level 5 has the colour of level 1, and so on (section 7)
+            switch $kind {
+                quote   { set colour q[expr {($level - 1) % 4 + 1}] }
+                sig     { set colour sig }
+                default { set colour "" }
+            }
+            $t insert end $line [concat $full body $colour $block] \n [concat $full body $block]
+        }
+    }
+}
+
+# The four buttons of a card. Returns the list of button widgets.
+proc cardview::buttons {t file} {
+    variable count
+    set result {}
+    foreach {image text action} [list \
+            reply    [mc "Reply"]     reply \
+            replyall [mc "Reply all"] reply_all \
+            forward  [mc "Forward"]   forward \
+            more     [mc "More"]      more] {
+        incr count
+        set button $t.b$count
+        ttk::button $button -image img::$image -style Card.Toolbutton \
+            -takefocus 0 -command [list cardview::button $action $file $button]
+        tooltip::add $button $text
+        lappend result $button
+    }
+    return $result
+}
+
+# A button of a card was pressed. Writing mails comes in a later step.
+proc cardview::button {action file button} {
+    if {$action eq "more"} {
+        more_menu $file $button
+        return
+    }
+    mainwindow::status [mc "Writing mails is not available yet."]
+}
+
+# Menu of the button "More". Entries that do not work yet are greyed out
+# (DESIGN.md section 4); they are filled in later steps.
+proc cardview::more_menu {file button} {
+    set m .right.t.more
+    destroy $m
+    menu $m -tearoff 0
+    foreach label [list [mc "Archive"] [mc "Delete"] [mc "Move to …"] \
+            [mc "Mark as unread"] [mc "Show source"] [mc "Open in browser"] \
+            [mc "Save message as …"]] {
+        $m add command -label $label -state disabled
+    }
+    tk_popup $m [winfo rootx $button] [expr {[winfo rooty $button] + [winfo height $button]}]
+}
+
+# Size of an attachment for people: bytes, KB or MB, whole numbers
+proc cardview::size {bytes} {
+    if {$bytes < 1024} {
+        return [mc "%d bytes" $bytes]
+    } elseif {$bytes < 1024 * 1024} {
+        return [mc "%d KB" [expr {($bytes + 512) / 1024}]]
+    }
+    return [mc "%d MB" [expr {($bytes + 512 * 1024) / (1024 * 1024)}]]
 }
 
 # 1 if the sender is one of our own addresses (any account)
@@ -270,9 +421,13 @@ proc cardview::colours {} {
         $t tag configure $tag -foreground [theme::color $tag]
     }
     $t tag configure gap -font TkDefaultFont -spacing1 2
+    $t tag configure badge -background [theme::color hover] -foreground [theme::color fg]
+    $t tag configure quotelink -font TkDefaultFont -foreground [theme::color accent] -underline 1
+    # Buttons on a card: like the toolbar buttons, on the colour of the card
+    ttk::style configure Card.Toolbutton -background [theme::color field] -padding 2
     $t tag configure placeholder -foreground [theme::color muted] -font TkDefaultFont
     # Colours of quotes and signature win over the other tags
-    foreach tag {muted q1 q2 q3 q4 sig} {
+    foreach tag {muted q1 q2 q3 q4 sig badge quotelink} {
         $t tag raise $tag
     }
 }
@@ -298,6 +453,19 @@ proc cardview::click {x y} {
     focus $t
     set index [$t index @$x,$y]
     set tags [$t tag names $index]
+    # "Show quoted text" / "Hide quoted text"
+    foreach tag $tags {
+        if {[regexp {^q(show|hide)([0-9]+)$} $tag -> what k]} {
+            variable quote_open
+            variable quote_key
+            set open [expr {$what eq "show"}]
+            set quote_open($quote_key($k)) $open
+            hide qblock$k [expr {!$open}]
+            hide qshow$k $open
+            hide qhide$k [expr {!$open}]
+            return
+        }
+    }
     if {"head" ni $tags} {
         return
     }
@@ -306,8 +474,8 @@ proc cardview::click {x y} {
             # A mail added after a reload is closed unless opened before
             set open [expr {[info exists expanded($uid)] && $expanded($uid)}]
             set expanded($uid) [expr {!$open}]
-            $t tag configure short$uid -elide $expanded($uid)
-            $t tag configure full$uid -elide [expr {!$expanded($uid)}]
+            hide short$uid $expanded($uid)
+            hide full$uid [expr {!$expanded($uid)}]
             return
         }
     }

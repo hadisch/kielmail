@@ -97,8 +97,14 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
   den Adressen aller Konten).
 - Jede aufgeklappte Karte hat eigene Knöpfe: Antworten, Allen antworten,
   Weiterleiten, Mehr. So kann auf jede Mail im Verlauf geantwortet werden.
+  Sie stehen als kleine Symbolknöpfe (Tooltip statt Text) **rechts in
+  der Kopfzeile**, das Datum links daneben. „Mehr“ öffnet ein Menü;
+  Einträge, die es noch nicht gibt, sind ausgegraut.
 - Zitierter Text wird zu einer Zeile eingeklappt
-  („Zitierten Text anzeigen (n Zeilen)“).
+  („Zitierten Text anzeigen (n Zeilen)“), aber nur **zusammenhängende
+  Zitatblöcke ab 4 Zeilen**. Kürzere Zitate bleiben sichtbar, damit
+  Antworten zwischen den Zeilen lesbar bleiben. Aufgeklappt steht über
+  dem Block „Zitierten Text verbergen“.
 
 ### Kopf einer aufgeklappten Karte
 
@@ -1081,6 +1087,7 @@ vorhanden sind.
 - [x] Mittlere Spalte: Menge, HTML-Vorschau, Startordner, eigenes mblaze-Verzeichnis (Abschnitt 17)
 - [x] Farben der Symbole in der Liste (Abschnitt 17)
 - [x] Kartenansicht: Anzeige bei Auswahl, gelesen beim Anzeigen (Abschnitt 4)
+- [x] Kartenansicht: Zitate ab 4 Zeilen einklappen, Knöpfe rechts in der Kopfzeile (Abschnitt 4)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
