@@ -1,12 +1,13 @@
 # KielMail - actions on the selected conversation (DESIGN.md, section 17)
 #
-# Archive (a), delete (d, Del), read/unread (N), star (F); from the keys,
+# Archive (a), delete (d, Del), read/unread (N), star (F), move (s);
+# from the keys,
 # the menu "Message" and the toolbar. Only the mails of the conversation
 # in the shown folder are affected; own replies stay in the sent folder.
 # The work itself is done by mailops.tcl.
 #
 # Usage:
-#   convops::archive / delete / toggle_read / toggle_star
+#   convops::archive / delete / toggle_read / toggle_star / move
 #   convops::empty_folder <id> <folder> <shown>   ;# trash and spam
 
 namespace eval convops {}
@@ -40,9 +41,26 @@ proc convops::delete {}      { start delete }
 proc convops::toggle_read {} { start toggle_read }
 proc convops::toggle_star {} { start toggle_star }
 
+# Move: first choose the folder (dialog), then move like the others
+proc convops::move {} {
+    set current [current]
+    if {$current eq ""} {
+        return
+    }
+    lassign $current id folder conversation index
+    set target [folderpick::choose $id $folder [mc "Move to"] [mc "Move"]]
+    if {$target eq ""} {
+        return
+    }
+    mailops::when_free $id [list convops::run move $id $folder \
+        [dict get $conversation here] [dict get $conversation unread] \
+        [dict get $conversation flagged] $index $target]
+}
+
 # Do an action. here: files of the conversation in this folder;
-# unread, flagged: state of the conversation; index: its place in the list.
-proc convops::run {action id folder here unread flagged index} {
+# unread, flagged: state of the conversation; index: its place in the list;
+# target: folder for "move".
+proc convops::run {action id folder here unread flagged index {target ""}} {
     set files [current_files $here]
     if {[llength $files] == 0} {
         return                           ;# gone meanwhile (e.g. deleted elsewhere)
@@ -69,6 +87,10 @@ proc convops::run {action id folder here unread flagged index} {
             }
             delete {
                 set removed [delete_files $files $id $folder $standard]
+            }
+            move {
+                mailops::move $files $id $target
+                set removed 1
             }
             toggle_read {
                 # Something unread: all read; otherwise the newest unread

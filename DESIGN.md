@@ -720,6 +720,11 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
   ist (mbsync und KielMail verschieben nie gleichzeitig Dateien).
 - Flags setzt `mflag` (mblaze); Mails in `new/` verschiebt vorher `minc`
   nach `cur/`.
+- **Verschieben nach …** (`s`, Menü): Dialog mit Suchfeld und Liste der
+  Ordner **desselben Kontos** (nicht zwischen Konten). Namen wie in der
+  linken Spalte, Unterordner als `Vereine/Segeln`; der aktuelle Ordner
+  fehlt. Tippen filtert (ohne Groß-/Kleinschreibung, ä = a),
+  Pfeiltasten wählen, `Enter` verschiebt, `Esc` bricht ab.
 
 ### Umsetzung
 
@@ -1112,6 +1117,7 @@ vorhanden sind.
 - [x] Kartenansicht: Zitate ab 4 Zeilen einklappen, Knöpfe rechts in der Kopfzeile (Abschnitt 4)
 - [x] Aktionen auf Mails: Löschen im Papierkorb, Auswahl danach, Server, N/F (Abschnitt 17)
 - [x] Papierkorb leeren, Spam leeren (Abschnitt 18)
+- [x] Dialog „Verschieben nach …“: Suchfeld und Liste, nur eigenes Konto (Abschnitt 17)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

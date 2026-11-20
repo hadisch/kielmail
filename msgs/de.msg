@@ -249,3 +249,5 @@
 ::msgcat::mcset de "Delete all mails in \"%s\" for ever? Mails: %d" "Alle Mails in „%s“ endgültig löschen? Mails: %d"
 ::msgcat::mcset de "Empty trash" "Papierkorb leeren"
 ::msgcat::mcset de "Empty spam" "Spam leeren"
+::msgcat::mcset de "Move to" "Verschieben nach"
+::msgcat::mcset de "Move" "Verschieben"

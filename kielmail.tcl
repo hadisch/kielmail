@@ -69,6 +69,8 @@ source -encoding utf-8 [file join $root lib threads.tcl]
 source -encoding utf-8 [file join $root lib message.tcl]
 # Actions on mails: move, archive, delete, flags
 source -encoding utf-8 [file join $root lib mailops.tcl]
+# Dialog to choose a folder (move to …)
+source -encoding utf-8 [file join $root lib folderpick.tcl]
 # Archive, delete, read/unread and star on the selected conversation
 source -encoding utf-8 [file join $root lib convops.tcl]
 # Right column: a conversation as cards

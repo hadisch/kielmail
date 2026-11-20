@@ -70,10 +70,9 @@ proc foldertree::rows {tv parent} {
     return $result
 }
 
-# The folders of one account
-proc foldertree::fill_account {id} {
-    set tv .left.tv
-    # Translated names of the standard folders (DESIGN.md, section 18)
+# Translated name of a standard folder (DESIGN.md, section 18),
+# e.g. "inbox" -> "Posteingang"
+proc foldertree::title {role} {
     set titles [dict create \
         inbox   [mc "Inbox"] \
         drafts  [mc "Drafts"] \
@@ -81,6 +80,12 @@ proc foldertree::fill_account {id} {
         archive [mc "Archive folder"] \
         spam    [mc "Spam"] \
         trash   [mc "Trash"]]
+    return [dict get $titles $role]
+}
+
+# The folders of one account
+proc foldertree::fill_account {id} {
+    set tv .left.tv
 
     # Standard folders first, in the fixed order
     set standard [folders::standard $id]
@@ -89,7 +94,7 @@ proc foldertree::fill_account {id} {
             set name [dict get $standard $role]
             # Image named like the role, e.g. img::inbox (DESIGN.md, section 18)
             $tv insert account:$id end -id f:$id:$name \
-                -text [dict get $titles $role] -image img::$role -open 0
+                -text [title $role] -image img::$role -open 0
         }
     }
 
