@@ -413,7 +413,8 @@ abschreckend. Damit KISS dabei nicht verloren geht:
   Hilfsdatei, dann umbenennen). Von Hand eingefügte Kommentare gehen
   dabei verloren; bearbeiten nur, solange KielMail nicht läuft.
 - Abschnitt `[general]`: `mode` (light/dark), `language` (leer = aus
-  `LANG`), später z. B. `reply_position`.
+  `LANG`), `reported_missing` (optionale Programme, zu denen der
+  einmalige Hinweis schon kam, Abschnitt 22), später z. B. `reply_position`.
 - Ein Abschnitt `[account <kürzel>]` pro Konto mit den Feldern aus
   Abschnitt 13, u. a. `address`, `imap_user` und `smtp_user` (der
   Benutzername ist bei manchen Anbietern nicht die Mailadresse).
@@ -849,7 +850,9 @@ vorhanden sind.
 | `xdg-open`                       | „Im Browser öffnen“ und Öffnen von Anhängen nicht verfügbar |
 
 - Fehlt ein **optionales** Werkzeug, erscheint **einmalig** ein Hinweis,
-  welche Funktionen deshalb fehlen (nicht bei jedem Start).
+  welche Funktionen deshalb fehlen (nicht bei jedem Start). Gemerkt
+  wird das in der Einstellungsdatei; fehlt später ein weiteres Programm,
+  kommt der Hinweis für dieses erneut.
 - **Hilfe → Systemprüfung** zeigt jederzeit alle Werkzeuge mit Status:
   vorhanden / fehlt / was dann nicht geht.
 - Menüpunkte und Knöpfe für fehlende Funktionen werden ausgeblendet

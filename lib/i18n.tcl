@@ -24,3 +24,15 @@ proc i18n::init {msgsdir {language ""}} {
     # from every module (msgcat falls back to the parent namespaces).
     namespace eval :: [list msgcat::mcload $msgsdir]
 }
+
+# Add a menu entry with a translated label. The underlined letter is
+# marked with "&" in the text, so every translation can choose its own
+# letter (DESIGN.md, section 10):
+#   i18n::menu_add .mb.file command "&Quit" -command exit
+#   -> German: "&Beenden", B is underlined
+proc i18n::menu_add {menu type text args} {
+    set text [mc $text]
+    set underline [string first & $text]     ;# -1 = nothing underlined
+    set label [string map {& ""} $text]
+    $menu add $type -label $label -underline $underline {*}$args
+}

@@ -1,0 +1,57 @@
+# KielMail
+
+Ein einfacher Mailclient für Linux in Tcl/Tk. KielMail bündelt vorhandene
+Werkzeuge (isync, msmtp, mblaze, notmuch, khard, vdirsyncer, w3m,
+secret-tool, gpg) unter einer Oberfläche, statt sie nachzubauen.
+
+Noch in Entwicklung, Mailfunktionen fehlen bisher.
+
+## Starten
+
+KielMail läuft direkt aus dem Repo:
+
+```bash
+./kielmail.tcl
+```
+
+Voraussetzung: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`).
+
+## Abhängigkeiten
+
+Beim Start prüft KielMail, welche Programme vorhanden sind.
+Hilfe → Systemprüfung zeigt jederzeit den Stand.
+
+| Programm      | Debian            | Arch / Artix       | Fehlt es …                                   |
+|---------------|-------------------|--------------------|----------------------------------------------|
+| `mbsync`      | `isync`           | `isync`            | **Pflicht**, KielMail startet nicht          |
+| `msmtp`       | `msmtp`           | `msmtp`            | **Pflicht**                                  |
+| mblaze        | `mblaze`          | `mblaze` (AUR)     | **Pflicht**                                  |
+| `secret-tool` | `libsecret-tools` | `libsecret`        | **Pflicht**                                  |
+| `notmuch`     | `notmuch`         | `notmuch-runtime`  | keine Suche                                  |
+| `khard`       | `khard`           | `khard`            | keine CardDAV-Kontakte                       |
+| `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | keine CardDAV-Kontakte                       |
+| `w3m`         | `w3m`             | `w3m`              | reine HTML-Mails nur im Browser              |
+| `gpg`         | `gnupg`           | `gnupg`            | kein Signieren und Verschlüsseln             |
+| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | kein „Im Browser öffnen“, keine Anhänge öffnen |
+
+Paketnamen geprüft am 20.11.2026: Debian 13 (Paketinhalte), Arch
+(Dateidatenbank von core/extra, AUR) und Artix (packages.artixlinux.org).
+mblaze gibt es für Arch und Artix nur im AUR.
+
+Debian, alles auf einmal:
+
+```bash
+sudo apt install isync msmtp mblaze libsecret-tools notmuch khard vdirsyncer w3m gnupg xdg-utils
+```
+
+Arch / Artix (mblaze zusätzlich aus dem AUR):
+
+```bash
+sudo pacman -S isync msmtp libsecret notmuch-runtime khard vdirsyncer w3m gnupg xdg-utils
+```
+
+## Lizenzen
+
+- KielMail: GNU GPL, Version 2 (`LICENSE`)
+- Courier Prime: SIL Open Font License 1.1 (`fonts/OFL.txt`)
+- Tabler Icons: MIT (`images/LICENSE-tabler-icons.txt`)

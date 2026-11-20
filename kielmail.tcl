@@ -37,6 +37,10 @@ package require Tk 8.6
 
 # Light and dark theme for all widgets
 source -encoding utf-8 [file join $root lib theme.tcl]
+# Check for the external programs (mbsync, msmtp, ...)
+source -encoding utf-8 [file join $root lib syscheck.tcl]
+# Menu bar of the main window
+source -encoding utf-8 [file join $root lib menus.tcl]
 
 # --- Start ------------------------------------------------------------------------
 fonts::setup                             ;# creates the font "mailfont"
@@ -48,7 +52,18 @@ if {$mode ni {light dark}} {
 }
 theme::apply $mode
 
+# Hide the main window while checking: without the required
+# programs only the error dialog appears, then the program ends.
+wm withdraw .
+syscheck::run
+syscheck::check_required
+
 # Main window (built in a later step)
 wm title . "KielMail $version"
 wm iconphoto . -default img::kielmail-logo-64
 wm geometry . 1180x680
+menus::build
+wm deiconify .
+
+# Notice about missing optional programs, shown over the main window
+after idle syscheck::notify_optional
