@@ -66,7 +66,7 @@ proc compose::open_window {id {fields {}}} {
 proc compose::toolbar {w} {
     ttk::frame $w.tb -style Toolbar.TFrame -padding {8 5}
     ttk::button $w.tb.send -text [mc "Send"] -image img::sent -compound left \
-        -style Toolbutton -command [list compose::send $w]
+        -style Toolbutton -command [list send::start $w]
     ttk::button $w.tb.attach -text [mc "Attach"] -image img::attach -compound left \
         -style Toolbutton -command [list compose::add_attachment $w]
     ttk::button $w.tb.draft -text [mc "Save draft"] -image img::drafts -compound left \
@@ -336,18 +336,6 @@ proc compose::fields {w} {
     return $fields
 }
 
-# Send: in the next step (msmtp). Already checks the recipients.
-proc compose::send {w} {
-    variable data
-    if {[string trim "$data($w,to)$data($w,cc)$data($w,bcc)"] eq ""} {
-        tk_messageBox -parent $w -icon warning -title [mc "Send"] \
-            -message [mc "Please enter at least one recipient."]
-        focus $w.h.to
-        return
-    }
-    mainwindow::status [mc "Sending is not available yet."]
-}
-
 # Save draft: in a later step
 proc compose::save_draft {w} {
     mainwindow::status [mc "Saving drafts is not available yet."]
@@ -364,6 +352,12 @@ proc compose::close_window {w} {
             return
         }
     }
+    discard $w
+}
+
+# Close the window without asking (after sending)
+proc compose::discard {w} {
+    variable data
     trace remove variable ::compose::data($w,subject) write [list compose::title_trace $w]
     destroy $w
     array unset data $w,*

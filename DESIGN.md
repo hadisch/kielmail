@@ -352,6 +352,18 @@ Von oben nach unten:
 - msmtp verschickt nur. Die Kopie im Gesendet-Ordner legt KielMail
   selbst im lokalen Maildir an; mbsync lädt sie beim nächsten Abruf
   auf den Server.
+- **Senden:** `msmtp -C … -a <konto> -t --remove-bcc-headers=on` im
+  Hintergrund (Fenster gesperrt, Statuszeile „wird gesendet“). msmtp
+  liest die Empfänger aus To, Cc und Bcc und entfernt die Bcc-Zeile;
+  die Kopie im Gesendet-Ordner behält sie (wie bei anderen Programmen).
+- Vorher geprüft: mindestens ein Empfänger, jede Adresse gültig
+  (Kommas in Anführungszeichen trennen nicht), ohne Betreff eine
+  Rückfrage.
+- Schlägt der Versand fehl, zeigt KielMail die Meldung von msmtp
+  (unübersetzt) und das Fenster bleibt offen. Nach Erfolg schließt es,
+  die Kopie liegt mit Flag `S` in `cur/` des Gesendet-Ordners, Abruf
+  nach 5 Sekunden. Wird das Fenster während des Sendens geschlossen,
+  wird die Kopie trotzdem angelegt.
 - Nach dem Senden werden die Empfänger gesammelt (Abschnitt 14).
 
 ### Format ausgehender Mails

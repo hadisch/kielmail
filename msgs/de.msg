@@ -305,8 +305,17 @@
 ::msgcat::mcset de "Attach files" "Dateien anhängen"
 ::msgcat::mcset de "Remove attachment" "Anhang entfernen"
 ::msgcat::mcset de "Please enter at least one recipient." "Bitte mindestens einen Empfänger eingeben."
-::msgcat::mcset de "Sending is not available yet." "Senden ist noch nicht verfügbar."
 ::msgcat::mcset de "Saving drafts is not available yet." "Entwürfe speichern ist noch nicht verfügbar."
 ::msgcat::mcset de "Close" "Schließen"
 ::msgcat::mcset de "Discard this message?" "Diese Nachricht verwerfen?"
 ::msgcat::mcset de "Please set up an account first (Accounts -> Edit accounts)." "Bitte zuerst ein Konto einrichten (Konten → Konten bearbeiten)."
+
+# --- Sending (lib/send.tcl) ---
+::msgcat::mcset de "These addresses are not valid:" "Diese Adressen sind nicht gültig:"
+::msgcat::mcset de "Send the message without a subject?" "Die Nachricht ohne Betreff senden?"
+::msgcat::mcset de "msmtp ended with an error." "msmtp wurde mit einem Fehler beendet."
+::msgcat::mcset de "The mail could not be sent." "Die Mail konnte nicht gesendet werden."
+::msgcat::mcset de "The mail was sent, but the copy in the sent folder could not be saved: %s" "Die Mail wurde gesendet, aber die Kopie im Gesendet-Ordner konnte nicht gespeichert werden: %s"
+::msgcat::mcset de "The mail was sent. This account has no sent folder, so no copy was kept." "Die Mail wurde gesendet. Das Konto hat keinen Gesendet-Ordner, daher wurde keine Kopie behalten."
+::msgcat::mcset de "The mail was sent." "Die Mail wurde gesendet."
+::msgcat::mcset de "Sending the mail …" "Die Mail wird gesendet …"

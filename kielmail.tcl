@@ -81,6 +81,8 @@ source -encoding utf-8 [file join $root lib attach.tcl]
 source -encoding utf-8 [file join $root lib outgoing.tcl]
 # Window for writing a mail
 source -encoding utf-8 [file join $root lib compose.tcl]
+# Send a mail with msmtp, copy into the sent folder
+source -encoding utf-8 [file join $root lib send.tcl]
 # Source of a mail, save a mail as .eml
 source -encoding utf-8 [file join $root lib mailfile.tcl]
 # Right column: a conversation as cards

@@ -1,0 +1,196 @@
+# KielMail - send a mail from a compose window (DESIGN.md, section 8)
+#
+#   msmtp -C ~/.config/kielmail/msmtprc -a <id> -t --remove-bcc-headers=on
+#
+# -t: msmtp takes the recipients from To, Cc and Bcc of the mail and
+# removes the Bcc line before sending. msmtp only sends; the copy in the
+# sent folder is written by KielMail itself, mbsync uploads it with the
+# next fetch.
+#
+# Usage:
+#   send::start <w>     ;# called by the button "Send" of the window w
+
+namespace eval send {
+    variable output            ;# output(<w>) = what msmtp wrote so far
+    array set output {}
+    variable counter 0         ;# for unique file names in the sent folder
+}
+
+# --- Checking the recipients ------------------------------------------------------------
+
+# Split "Jürgen <j@x.de>, "Müller, Anna" <a@x.de>" at the commas, but not
+# at commas inside quotes. Returns the single entries, trimmed.
+proc send::split_addresses {text} {
+    set result {}
+    set current ""
+    set quoted 0
+    foreach char [split $text ""] {
+        if {$char eq "\""} {
+            set quoted [expr {!$quoted}]
+        }
+        if {($char eq "," || $char eq ";") && !$quoted} {
+            lappend result [string trim $current]
+            set current ""
+        } else {
+            append current $char
+        }
+    }
+    lappend result [string trim $current]
+    # Empty entries (e.g. a comma at the end) are left out
+    return [lsearch -all -inline -not -exact $result ""]
+}
+
+# The address of an entry: the part in <…>, otherwise the whole entry
+proc send::address_of {entry} {
+    if {[regexp {<([^<>]*)>\s*$} $entry -> address]} {
+        return [string trim $address]
+    }
+    return [string trim $entry]
+}
+
+# Entries that are not valid addresses (empty list = all fine)
+proc send::bad_addresses {fields} {
+    set bad {}
+    foreach key {to cc bcc} {
+        foreach entry [split_addresses [dict get $fields $key]] {
+            if {![accounts::valid_address [address_of $entry]]} {
+                lappend bad $entry
+            }
+        }
+    }
+    return $bad
+}
+
+# --- Sending ------------------------------------------------------------------------------
+
+proc send::start {w} {
+    set fields [compose::fields $w]
+    if {[string trim "[dict get $fields to][dict get $fields cc][dict get $fields bcc]"] eq ""} {
+        tk_messageBox -parent $w -icon warning -title [mc "Send"] \
+            -message [mc "Please enter at least one recipient."]
+        focus $w.h.to
+        return
+    }
+    set bad [bad_addresses $fields]
+    if {[llength $bad] > 0} {
+        tk_messageBox -parent $w -icon warning -title [mc "Send"] \
+            -message [mc "These addresses are not valid:"] -detail [join $bad \n]
+        return
+    }
+    if {[string trim [dict get $fields subject]] eq ""} {
+        set reply [tk_messageBox -parent $w -icon question -type yesno \
+            -title [mc "Send"] -message [mc "Send the message without a subject?"]]
+        if {$reply ne "yes"} {
+            focus $w.h.subject
+            return
+        }
+    }
+    # Build the mail (lib/outgoing.tcl); errors come translated
+    if {[catch {outgoing::build $fields} mail]} {
+        tk_messageBox -parent $w -icon error -title [mc "Send"] -message $mail
+        return
+    }
+    set id [dict get $fields id]
+
+    # msmtp in the background; the window waits, the program goes on
+    busy $w 1
+    set cmd [list msmtp -C [toolconf::msmtprc] -a $id -t --remove-bcc-headers=on]
+    if {[catch {open |[concat $cmd [list 2>@1]] r+} fd]} {
+        busy $w 0
+        failed $w $fd
+        return
+    }
+    variable output
+    set output($w) ""
+    fconfigure $fd -translation binary
+    puts -nonewline $fd $mail
+    chan close $fd write                 ;# end of the mail for msmtp
+    fconfigure $fd -blocking 0
+    fileevent $fd readable [list send::on_output $fd $w $id $mail]
+}
+
+# msmtp wrote something, or ended
+proc send::on_output {fd w id mail} {
+    variable output
+    append output($w) [read $fd]
+    if {![eof $fd]} {
+        return
+    }
+    # Blocking again, so that close reports the exit status of msmtp
+    fconfigure $fd -blocking 1
+    set failed [catch {close $fd}]
+    set text [string trim $output($w)]
+    unset output($w)
+    if {$failed} {
+        set text [expr {$text eq "" ? [mc "msmtp ended with an error."] : $text}]
+        if {[winfo exists $w]} {
+            busy $w 0
+            failed $w $text
+        } else {
+            # The window was closed while sending: at least say so
+            mainwindow::status [mc "The mail could not be sent."] error
+        }
+        return
+    }
+    # Sent: the copy is kept even if the window was closed meanwhile
+    sent $w $id $mail
+}
+
+# Sent: copy into the sent folder, close the window
+proc send::sent {w id mail} {
+    set standard [folders::standard $id]
+    if {[dict exists $standard sent]} {
+        if {[catch {save_copy $id [dict get $standard sent] $mail} err]} {
+            tk_messageBox -parent . -icon warning -title "KielMail" \
+                -message [mc "The mail was sent, but the copy in the sent folder could not be saved: %s" $err]
+        }
+    } else {
+        mainwindow::status [mc "The mail was sent. This account has no sent folder, so no copy was kept."]
+    }
+    if {[winfo exists $w]} {
+        compose::discard $w
+    }
+    mainwindow::status [mc "The mail was sent."]
+    # The copy goes to the server with the next fetch, 5 seconds from now
+    foldertree::fill
+    if {$convlist::id eq $id} {
+        convlist::show $convlist::id $convlist::folder
+    }
+    mailops::sync_soon $id
+}
+
+# The copy of a sent mail: a new file in cur/ of the sent folder, already
+# marked as read (flag S). Maildir name: time.process_counter.host:2,S
+proc send::save_copy {id folder mail} {
+    variable counter
+    incr counter
+    set dir [folders::path $id $folder]
+    folderops::make_maildir $dir
+    set name "[clock seconds].[pid]_$counter.[info hostname]:2,S"
+    # First into tmp/, then moved: never a half-written mail in cur/
+    set tmp [file join $dir tmp $name]
+    set fd [open $tmp {WRONLY CREAT TRUNC} 0600]
+    fconfigure $fd -translation binary
+    puts -nonewline $fd $mail
+    close $fd
+    file rename $tmp [file join $dir cur $name]
+}
+
+# Sending failed: show the message of msmtp (untranslated, DESIGN.md
+# section 10); the window stays open, nothing is lost
+proc send::failed {w text} {
+    tk_messageBox -parent $w -icon error -title [mc "Send"] \
+        -message [mc "The mail could not be sent."] -detail $text
+}
+
+# While msmtp runs: watch cursor, buttons disabled, a note in the title
+proc send::busy {w on} {
+    set state [expr {$on ? "disabled" : "!disabled"}]
+    foreach b [list $w.tb.send $w.tb.attach $w.tb.draft] {
+        $b state $state
+    }
+    $w configure -cursor [expr {$on ? "watch" : ""}]
+    if {$on} {
+        mainwindow::status [mc "Sending the mail …"]
+    }
+}
