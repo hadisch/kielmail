@@ -88,6 +88,8 @@ syscheck::check_required
 # Main window with menus, toolbar and three columns
 mainwindow::build
 wm deiconify .
+# Column widths of the last session (needs the visible window)
+mainwindow::restore_columns
 
 # Notice about missing optional programs, shown over the main window
 after idle syscheck::notify_optional

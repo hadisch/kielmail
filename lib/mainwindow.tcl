@@ -14,7 +14,8 @@ namespace eval mainwindow {
 proc mainwindow::build {} {
     wm title . "KielMail"
     wm iconphoto . -default img::kielmail-logo-64
-    wm geometry . 1180x680
+    # Size of the last session, or 1180x680 the first time
+    wm geometry . [saved_size]
     # Closing the window is the same as Ctrl+Q
     wm protocol . WM_DELETE_WINDOW action::quit
 
@@ -199,6 +200,54 @@ proc mainwindow::statusbar {} {
             fetch::show_errors
         }
     }
+}
+
+# --- Remember size and column widths (DESIGN.md, sections 3 and 12) ---------------
+
+# Read a saved number from [window]. Returns "" if it is missing,
+# not a whole number or smaller than the minimum.
+proc mainwindow::saved_number {key minimum} {
+    set value [settings::get window $key]
+    if {![string is integer -strict $value] || $value < $minimum} {
+        return ""
+    }
+    return $value
+}
+
+# Window size for "wm geometry", e.g. "1180x680"
+proc mainwindow::saved_size {} {
+    set width  [saved_number width 400]
+    set height [saved_number height 300]
+    if {$width eq "" || $height eq ""} {
+        return 1180x680                    ;# first start: default size
+    }
+    # Not larger than the screen (e.g. saved on a bigger monitor)
+    set width  [expr {min($width,  [winfo screenwidth .])}]
+    set height [expr {min($height, [winfo screenheight .])}]
+    return ${width}x$height
+}
+
+# Put the column borders back where they were. Only possible once the
+# window is visible, so it is called after "wm deiconify".
+proc mainwindow::restore_columns {} {
+    set left   [saved_number left 50]
+    set middle [saved_number middle 50]
+    if {$left eq "" || $middle eq ""} {
+        return                             ;# first start: default widths
+    }
+    update idletasks                       ;# let Tk lay out the window first
+    # Border 0 lies right of the left column, border 1 right of the middle one
+    .pw sashpos 0 $left
+    .pw sashpos 1 [expr {[.pw sashpos 0] + $middle}]
+}
+
+# On quit: save the size of the window and the widths of the columns
+proc mainwindow::save_geometry {} {
+    settings::put window width  [winfo width .]
+    settings::put window height [winfo height .]
+    settings::put window left   [.pw sashpos 0]
+    settings::put window middle [expr {[.pw sashpos 1] - [.pw sashpos 0]}]
+    settings::save
 }
 
 # Show a text in the status line. kind: normal, or error (red, clickable)

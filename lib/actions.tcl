@@ -26,6 +26,7 @@ foreach name {
 
 # Quit KielMail (Ctrl+Q, menu, closing the window)
 proc action::quit {} {
+    mainwindow::save_geometry            ;# size and column widths for next time
     exit
 }
 

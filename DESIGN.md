@@ -61,6 +61,11 @@ Von oben nach unten:
    - links: Konten und Ordner
    - Mitte: Liste der Unterhaltungen (Absender, Betreff, Textanfang, Datum)
    - rechts: Kartenansicht der gewählten Unterhaltung
+   Fenstergröße und die Breiten der linken und mittleren Spalte merkt
+   sich KielMail beim Beenden und stellt sie beim Start wieder her
+   (Abschnitt 12, `[window]`). Nicht gemerkt werden die Position (die
+   bestimmt der Fenstermanager, unter Wayland geht es ohnehin nicht)
+   und der Zustand „maximiert“.
 4. **Statuszeile**, schmal (eine Textzeile): zeigt den Abruf von Mails
    und dessen Fehler (Abschnitt 12, „Mails abrufen“).
 
@@ -427,6 +432,10 @@ abschreckend. Damit KISS dabei nicht verloren geht:
 - Abschnitt `[general]`: `mode` (light/dark), `language` (leer = aus
   `LANG`), `reported_missing` (optionale Programme, zu denen der
   einmalige Hinweis schon kam, Abschnitt 22), später z. B. `reply_position`.
+- Abschnitt `[window]`: `width`, `height` (Fenstergröße in Pixeln),
+  `left`, `middle` (Breite der linken und mittleren Spalte). Beim
+  Beenden geschrieben; ungültige oder zu kleine Werte werden beim Start
+  übergangen, zu große auf die Bildschirmgröße begrenzt.
 - Ein Abschnitt `[account <kürzel>]` pro Konto mit den Feldern aus
   Abschnitt 13, u. a. `address`, `imap_user` und `smtp_user` (der
   Benutzername ist bei manchen Anbietern nicht die Mailadresse).
@@ -942,6 +951,7 @@ vorhanden sind.
 - [x] Linke Spalte, Kontozeile: Adresse als Tooltip (Abschnitt 18)
 - [x] Anzeige des Abrufs und seiner Fehler (Abschnitte 3 und 12: Statuszeile)
 - [x] Automatischer Abruf beim Start und im Intervall (Abschnitt 12)
+- [x] Fenstergröße und Spaltenbreiten merken (Abschnitte 3 und 12)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
