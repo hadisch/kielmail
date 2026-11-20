@@ -251,3 +251,6 @@
 ::msgcat::mcset de "Empty spam" "Spam leeren"
 ::msgcat::mcset de "Move to" "Verschieben nach"
 ::msgcat::mcset de "Move" "Verschieben"
+::msgcat::mcset de "Mark as read" "Als gelesen markieren"
+::msgcat::mcset de "Remove star" "Stern entfernen"
+::msgcat::mcset de "Add star" "Stern setzen"

@@ -385,6 +385,40 @@ proc convlist::click {x y} {
     }
 }
 
+# Right click: select the conversation under the mouse pointer and show
+# the menu with the actions (DESIGN.md, section 17). The labels follow
+# the state, e.g. "Mark as unread" for a read conversation.
+proc convlist::context_menu {x y rootx rooty} {
+    variable conversations
+    variable selected
+    set t .mid.t
+    focus $t
+    set index [$t index @$x,$y]
+    set found -1
+    foreach tag [$t tag names $index] {
+        if {[regexp {^c([0-9]+)$} $tag -> i]} {
+            set found $i
+        }
+    }
+    if {$found < 0} {
+        return                           ;# not on a conversation
+    }
+    select $found
+    set c [lindex $conversations $selected]
+    set m .mid.menu
+    destroy $m
+    menu $m -tearoff 0
+    $m add command -label [mc "Archive"] -command convops::archive
+    $m add command -label [mc "Delete"]  -command convops::delete
+    $m add command -label [mc "Move to …"] -command convops::move
+    $m add separator
+    $m add command -label [expr {[dict get $c unread] ? [mc "Mark as read"] : [mc "Mark as unread"]}] \
+        -command convops::toggle_read
+    $m add command -label [expr {[dict get $c flagged] ? [mc "Remove star"] : [mc "Add star"]}] \
+        -command convops::toggle_star
+    tk_popup $m $rootx $rooty
+}
+
 # j / Down: next conversation (the first one if none is selected)
 proc convlist::next_conv {} {
     variable selected

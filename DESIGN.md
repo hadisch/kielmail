@@ -720,6 +720,11 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
   ist (mbsync und KielMail verschieben nie gleichzeitig Dateien).
 - Flags setzt `mflag` (mblaze); Mails in `new/` verschiebt vorher `minc`
   nach `cur/`.
+- **Rechtsklick auf eine Unterhaltung** wählt sie aus und öffnet ein
+  Kontextmenü: Archivieren, Löschen, Verschieben nach …, Als gelesen /
+  Als ungelesen markieren, Stern setzen / Stern entfernen (je nach
+  Zustand). Dieselben Aktionen wie Tasten, Menü und Werkzeugleiste.
+  Antworten und Weiterleiten kommen mit dem Schreibfenster dazu.
 - **Verschieben nach …** (`s`, Menü): Dialog mit Suchfeld und Liste der
   Ordner **desselben Kontos** (nicht zwischen Konten). Namen wie in der
   linken Spalte, Unterordner als `Vereine/Segeln`; der aktuelle Ordner
@@ -1118,6 +1123,7 @@ vorhanden sind.
 - [x] Aktionen auf Mails: Löschen im Papierkorb, Auswahl danach, Server, N/F (Abschnitt 17)
 - [x] Papierkorb leeren, Spam leeren (Abschnitt 18)
 - [x] Dialog „Verschieben nach …“: Suchfeld und Liste, nur eigenes Konto (Abschnitt 17)
+- [x] Kontextmenü (Rechtsklick) in der Liste der Unterhaltungen (Abschnitt 17)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

@@ -154,6 +154,8 @@ proc mainwindow::columns {} {
     bind .mid.t <Button-1> {convlist::click %x %y; break}
     bind .mid.t <B1-Motion> {break}
     bind .mid.t <Double-Button-1> {convlist::open_conv; break}
+    # Right click: menu with the actions on the conversation
+    bind .mid.t <Button-3> {convlist::context_menu %x %y %X %Y; break}
     # New width: shorten the lines anew and move the date to the right edge
     bind .mid.t <Configure> {after idle convlist::resized}
     # Folder chosen in the left column: show its conversations
