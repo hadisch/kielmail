@@ -704,6 +704,22 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 - **Archiv** ist einklappbar, darunter die Jahresordner, neuestes
   Jahr oben.
 - **Eigene Ordner** danach alphabetisch, Unterordner eingerückt.
+- **Präfix `INBOX` weglassen:** Viele Server (z. B. Dovecot mit `.`)
+  legen alle Ordner unter `INBOX` an (`INBOX.Vereine.Segeln`). Diese
+  erscheinen als eigene Ordner auf oberster Ebene (`Vereine` → `Segeln`);
+  der Posteingang selbst ist nicht aufklappbar.
+- **Welcher Ordner welche Rolle hat** (Entwürfe, Gesendet, …), steht im
+  Reiter „Ordner“ des Kontos. Ist dort nichts eingetragen, gilt der
+  Vorschlag nach dem Namen wie im Dialog (Abschnitt 13).
+- Unterordner eines anderen Standardordners (z. B. `Sent/2025`) stehen
+  eingerückt unter diesem. Fehlt ein Zwischenordner lokal, wird er
+  trotzdem als Zeile angezeigt.
+- Grundlage ist der lokale Maildir-Baum (`~/.local/share/kielmail/mail/<kürzel>/`):
+  jeder Ordner mit einem Unterordner `cur`. Die Namen liefert mbsync
+  bereits in UTF-8 und mit `/` als Trennzeichen.
+- Aufgeklappt beim Start: alle Konten; Archiv zugeklappt. Nach einem
+  Abruf wird die Liste neu aufgebaut; Auf-/Zugeklapptes und die Auswahl
+  bleiben erhalten.
 - **Kein gemeinsamer Posteingang** („Alle Posteingänge“) über mehrere
   Konten. Bewusst weggelassen.
 
@@ -952,6 +968,7 @@ vorhanden sind.
 - [x] Anzeige des Abrufs und seiner Fehler (Abschnitte 3 und 12: Statuszeile)
 - [x] Automatischer Abruf beim Start und im Intervall (Abschnitt 12)
 - [x] Fenstergröße und Spaltenbreiten merken (Abschnitte 3 und 12)
+- [x] Eigene Ordner unter `INBOX` ohne Präfix anzeigen (Abschnitt 18)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

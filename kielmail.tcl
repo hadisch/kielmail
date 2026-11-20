@@ -59,6 +59,10 @@ source -encoding utf-8 [file join $root lib mime.tcl]
 source -encoding utf-8 [file join $root lib accountdialog.tcl]
 # "Check connection" and test mail in that dialog
 source -encoding utf-8 [file join $root lib accountcheck.tcl]
+# Local mail folders of an account and their roles
+source -encoding utf-8 [file join $root lib folders.tcl]
+# Left column: accounts and folders
+source -encoding utf-8 [file join $root lib foldertree.tcl]
 # Fetch mail with mbsync, in the background
 source -encoding utf-8 [file join $root lib fetch.tcl]
 # Menu bar of the main window

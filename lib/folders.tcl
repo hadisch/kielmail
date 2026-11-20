@@ -1,0 +1,95 @@
+# KielMail - local mail folders of an account (DESIGN.md, section 18)
+#
+# mbsync keeps one Maildir tree per account. Every folder with a
+# subfolder "cur" is a mail folder. Names are paths relative to the
+# account folder with "/" between the levels, e.g. "INBOX/Vereine/Segeln",
+# the same names that "mbsync --list" shows.
+#
+# Usage:
+#   folders::all <id>           ;# all folder names, sorted
+#   folders::standard <id>      ;# role -> folder name, e.g. {inbox INBOX sent Sent ...}
+#   folders::path <id> <name>   ;# full path of a folder on disk
+
+namespace eval folders {
+    # Order of the standard folders in the left column
+    variable roles {inbox drafts sent archive spam trash}
+
+    # Folder names that suggest a role, in lower case. Compared with the
+    # last part of the folder name ("INBOX.Sent" -> "sent").
+    # Also used for the suggestion in the tab "Folders" (accountcheck.tcl).
+    variable names {
+        folder_sent    {sent "sent items" "sent messages" "sent mail"
+                        gesendet "gesendete elemente" "gesendete objekte"}
+        folder_drafts  {drafts draft entwürfe}
+        folder_trash   {trash papierkorb "deleted items" "deleted messages"
+                        gelöscht "gelöschte elemente" bin}
+        folder_archive {archive archives archiv}
+        folder_spam    {spam junk "junk e-mail" junk-e-mail junkmail}
+    }
+}
+
+# Full path of a folder on disk
+proc folders::path {id name} {
+    return [file join [accounts::maildir $id] {*}[split $name /]]
+}
+
+# All mail folders of an account, sorted (A before A/B)
+proc folders::all {id} {
+    set found {}
+    collect [accounts::maildir $id] "" found
+    return [lsort -dictionary $found]
+}
+
+# Look through one directory and its subdirectories.
+# prefix: name of this directory relative to the account ("" at the top);
+# found: name of the list variable of the caller that collects the names.
+proc folders::collect {dir prefix found} {
+    upvar 1 $found result
+    foreach sub [glob -nocomplain -types d -directory $dir *] {
+        set tail [file tail $sub]
+        # The parts of a Maildir folder are not folders themselves;
+        # hidden directories are left out as well
+        if {$tail in {cur new tmp} || [string index $tail 0] eq "."} {
+            continue
+        }
+        set name [expr {$prefix eq "" ? $tail : "$prefix/$tail"}]
+        if {[file isdirectory [file join $sub cur]]} {
+            lappend result $name
+        }
+        # Further levels below; upvar again points to the same list
+        collect $sub $name result
+    }
+}
+
+# Which folder has which role. Returns a dict role -> folder name,
+# only for the roles that have a folder.
+# The roles come from the tab "Folders" of the account; for an empty
+# one the name decides, as in the suggestion of the dialog.
+proc folders::standard {id} {
+    variable names
+    set all [all $id]
+    set result {}
+    if {"INBOX" in $all} {
+        dict set result inbox INBOX
+    }
+    foreach {key choices} $names {
+        set role [string range $key 7 end]        ;# "folder_sent" -> "sent"
+        set chosen [accounts::get $id $key]
+        if {$chosen ne ""} {
+            # Only if the folder exists locally (after the first fetch)
+            if {$chosen in $all} {
+                dict set result $role $chosen
+            }
+            continue
+        }
+        # Nothing chosen: the first folder whose last part fits
+        foreach name $all {
+            set last [string tolower [lindex [split $name /.] end]]
+            if {$last in $choices} {
+                dict set result $role $name
+                break
+            }
+        }
+    }
+    return $result
+}

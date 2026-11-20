@@ -17,18 +17,6 @@ namespace eval accdlg {
     variable busy 0            ;# 1 while a check is running
     variable folders           ;# folders(<id>) = folder list from the server
     array set folders {}
-
-    # Folder names that suggest a role, in lower case. Compared with the
-    # last part of the folder name ("INBOX.Sent" -> "sent").
-    variable folder_names {
-        folder_sent    {sent "sent items" "sent messages" "sent mail"
-                        gesendet "gesendete elemente" "gesendete objekte"}
-        folder_drafts  {drafts draft entwürfe}
-        folder_trash   {trash papierkorb "deleted items" "deleted messages"
-                        gelöscht "gelöschte elemente" bin}
-        folder_archive {archive archives archiv}
-        folder_spam    {spam junk "junk e-mail" junk-e-mail junkmail}
-    }
 }
 
 # --- Check connection ------------------------------------------------------------------
@@ -282,9 +270,9 @@ proc accdlg::fill_folder_lists {id} {
     variable w
     variable form
     variable folders
-    variable folder_names
     set list [expr {[info exists folders($id)] ? $folders($id) : {}}]
-    foreach {key names} $folder_names {
+    # Names that suggest a role: same table as for the left column
+    foreach {key names} $::folders::names {
         $w.f.nb.folders.$key configure -values $list
         if {$form($key) ne ""} {
             continue                     ;# already chosen: keep it

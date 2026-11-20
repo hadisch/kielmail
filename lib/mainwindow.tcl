@@ -7,7 +7,6 @@
 #   mainwindow::build       ;# once at start, after theme::apply
 
 namespace eval mainwindow {
-    variable tip_item ""      ;# row of the left column with the tooltip
     variable status_kind normal   ;# status line: normal or error
 }
 
@@ -119,9 +118,10 @@ proc mainwindow::columns {} {
     font create boldfont {*}[font actual TkDefaultFont] -weight bold
     .left.tv tag configure account -font boldfont
     # The address of an account as tooltip (DESIGN.md, section 18)
-    bind .left.tv <Motion> {mainwindow::account_tip %W %x %y}
-    bind .left.tv <Leave> {set mainwindow::tip_item ""; tooltip::hide}
-    fill_accounts
+    bind .left.tv <Motion> {foldertree::account_tip %W %x %y}
+    bind .left.tv <Leave> {set foldertree::tip_item ""; tooltip::hide}
+    # Accounts and folders (lib/foldertree.tcl)
+    foldertree::fill
     .pw add .left -weight 0
 
     # Middle: list of conversations (text widget, DESIGN.md section 17)
@@ -150,40 +150,6 @@ proc mainwindow::columns {} {
     theme::register_text .right.t
     keys::attach .right.t
     .pw add .right -weight 1
-}
-
-# Left column: one line per account, for now without folders.
-# The folders follow once mails can be fetched (DESIGN.md, section 18).
-# Called again after "Save" in the dialog "Edit accounts".
-proc mainwindow::fill_accounts {} {
-    set tv .left.tv
-    $tv delete [$tv children {}]
-    foreach id [accounts::ids] {
-        $tv insert {} end -id account:$id -text [accounts::get $id name] \
-            -tags account
-    }
-    if {[llength [$tv children {}]] == 0} {
-        $tv insert {} end -text [mc "No accounts set up yet"] -tags placeholder
-    }
-}
-
-# Mouse over the left column: tooltip with the address of the account.
-# Only when the mouse moves to another row, so the tip does not flicker.
-proc mainwindow::account_tip {tv x y} {
-    variable tip_item
-    set item [$tv identify item $x $y]
-    if {$item eq $tip_item} {
-        return
-    }
-    set tip_item $item
-    tooltip::hide
-    if {[string match account:* $item]} {
-        set id [string range $item 8 end]          ;# text after "account:"
-        set address [accounts::get $id address]
-        if {$address ne ""} {
-            tooltip::schedule $tv $address pointer
-        }
-    }
 }
 
 # --- Status line (DESIGN.md, sections 3 and 12) -----------------------------------------

@@ -179,3 +179,6 @@
 ::msgcat::mcset de "Fetching failed: %s (click for details)" "Abruf fehlgeschlagen: %s (Klick für Details)"
 ::msgcat::mcset de "Fetching mail failed." "Der Abruf der Mails ist fehlgeschlagen."
 ::msgcat::mcset de "mbsync ended with an error." "mbsync wurde mit einem Fehler beendet."
+
+# --- Left column (lib/foldertree.tcl) ---
+::msgcat::mcset de "Inbox" "Posteingang"

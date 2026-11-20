@@ -125,6 +125,7 @@ proc fetch::done {id} {
     variable running
     set last($id) [clock seconds]
     set running ""
+    foldertree::fill                     ;# new folders appear at once
     next
 }
 
