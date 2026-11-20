@@ -14,6 +14,8 @@
 namespace eval foldertree {
     variable tip_item ""      ;# row with the tooltip of the mouse pointer
     variable filled 0         ;# 1 once the tree has been filled
+    variable inbox_unread     ;# inbox_unread(<id>) = unread mails in the inbox
+    array set inbox_unread {}
 }
 
 # (Re)build the whole tree. Open/closed rows and the selection are kept.
@@ -56,6 +58,7 @@ proc foldertree::fill {} {
         }
     }
     set filled 1
+    account_counts
 }
 
 # All rows below a row, at every level
@@ -125,6 +128,62 @@ proc foldertree::fill_account {id} {
     }
     foreach pair [lsort -dictionary -index 0 $pairs] {
         row $id [lindex $pair 1]
+    }
+
+    show_counts $id $standard
+}
+
+# --- Counters (DESIGN.md, section 18) ---------------------------------------------
+#   Inbox, Spam, own folders:   unread mails, row in bold (only if > 0)
+#   Drafts:                     all mails, normal font
+#   Sent, Archive (with years), Trash: no counter
+proc foldertree::show_counts {id standard} {
+    variable inbox_unread
+    set tv .left.tv
+    set counts [folders::counts $id]
+    # Folders without a counter
+    set silent {}
+    foreach role {sent archive trash} {
+        if {[dict exists $standard $role]} {
+            lappend silent [dict get $standard $role]
+        }
+    }
+    set archive [expr {[dict exists $standard archive] ? [dict get $standard archive] : ""}]
+    set drafts  [expr {[dict exists $standard drafts]  ? [dict get $standard drafts]  : ""}]
+
+    set inbox_unread($id) 0
+    dict for {name pair} $counts {
+        lassign $pair unread total
+        set row f:$id:$name
+        if {$name eq $drafts} {
+            if {$total > 0} {
+                $tv set $row count $total
+            }
+        } elseif {$name in $silent || ($archive ne "" && [string match $archive/* $name])} {
+            continue
+        } elseif {$unread > 0} {
+            $tv set $row count $unread
+            $tv item $row -tags unread           ;# name and number in bold
+        }
+        if {$name eq "INBOX"} {
+            set inbox_unread($id) $unread
+        }
+    }
+}
+
+# Next to the account name: unread mails in the inbox, but only while
+# the account is closed (when open, the inbox row shows the number)
+proc foldertree::account_counts {} {
+    variable inbox_unread
+    set tv .left.tv
+    foreach id [accounts::ids] {
+        set row account:$id
+        set unread [expr {[info exists inbox_unread($id)] ? $inbox_unread($id) : 0}]
+        if {![$tv item $row -open] && $unread > 0} {
+            $tv set $row count $unread
+        } else {
+            $tv set $row count ""
+        }
     }
 }
 

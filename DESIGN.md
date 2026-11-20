@@ -728,11 +728,19 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 | Ordner                        | Zähler                              |
 |-------------------------------|-------------------------------------|
 | Posteingang, Spam, eigene     | ungelesene Mails, fett (nur wenn > 0) |
-| Entwürfe                      | Gesamtzahl, grau                    |
+| Entwürfe                      | Gesamtzahl, normale Schrift         |
 | Gesendet, Archiv, Papierkorb  | keiner                              |
 
 - Ordnername fett, solange er ungelesene Mails enthält.
 - Gezählt wird mit mblaze; aktualisiert nach jedem Abruf und jeder Aktion.
+  Ein Aufruf `mlist -i <ordner> …` pro Konto liefert für jeden Ordner
+  ungelesene und gesamte Mails.
+- Entwürfe nicht grau: `ttk::treeview` kann in Tk 8.6 nur ganze Zeilen
+  einfärben, nicht einzelne Spalten. Die normale Schrift unterscheidet
+  die Zahl genug von den fetten Ungelesenen.
+- Jahresordner im Archiv haben wie das Archiv keinen Zähler.
+- Der Zähler neben dem Kontonamen erscheint nur, solange das Konto
+  zugeklappt ist.
 
 ### Rechtsklick auf einen Ordner
 
@@ -969,6 +977,7 @@ vorhanden sind.
 - [x] Automatischer Abruf beim Start und im Intervall (Abschnitt 12)
 - [x] Fenstergröße und Spaltenbreiten merken (Abschnitte 3 und 12)
 - [x] Eigene Ordner unter `INBOX` ohne Präfix anzeigen (Abschnitt 18)
+- [x] Zähler der Entwürfe: normale Schrift statt grau (Abschnitt 18)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

@@ -9,6 +9,7 @@
 #   folders::all <id>           ;# all folder names, sorted
 #   folders::standard <id>      ;# role -> folder name, e.g. {inbox INBOX sent Sent ...}
 #   folders::path <id> <name>   ;# full path of a folder on disk
+#   folders::counts <id>        ;# folder name -> {unread total}, with mblaze
 
 namespace eval folders {
     # Order of the standard folders in the left column
@@ -59,6 +60,35 @@ proc folders::collect {dir prefix found} {
         # Further levels below; upvar again points to the same list
         collect $sub $name result
     }
+}
+
+# Number of unread and of all mails in every folder of an account.
+# Returns a dict folder name -> {unread total}; empty if mlist fails.
+# One call of mblaze for all folders: "mlist -i" prints one line per
+# folder, e.g. "     2 unseen    0 flagged       5 msg  /path/INBOX",
+# and a line with the sums at the end (without a path).
+proc folders::counts {id} {
+    # Path on disk -> folder name, to find the name for each line
+    set paths {}
+    foreach name [all $id] {
+        dict set paths [path $id $name] $name
+    }
+    if {[dict size $paths] == 0} {
+        return {}
+    }
+    # Single arguments, no shell; error messages are not needed here
+    if {[catch {exec mlist -i {*}[dict keys $paths] 2>/dev/null} output]} {
+        return {}
+    }
+    set result {}
+    foreach line [split $output \n] {
+        if {[regexp {^\s*(\d+) unseen\s+\d+ flagged\s+(\d+) msg  (.+)$} \
+                $line -> unread total folder]
+                && [dict exists $paths $folder]} {
+            dict set result [dict get $paths $folder] [list $unread $total]
+        }
+    }
+    return $result
 }
 
 # Which folder has which role. Returns a dict role -> folder name,

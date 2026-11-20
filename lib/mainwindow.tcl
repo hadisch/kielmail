@@ -117,6 +117,12 @@ proc mainwindow::columns {} {
     # Account names in bold (DESIGN.md, section 18)
     font create boldfont {*}[font actual TkDefaultFont] -weight bold
     .left.tv tag configure account -font boldfont
+    # Folders with unread mails in bold as well
+    .left.tv tag configure unread -font boldfont
+    # Opening or closing an account shows or hides its counter. The
+    # events come just before the row changes, hence "after idle".
+    bind .left.tv <<TreeviewOpen>>  {after idle foldertree::account_counts}
+    bind .left.tv <<TreeviewClose>> {after idle foldertree::account_counts}
     # The address of an account as tooltip (DESIGN.md, section 18)
     bind .left.tv <Motion> {foldertree::account_tip %W %x %y}
     bind .left.tv <Leave> {set foldertree::tip_item ""; tooltip::hide}
