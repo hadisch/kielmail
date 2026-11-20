@@ -94,3 +94,12 @@
 ::msgcat::mcset de "No accounts set up yet" "Noch keine Konten eingerichtet"
 ::msgcat::mcset de "The conversations of the selected folder will appear here." "Hier erscheinen die Unterhaltungen des gewählten Ordners."
 ::msgcat::mcset de "Select a conversation to read it." "Wähle eine Unterhaltung aus, um sie zu lesen."
+
+# --- Accounts (lib/accounts.tcl, lib/toolconf.tcl) ---
+::msgcat::mcset de "The account has no name." "Das Konto hat keinen Namen."
+::msgcat::mcset de "The mail address is not valid." "Die Mailadresse ist ungültig."
+::msgcat::mcset de "%s: the server name is not valid." "%s: Der Servername ist ungültig."
+::msgcat::mcset de "%s: the port must be a number from 1 to 65535." "%s: Der Port muss eine Zahl von 1 bis 65535 sein."
+::msgcat::mcset de "%s: unknown security setting." "%s: Unbekannte Einstellung für die Sicherheit."
+::msgcat::mcset de "%s: the user name is empty or contains spaces or quotes." "%s: Der Benutzername ist leer oder enthält Leerzeichen oder Anführungszeichen."
+::msgcat::mcset de "Account \"%s\": %s" "Konto „%s“: %s"

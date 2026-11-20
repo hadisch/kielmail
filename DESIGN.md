@@ -397,6 +397,14 @@ abschreckend. Damit KISS dabei nicht verloren geht:
   - Findet KielMail keinen Schlüsselbund, zeigt es einen klaren Hinweis,
     was fehlt und wie man es einrichtet. Es gibt **keine** Ausweichlösung
     (keine Klartextdatei, keine zweite Variante mit GnuPG).
+- **Ablage der Mails:** `~/.local/share/kielmail/mail/<kürzel>/`, ein
+  Maildir-Baum pro Konto. Bewusst getrennt von einem vorhandenen
+  `~/Mail/` (Mutt, eigenes mbsync), damit sich nichts in die Quere kommt.
+- **Kürzel des Kontos:** wird beim Anlegen einmal aus dem Kontonamen
+  gebildet (Kleinbuchstaben, Umlaute umschrieben, sonst nur `a-z`,
+  `0-9`, `-`; z. B. „Privat Schönberg“ → `privat-schoenberg`) und
+  bleibt danach fest, auch beim Umbenennen. Es ist nicht sichtbar und
+  dient nur als Name für INI-Abschnitt, Mailordner und Signaturdatei.
 - **Kein OAuth2.** Gmail und Microsoft-Konten werden vorerst nicht
   unterstützt, da sie OAuth2 verlangen (Browser-Anmeldung,
   Token-Erneuerung, Registrierung beim Anbieter). Anbieter mit
@@ -468,8 +476,19 @@ Aufruf: Menü Konten → Konten bearbeiten …
   zu pflegen und zu ergänzen ist.
 - Erste Einträge: united-domains, Posteo, mailbox.org, GMX, Web.de.
   Die Daten werden den offiziellen Hilfeseiten der Anbieter entnommen.
-- Unbekannte Domain: Felder bleiben leer, Eingabe von Hand.
+- Zusätzlich im Reiter „Server“ eine Auswahlliste **„Anbieter“**. Wird
+  die Domain erkannt, ist der Anbieter vorgewählt. Sonst wählt man ihn
+  von Hand (nötig z. B. bei united-domains, wo jeder Kunde seine eigene
+  Domain hat) oder nimmt „Anderer“.
+- Unbekannte Domain und „Anderer“: Felder bleiben leer, Eingabe von Hand.
 - Vorbelegte Werte bleiben jederzeit änderbar.
+
+### Konto entfernen
+
+- Knopf `−` fragt nach. In der Rückfrage ein Häkchen „Lokale Mails
+  ebenfalls löschen“, standardmäßig **aus**.
+- Das Passwort wird aus dem Schlüsselbund gelöscht, die Signaturdatei
+  ebenfalls. Auf dem Server bleibt alles unverändert.
 
 ### Verbindung prüfen
 

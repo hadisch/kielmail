@@ -109,3 +109,15 @@ proc settings::save {} {
     }
     return 1
 }
+
+# Names of all sections, in the order of the file
+proc settings::sections {} {
+    variable data
+    return [dict keys $data]
+}
+
+# Remove a whole section, e.g. when an account is deleted
+proc settings::remove_section {section} {
+    variable data
+    dict unset data $section
+}

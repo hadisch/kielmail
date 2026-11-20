@@ -1,0 +1,201 @@
+# KielMail - mail accounts (DESIGN.md, sections 12 and 13)
+#
+# Every account is a section "[account <id>]" in the settings file.
+# The id is formed once from the account name and never changes
+# (e.g. "Privat Schönberg" -> "privat-schoenberg").
+# The signature is a text file of its own, the password is in the keyring.
+#
+# Usage:
+#   accounts::ids                   ;# ids of all accounts
+#   accounts::create <name>         ;# new account, returns its id
+#   accounts::get <id> <key>        ;# value or its default
+#   accounts::put <id> <key> <value>
+#   accounts::check <id>            ;# list of problems ("" = all fine)
+#   accounts::remove <id> <delete-mail>
+#   accounts::signature <id> / accounts::set_signature <id> <text>
+#   accounts::maildir <id>          ;# folder with the mails of the account
+#
+# Changes are written with settings::save; toolconf::write_all then
+# creates the configuration files for mbsync and msmtp anew.
+
+namespace eval accounts {
+    # All keys of an account with their default values
+    variable defaults {
+        name            ""
+        sender_name     ""
+        address         ""
+        provider        ""
+        fetch_minutes   15
+        imap_server     ""
+        imap_port       993
+        imap_security   ssl
+        imap_user       ""
+        smtp_server     ""
+        smtp_port       465
+        smtp_security   ssl
+        smtp_user       ""
+        folder_sent     ""
+        folder_drafts   ""
+        folder_trash    ""
+        folder_archive  ""
+        folder_spam     ""
+        gpg_key         ""
+        gpg_sign        0
+        carddav_url     ""
+        carddav_user    ""
+        carddav_minutes 60
+    }
+    # Folders below the home directory
+    variable maildir_root   [file join $::env(HOME) .local share kielmail mail]
+    variable signature_dir  [file join $::env(HOME) .config kielmail signatures]
+}
+
+# Ids of all accounts, in the order of the settings file
+proc accounts::ids {} {
+    set ids {}
+    foreach section [settings::sections] {
+        if {[string match "account *" $section]} {
+            lappend ids [string range $section 8 end]   ;# text after "account "
+        }
+    }
+    return $ids
+}
+
+# Value of a key; the default if the account does not have it yet
+proc accounts::get {id key} {
+    variable defaults
+    return [settings::get "account $id" $key [dict get $defaults $key]]
+}
+
+proc accounts::put {id key value} {
+    settings::put "account $id" $key $value
+}
+
+# Form an id from the account name: lower case, umlauts written out,
+# only a-z, 0-9 and "-". Unique: "privat", "privat-2", ...
+proc accounts::make_id {name} {
+    set id [string tolower $name]
+    set id [string map {ä ae ö oe ü ue ß ss} $id]
+    regsub -all {[^a-z0-9]+} $id - id          ;# everything else becomes "-"
+    set id [string trim $id -]
+    if {$id eq ""} {
+        set id account                         ;# name without usable letters
+    }
+    set unique $id
+    set n 2
+    while {$unique in [ids]} {
+        set unique $id-$n
+        incr n
+    }
+    return $unique
+}
+
+# Create a new account with the given name. Returns its id.
+proc accounts::create {name} {
+    set id [make_id $name]
+    put $id name $name
+    return $id
+}
+
+# Remove an account: settings, signature and password.
+# With delete_mail = 1 also the local mails. The server stays untouched.
+proc accounts::remove {id delete_mail} {
+    variable maildir_root
+    keyring::delete [get $id address]
+    file delete [signature_file $id]
+    if {$delete_mail && [regexp {^[a-z0-9-]+$} $id]} {
+        # The id is checked above, so this can only ever delete
+        # a folder inside the mail folder of KielMail
+        file delete -force [file join $maildir_root $id]
+    }
+    settings::remove_section "account $id"
+}
+
+# Folder with the mails of this account (Maildir)
+proc accounts::maildir {id} {
+    variable maildir_root
+    return [file join $maildir_root $id]
+}
+
+# --- Signature ---------------------------------------------------------------------
+# Stored without the separator "-- ", KielMail adds it itself (section 13).
+
+proc accounts::signature_file {id} {
+    variable signature_dir
+    return [file join $signature_dir $id.txt]
+}
+
+proc accounts::signature {id} {
+    if {[catch {
+        set fd [open [signature_file $id] r]
+        fconfigure $fd -encoding utf-8
+        set text [read $fd]
+        close $fd
+    }]} {
+        return ""                        ;# no signature yet
+    }
+    return $text
+}
+
+# Save the signature. Spaces at line ends stay as they are (section 7).
+proc accounts::set_signature {id text} {
+    set f [signature_file $id]
+    if {$text eq ""} {
+        file delete $f
+        return
+    }
+    file mkdir [file dirname $f]
+    set fd [open $f w]
+    fconfigure $fd -encoding utf-8
+    puts -nonewline $fd $text
+    close $fd
+}
+
+# --- Checks ------------------------------------------------------------------------
+# Values that end up in the configuration files of mbsync and msmtp must
+# not contain anything that changes their meaning there: no line breaks,
+# no quotes. The address is even part of a shell command (keyring.tcl).
+
+proc accounts::valid_address {address} {
+    return [regexp {^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$} $address]
+}
+
+proc accounts::valid_host {host} {
+    return [regexp {^[A-Za-z0-9.-]+$} $host]
+}
+
+proc accounts::valid_port {port} {
+    return [expr {[string is digit -strict $port] && $port >= 1 && $port <= 65535}]
+}
+
+# User name: no spaces, quotes, backslashes or control characters
+proc accounts::valid_user {user} {
+    return [regexp {^[^\s"\\[:cntrl:]]+$} $user]
+}
+
+# Check all values of an account. Returns a list of problems,
+# each as a translated sentence; an empty list means all is fine.
+proc accounts::check {id} {
+    set problems {}
+    if {[string trim [get $id name]] eq ""} {
+        lappend problems [mc "The account has no name."]
+    }
+    if {![valid_address [get $id address]]} {
+        lappend problems [mc "The mail address is not valid."]
+    }
+    foreach proto {imap smtp} label {IMAP SMTP} {
+        if {![valid_host [get $id ${proto}_server]]} {
+            lappend problems [mc "%s: the server name is not valid." $label]
+        }
+        if {![valid_port [get $id ${proto}_port]]} {
+            lappend problems [mc "%s: the port must be a number from 1 to 65535." $label]
+        }
+        if {[get $id ${proto}_security] ni {ssl starttls}} {
+            lappend problems [mc "%s: unknown security setting." $label]
+        }
+        if {![valid_user [get $id ${proto}_user]]} {
+            lappend problems [mc "%s: the user name is empty or contains spaces or quotes." $label]
+        }
+    }
+    return $problems
+}
