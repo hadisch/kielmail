@@ -12,7 +12,7 @@ namespace eval action {}
 foreach name {
     compose save_message save_attachments
     find preferences
-    larger_text smaller_text expand_all collapse_all show_source open_browser
+    larger_text smaller_text expand_all collapse_all show_source
     reply reply_all forward
     sync_contacts
     shortcuts about
@@ -27,6 +27,7 @@ foreach name {
 # Quit KielMail (Ctrl+Q, menu, closing the window)
 proc action::quit {} {
     mainwindow::save_geometry            ;# size and column widths for next time
+    browser::cleanup                     ;# files written for the browser
     exit
 }
 
@@ -50,6 +51,12 @@ proc action::delete {}      { convops::delete }         ;# d, Del
 proc action::toggle_read {} { convops::toggle_read }    ;# N
 proc action::toggle_star {} { convops::toggle_star }    ;# F
 proc action::move {}        { convops::move }           ;# s
+
+# --- View ---------------------------------------------------------------------------
+
+# The newest mail of the conversation in the web browser (lib/browser.tcl)
+proc action::open_browser {}        { cardview::open_browser 0 }
+proc action::open_browser_images {} { cardview::open_browser 1 }
 
 # Accounts -> Edit accounts
 proc action::edit_accounts {} {

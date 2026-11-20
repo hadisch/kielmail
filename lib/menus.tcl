@@ -63,6 +63,8 @@ proc menus::build {} {
     # Only possible with xdg-open (DESIGN.md, section 22)
     item $m "Open in &browser"     open_browser \
         -state [expr {[syscheck::have xdg-open] ? "normal" : "disabled"}]
+    item $m "Open in browser with &images" open_browser_images \
+        -state [expr {[syscheck::have xdg-open] ? "normal" : "disabled"}]
 
     # --- Message ---
     set m [cascade message "&Message"]

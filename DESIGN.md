@@ -142,6 +142,30 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
 - Reine HTML-Mails werden mit `w3m -dump` in Text umgewandelt.
 - Knopf **„Im Browser öffnen“** zeigt bei Bedarf das HTML-Original.
 - Bilder von fremden Servern werden nie nachgeladen.
+
+### Im Browser öffnen
+
+Für HTML-Mails, die w3m nicht brauchbar darstellt.
+
+- Zwei Einträge, im Menü „Mehr“ bzw. Rechtsklick der Karte und im Menü
+  „Ansicht“ (dort für die neueste Mail der gewählten Unterhaltung):
+  - **„Im Browser öffnen“**: fremde Inhalte gesperrt. KielMail setzt
+    eine Content-Security-Policy (`default-src 'none'`, Stile und
+    eingebettete `data:`-Bilder erlaubt) an den Anfang der Datei; der
+    Browser lädt keine Bilder, Skripte oder Schriften aus dem Netz.
+    Links lassen sich trotzdem anklicken.
+  - **„Im Browser öffnen, mit Bildern“**: ohne Sperre, lädt alles nach
+    (auch Zählpixel). Nur auf ausdrücklichen Wunsch.
+- **Reine HTML-Mails** (kein Textteil) zeigen über dem Text eine graue
+  Zeile „Diese Mail ist nur als HTML verfügbar.“ mit den Links
+  „Im Browser öffnen“ und „mit Bildern“.
+- Umsetzung: `mshow -t` findet den ersten `text/html`-Teil, `mshow -O`
+  schreibt ihn dekodiert heraus, der Zeichensatz kommt aus dem Kopf des
+  Teils (`mshow -r -O`) und wird als `<meta charset>` vorangestellt.
+  Die Datei liegt unter `~/.cache/kielmail/browser/` (nur für den
+  Nutzer lesbar) und wird beim Beenden gelöscht. Geöffnet wird mit
+  `xdg-open`; ohne xdg-open sind die Einträge ausgegraut.
+- Eingebettete Bilder (`cid:`) erscheinen im Browser nicht.
 - Mails mit `format=flowed` (RFC 3676) werden zu Absätzen
   zusammengefügt, die sich der Spaltenbreite anpassen. Das erledigt
   `mflow` (mblaze) als Filter für `text/plain` mit sehr großer Breite;
@@ -791,7 +815,9 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
   - `profile`: `Local-Mailbox` (erste Adresse) und `Alternate-Mailboxes`
     mit den Adressen **aller** Konten (für „ich“). mscan erkennt eigene
     Mails nur an `Alternate-Mailboxes` (getestet).
-  - `filter`: `text/html: w3m -dump …` für Vorschau und Kartenansicht,
+  - `filter`: `text/html: w3m -dump -I "${PIPE_CHARSET:-UTF-8}" …` für
+    Vorschau und Kartenansicht (mshow nennt den Zeichensatz des Teils in
+    `PIPE_CHARSET`; ohne `-I` fehlen bei ISO-8859-1 die Umlaute),
     `text/plain: mflow …` für `format=flowed`.
   - `seq`: leer (mblaze erwartet die Datei).
 
@@ -1130,6 +1156,7 @@ vorhanden sind.
 - [x] Papierkorb leeren, Spam leeren (Abschnitt 18)
 - [x] Dialog „Verschieben nach …“: Suchfeld und Liste, nur eigenes Konto (Abschnitt 17)
 - [x] Kontextmenü (Rechtsklick) in der Liste der Unterhaltungen (Abschnitt 17)
+- [x] Im Browser öffnen: fremde Inhalte gesperrt oder „mit Bildern“, Hinweis bei reinen HTML-Mails (Abschnitt 5)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

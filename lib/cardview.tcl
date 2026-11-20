@@ -32,6 +32,8 @@ namespace eval cardview {
     array set quote_key {}
     variable count 0           ;# counter for tag and widget names
     variable min_quote 4       ;# quote blocks from this length are hidden
+    variable browser_file      ;# browser_file(<k>) = mail of the link browser<k>
+    array set browser_file {}
 }
 
 # Show a conversation (dict from threads::load). Called again for the same
@@ -149,7 +151,8 @@ proc cardview::content {file} {
     variable cache
     if {![info exists cache($file)]} {
         set cache($file) [dict create header [message::header $file] \
-            body [message::body $file] attachments [message::attachments $file]]
+            body [message::body $file] attachments [message::attachments $file] \
+            html_only [message::html_only $file]]
     }
     return $cache($file)
 }
@@ -223,6 +226,19 @@ proc cardview::draw_card {t file} {
         }
     }
     $t insert end \n [concat $full meta]
+    # Only HTML: note with links to the browser (DESIGN.md, section 5)
+    if {[dict get $content html_only] && [syscheck::have xdg-open]} {
+        variable count
+        variable browser_file
+        incr count
+        set browser_file($count) $file
+        $t insert end [mc "This message is only available as HTML."] [concat $full body muted note] \
+            "  " [concat $full body note] \
+            [mc "Open in browser"] [concat $full body note quotelink browser$count] \
+            " · " [concat $full body note muted] \
+            [mc "with images"] [concat $full body note quotelink browserimg$count] \
+            \n [concat $full body note] \n [concat $full body]
+    }
     if {[string trim $body] eq ""} {
         # E.g. an encrypted mail (GnuPG follows in a later step)
         $t insert end [mc "This message has no text that can be shown."] [concat $full muted body] \n [concat $full body]
@@ -343,9 +359,14 @@ proc cardview::mail_menu {file x y} {
     $m add command -label [expr {[string first F $flags] >= 0 ? [mc "Remove star"] : [mc "Add star"]}] \
         -command [list convops::mail toggle_star $file]
     $m add separator
-    foreach label [list [mc "Show source"] [mc "Open in browser"] [mc "Save message as …"]] {
-        $m add command -label $label -state disabled
-    }
+    $m add command -label [mc "Show source"] -state disabled
+    # Browser: only with an HTML part and xdg-open (DESIGN.md, section 5)
+    set state [expr {[syscheck::have xdg-open] && [browser::html_part $file] ne "" ? "normal" : "disabled"}]
+    $m add command -label [mc "Open in browser"] -state $state \
+        -command [list browser::open_mail $file 0]
+    $m add command -label [mc "Open in browser with images"] -state $state \
+        -command [list browser::open_mail $file 1]
+    $m add command -label [mc "Save message as …"] -state disabled
     tk_popup $m $x $y
 }
 
@@ -447,6 +468,7 @@ proc cardview::colours {} {
     $t tag configure quotelink -font TkDefaultFont -foreground [theme::color accent] -underline 1
     # Buttons on a card: like the toolbar buttons, on the colour of the card
     ttk::style configure Card.Toolbutton -background [theme::color field] -padding 2
+    $t tag configure note -font TkDefaultFont -spacing3 4
     $t tag configure placeholder -foreground [theme::color muted] -font TkDefaultFont
     # Colours of quotes and signature win over the other tags
     foreach tag {muted q1 q2 q3 q4 sig badge quotelink} {
@@ -475,6 +497,14 @@ proc cardview::click {x y} {
     focus $t
     set index [$t index @$x,$y]
     set tags [$t tag names $index]
+    # Links "Open in browser" / "with images" of an HTML mail
+    foreach tag $tags {
+        if {[regexp {^browser(img)?([0-9]+)$} $tag -> img k]} {
+            variable browser_file
+            browser::open_mail $browser_file($k) [expr {$img ne ""}]
+            return
+        }
+    }
     # "Show quoted text" / "Hide quoted text"
     foreach tag $tags {
         if {[regexp {^q(show|hide)([0-9]+)$} $tag -> what k]} {
@@ -501,6 +531,15 @@ proc cardview::click {x y} {
             return
         }
     }
+}
+
+# Menu "View": the newest mail of the shown conversation in the browser
+proc cardview::open_browser {images} {
+    variable files
+    if {[llength $files] == 0} {
+        return
+    }
+    browser::open_mail [lindex $files end] $images
 }
 
 # Space: scroll down one page (DESIGN.md, section 15)

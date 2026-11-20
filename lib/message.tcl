@@ -13,6 +13,7 @@
 #   message::body <file>          ;# the text as one string
 #   message::attachments <file>   ;# list of dicts: part name size type
 #   message::lines <text>         ;# list of {kind level line}, see there
+#   message::html_only <file>     ;# 1 if the mail has HTML but no text part
 
 namespace eval message {}
 
@@ -93,6 +94,16 @@ proc message::attachments {file} {
         }
     }
     return $result
+}
+
+# 1 if a mail has only HTML and no text part (mshow -t lists the parts)
+proc message::html_only {file} {
+    if {[catch {exec -ignorestderr mshow -t $file} text]} {
+        return 0
+    }
+    set html [regexp {\mtext/html\M} $text]
+    set plain [regexp {\mtext/plain\M} $text]
+    return [expr {$html && !$plain}]
 }
 
 # Split the text into lines and say what each line is (DESIGN.md section 7):

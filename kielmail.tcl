@@ -73,6 +73,8 @@ source -encoding utf-8 [file join $root lib mailops.tcl]
 source -encoding utf-8 [file join $root lib folderpick.tcl]
 # Archive, delete, read/unread and star on the selected conversation
 source -encoding utf-8 [file join $root lib convops.tcl]
+# HTML part of a mail in the web browser
+source -encoding utf-8 [file join $root lib browser.tcl]
 # Right column: a conversation as cards
 source -encoding utf-8 [file join $root lib cardview.tcl]
 # Middle column: list of conversations
@@ -120,5 +122,7 @@ after idle syscheck::notify_optional
 # need new settings in it (e.g. "Remove Both" since version 0.3.0).
 # Problems with single accounts are shown in "Edit accounts".
 toolconf::write_all
+# Files for the browser left over from the last run (e.g. after a crash)
+browser::cleanup
 # Fetch all accounts once, then every account in its interval
 after idle fetch::start

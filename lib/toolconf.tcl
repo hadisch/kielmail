@@ -82,8 +82,12 @@ proc toolconf::write_mblaze {} {
         append profile "Alternate-Mailboxes: [join $addresses {, }]\n"
     }
     if {[syscheck::have w3m]} {
-        # -dump: print as text; no images or other content from the net
-        set filter "text/html: w3m -dump -T text/html -O UTF-8 -cols 400\n"
+        # -dump: print as text; no images or other content from the net.
+        # -I: charset of the part, which mshow gives in PIPE_CHARSET
+        # (without it, w3m loses e.g. the umlauts of ISO-8859-1 mails).
+        # mshow runs the line with sh; in double quotes the value from the
+        # mail is only inserted as text, never run as a command.
+        set filter "text/html: w3m -dump -T text/html -I \"\${PIPE_CHARSET:-UTF-8}\" -O UTF-8 -cols 400\n"
     } else {
         # Without w3m: show nothing instead of the HTML source
         set filter "text/html: cat >/dev/null\n"
