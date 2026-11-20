@@ -5,16 +5,20 @@
 # If a translation is missing, the English text is shown.
 #
 # Usage:
-#   i18n::init <msgs-dir>     ;# once at start, before any [mc ...]
+#   i18n::init <msgs-dir> ?language?   ;# once at start, before any [mc ...]
 
 package require msgcat
 namespace import msgcat::mc          ;# so all code can simply write [mc ...]
 
 namespace eval i18n {}
 
-# Load the translations. msgcat picks the language from the environment
-# (LC_ALL, LC_MESSAGES, LANG) by itself.
-proc i18n::init {msgsdir} {
+# Load the translations. Without a language, msgcat picks it from the
+# environment (LC_ALL, LC_MESSAGES, LANG) by itself. A language from the
+# settings file (e.g. "de" or "en") overrides this.
+proc i18n::init {msgsdir {language ""}} {
+    if {$language ne ""} {
+        msgcat::mclocale $language
+    }
     # mcload stores the texts in the namespace it is called from.
     # Load them into the global namespace, so that [mc] finds them
     # from every module (msgcat falls back to the parent namespaces).

@@ -18,11 +18,15 @@ set version 0.1.0
 # Folder of this script = root of the repository
 set root [file dirname [file normalize [info script]]]
 
-# --- Before Tk: translations and font -----------------------------------------
+# --- Before Tk: settings, translations and font -----------------------------------
+
+# Settings file ~/.config/kielmail/kielmail.conf (INI format)
+source -encoding utf-8 [file join $root lib settings.tcl]
+settings::load
 
 # Translations with msgcat, provides [mc ...]
 source -encoding utf-8 [file join $root lib i18n.tcl]
-i18n::init [file join $root msgs]
+i18n::init [file join $root msgs] [settings::get general language]
 
 # Check the mail font and install it from fonts/ if missing
 source -encoding utf-8 [file join $root lib fonts.tcl]
@@ -37,7 +41,12 @@ source -encoding utf-8 [file join $root lib theme.tcl]
 # --- Start ------------------------------------------------------------------------
 fonts::setup                             ;# creates the font "mailfont"
 theme::init [file join $root images]     ;# load all images as img::<name>
-theme::apply light                       ;# later: mode from the settings file
+# Light or dark mode as saved last time; anything else counts as light
+set mode [settings::get general mode light]
+if {$mode ni {light dark}} {
+    set mode light
+}
+theme::apply $mode
 
 # Main window (built in a later step)
 wm title . "KielMail $version"

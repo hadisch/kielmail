@@ -122,6 +122,11 @@ schlichter aus als in einem Browser.
   so dastehen, wie der Absender sie getippt hat.
 - Courier Prime steht unter der SIL OFL 1.1 und darf im Repo
   mitgeliefert werden.
+- **Quelle: Google Fonts** (github.com/google/fonts, `ofl/courierprime`,
+  Version 3.018), nicht das Archiv von quoteunquoteapps.com (2013).
+  Dort haben 4 Zeichen doppelte bzw. dreifache Breite; weil die Schrift
+  als nichtproportional markiert ist, setzt Xft dadurch **jedes**
+  Zeichen dreimal so breit.
 - Getestet mit `tests/schrifttest.tcl` (hell und dunkel).
 
 ## 7. Zitate und Signatur
@@ -397,6 +402,39 @@ abschreckend. Damit KISS dabei nicht verloren geht:
   Token-Erneuerung, Registrierung beim Anbieter). Anbieter mit
   Passwort-Anmeldung (z. B. united-domains, Posteo, mailbox.org,
   GMX, Web.de) werden unterstützt.
+
+### Einstellungsdatei
+
+- `~/.config/kielmail/kielmail.conf`, INI-Format, von Hand lesbar:
+  `#` Kommentar, `[abschnitt]`, `schlüssel = wert`.
+- Wird nur als Text gelesen, nie ausgeführt. Ungültige Zeilen werden
+  übergangen, fehlende Werte haben Voreinstellungen.
+- KielMail schreibt beim Speichern die **ganze Datei neu** (erst in eine
+  Hilfsdatei, dann umbenennen). Von Hand eingefügte Kommentare gehen
+  dabei verloren; bearbeiten nur, solange KielMail nicht läuft.
+- Abschnitt `[general]`: `mode` (light/dark), `language` (leer = aus
+  `LANG`), später z. B. `reply_position`.
+- Ein Abschnitt `[account <kürzel>]` pro Konto mit den Feldern aus
+  Abschnitt 13, u. a. `address`, `imap_user` und `smtp_user` (der
+  Benutzername ist bei manchen Anbietern nicht die Mailadresse).
+- Mehrzeiliges steht nicht in der INI-Datei: Signaturen liegen je Konto
+  in `~/.config/kielmail/signatures/<kürzel>.txt`.
+- Keine Passwörter (siehe oben).
+
+Beispiel:
+
+```ini
+[general]
+mode = dark
+language =
+
+[account privat]
+name = Privat
+address = dieter@example.org
+imap_server = imap.udag.de
+imap_port = 993
+imap_user = dieter.login
+```
 
 ## 13. Dialog „Konten bearbeiten“
 
@@ -839,13 +877,8 @@ vorhanden sind.
 - [x] Ordnerstruktur im Repo (Abschnitt 21)
 - [x] Installation und Abhängigkeiten (Abschnitt 22)
 
-- [ ] Quelle von Courier Prime (Abschnitt 6): Die Fassung von
-  quoteunquoteapps.com (2013) enthält 4 Zeichen mit doppelter bzw.
-  dreifacher Breite. Weil die Schrift als nichtproportional markiert
-  ist, setzt Xft dadurch **jedes** Zeichen dreimal so breit. Die Fassung
-  3.018 von Google Fonts (OFL, github.com/google/fonts, `ofl/courierprime`)
-  hat diesen Fehler nicht.
-- [ ] Format der Einstellungsdatei unter `~/.config/kielmail/`
+- [x] Quelle von Courier Prime (Abschnitt 6: Google Fonts)
+- [x] Format der Einstellungsdatei (Abschnitt 12: INI)
 
-Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
+Alle Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
