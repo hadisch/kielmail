@@ -10,9 +10,9 @@ namespace eval action {}
 # These actions exist already, so that menus and keys can use them.
 # They do nothing yet and will be filled in later steps.
 foreach name {
-    compose save_message
+    compose
     find preferences
-    larger_text smaller_text expand_all collapse_all show_source
+    larger_text smaller_text expand_all collapse_all
     reply reply_all forward
     sync_contacts
     shortcuts about
@@ -58,7 +58,23 @@ proc action::move {}        { convops::move }           ;# s
 # All attachments of the shown conversation into a folder (lib/attach.tcl)
 proc action::save_attachments {}   { cardview::save_attachments }
 
+# The newest mail of the shown conversation as .eml (lib/mailfile.tcl)
+proc action::save_message {} {
+    set mail [cardview::newest]
+    if {$mail ne ""} {
+        mailfile::save_as $mail
+    }
+}
+
 # --- View ---------------------------------------------------------------------------
+
+# Ctrl+U: source of the newest mail of the conversation (lib/mailfile.tcl)
+proc action::show_source {} {
+    set mail [cardview::newest]
+    if {$mail ne ""} {
+        mailfile::show_source $mail
+    }
+}
 
 # The newest mail of the conversation in the web browser (lib/browser.tcl)
 proc action::open_browser {}        { cardview::open_browser 0 }

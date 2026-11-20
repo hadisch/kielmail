@@ -121,6 +121,18 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
   - GnuPG: „Signatur gültig“ / „Signatur ungültig“ / „verschlüsselt“
   - Anhänge mit Dateiname und Größe
 
+### Quelltext und Speichern
+
+- **Quelltext anzeigen** (`Strg+U`, Menü „Ansicht“, „Mehr“): eigenes,
+  nicht blockierendes Fenster mit dem Betreff als Titel; die Rohdaten
+  der Mail in nichtproportionaler Schrift, nur lesbar, markier- und
+  kopierbar. `Esc` schließt.
+- **Nachricht speichern unter …** (Menü „Datei“, „Mehr“): die Mail
+  unverändert als `.eml`; Vorschlag für den Namen aus dem Betreff,
+  bereinigt wie bei Anhängen.
+- Aus den Menüs gilt beides für die neueste Mail der gewählten
+  Unterhaltung, aus „Mehr“ für die Mail der Karte.
+
 ### Anhänge
 
 - **Klick** auf ein Abzeichen öffnet den Anhang mit dem passenden

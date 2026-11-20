@@ -275,3 +275,13 @@
 ::msgcat::mcset de "Attachments saved: %d" "Anhänge gespeichert: %d"
 ::msgcat::mcset de "Open" "Öffnen"
 ::msgcat::mcset de "Save as …" "Speichern unter …"
+
+# --- Source and saving (lib/mailfile.tcl) ---
+::msgcat::mcset de "The message could not be read: %s" "Die Nachricht konnte nicht gelesen werden: %s"
+::msgcat::mcset de "Source" "Quelltext"
+::msgcat::mcset de "Source: %s" "Quelltext: %s"
+::msgcat::mcset de "Message" "Nachricht"
+::msgcat::mcset de "Save message" "Nachricht speichern"
+::msgcat::mcset de "Mail files" "Mail-Dateien"
+::msgcat::mcset de "All files" "Alle Dateien"
+::msgcat::mcset de "The message could not be saved: %s" "Die Nachricht konnte nicht gespeichert werden: %s"

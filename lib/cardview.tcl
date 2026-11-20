@@ -373,14 +373,14 @@ proc cardview::mail_menu {file x y} {
     $m add command -label [expr {[string first F $flags] >= 0 ? [mc "Remove star"] : [mc "Add star"]}] \
         -command [list convops::mail toggle_star $file]
     $m add separator
-    $m add command -label [mc "Show source"] -state disabled
+    $m add command -label [mc "Show source"] -command [list mailfile::show_source $file]
     # Browser: only with an HTML part and xdg-open (DESIGN.md, section 5)
     set state [expr {[syscheck::have xdg-open] && [browser::html_part $file] ne "" ? "normal" : "disabled"}]
     $m add command -label [mc "Open in browser"] -state $state \
         -command [list browser::open_mail $file 0]
     $m add command -label [mc "Open in browser with images"] -state $state \
         -command [list browser::open_mail $file 1]
-    $m add command -label [mc "Save message as …"] -state disabled
+    $m add command -label [mc "Save message as …"] -command [list mailfile::save_as $file]
     tk_popup $m $x $y
 }
 
@@ -570,6 +570,12 @@ proc cardview::click {x y} {
             return
         }
     }
+}
+
+# The newest mail of the shown conversation, or "" (for the menus)
+proc cardview::newest {} {
+    variable files
+    return [lindex $files end]
 }
 
 # File -> Save attachments …: all attachments of the shown conversation
