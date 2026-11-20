@@ -40,9 +40,22 @@ def render_icon(svgname, size, colour, target):
     subprocess.run(["rsvg-convert", "-w", str(size), "-h", str(size), "-o", target],
                    input=svg.encode("utf-8"), check=True)
 
+# Folder icons of the left column: 4 transparent pixels on the right as
+# space before the name (ttk::treeview in Tk 8.6 has no option for it)
+FOLDER_ICONS = {"inbox", "drafts", "sent", "archive", "year", "spam", "trash", "folder"}
+
+def pad_right(target, pixels=4):
+    im = Image.open(target).convert("RGBA")
+    padded = Image.new("RGBA", (im.width + pixels, im.height), (0, 0, 0, 0))
+    padded.paste(im, (0, 0))
+    padded.save(target)
+
 for name, (svgname, size, light, dark) in ICONS.items():
-    render_icon(svgname, size, light, os.path.join(out, f"{name}-light.png"))
-    render_icon(svgname, size, dark,  os.path.join(out, f"{name}-dark.png"))
+    for colour, mode in ((light, "light"), (dark, "dark")):
+        target = os.path.join(out, f"{name}-{mode}.png")
+        render_icon(svgname, size, colour, target)
+        if name in FOLDER_ICONS:
+            pad_right(target)
 
 # --- switch images: 36 x 20 pixels, drawn 4x larger and scaled down -------
 def switch(track, knob, on, target, w=36, h=20, f=4):

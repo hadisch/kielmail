@@ -87,8 +87,9 @@ proc foldertree::fill_account {id} {
     foreach role $folders::roles {
         if {[dict exists $standard $role]} {
             set name [dict get $standard $role]
+            # Image named like the role, e.g. img::inbox (DESIGN.md, section 18)
             $tv insert account:$id end -id f:$id:$name \
-                -text [dict get $titles $role] -open 0
+                -text [dict get $titles $role] -image img::$role -open 0
         }
     }
 
@@ -101,6 +102,7 @@ proc foldertree::fill_account {id} {
     }
 
     # Years of the archive below it, newest first
+    set archive ""
     if {[dict exists $standard archive]} {
         set archive [dict get $standard archive]
         set years {}
@@ -115,7 +117,7 @@ proc foldertree::fill_account {id} {
             }
         }
         foreach name [lsort -decreasing $years] {
-            row $id $name
+            row $id $name img::year
         }
         set rest $others
     }
@@ -127,7 +129,13 @@ proc foldertree::fill_account {id} {
         lappend pairs [list [sort_key $shown] $name]
     }
     foreach pair [lsort -dictionary -index 0 $pairs] {
-        row $id [lindex $pair 1]
+        set name [lindex $pair 1]
+        # Other folders below the archive look like the years
+        if {$archive ne "" && [string match $archive/* $name]} {
+            row $id $name img::year
+        } else {
+            row $id $name
+        }
     }
 
     show_counts $id $standard
@@ -199,8 +207,9 @@ proc foldertree::sort_key {name} {
 }
 
 # Row of a folder; created if missing, together with missing parent rows.
+# image: img::year below the archive, otherwise the purple folder.
 # Returns the row id.
-proc foldertree::row {id name} {
+proc foldertree::row {id name {image img::folder}} {
     set tv .left.tv
     set row f:$id:$name
     if {[$tv exists $row]} {
@@ -212,9 +221,10 @@ proc foldertree::row {id name} {
     if {$parent eq "" || $parent eq "INBOX"} {
         set parent_row account:$id
     } else {
-        set parent_row [row $id $parent]
+        set parent_row [row $id $parent $image]
     }
-    $tv insert $parent_row end -id $row -text [lindex $parts end] -open 1
+    $tv insert $parent_row end -id $row -text [lindex $parts end] \
+        -image $image -open 1
     return $row
 }
 

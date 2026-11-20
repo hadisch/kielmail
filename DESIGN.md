@@ -754,6 +754,8 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 - Symbolsatz: **Tabler Icons** (MIT-Lizenz), als PNG mitgeliefert.
 - Jede Farbvariante ist eine eigene Datei (Tk 8.6 kann PNGs nicht
   umfärben). Erzeugt per Skript aus den SVGs, wie beim Logo.
+- Die Ordnersymbole haben rechts 4 Pixel durchsichtigen Rand als
+  Abstand zum Namen (`ttk::treeview` in Tk 8.6 hat dafür keine Option).
 - Alle Symbole farbig:
 
 | Ordner              | Tabler-Symbol   | Hell      | Dunkel    |

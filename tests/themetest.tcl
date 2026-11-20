@@ -110,15 +110,15 @@ foreach {id img text count tags} {
     srv     folder  Server-Meldungen 2 unread
     bills   folder  Rechnungen  {} {}
 } {
-    $tv insert priv end -id $id -text " $text" -image img::$img \
+    $tv insert priv end -id $id -text $text -image img::$img \
         -values [list $count] -tags $tags
 }
 $tv item arch -open 1
 foreach y {2026 2025 2024} {
-    $tv insert arch end -id y$y -text " $y" -image img::year
+    $tv insert arch end -id y$y -text $y -image img::year
 }
 $tv insert {} end -id verein -text "Verein" -open 0 -tags account -values 5
-$tv insert verein end -id v_inbox -text " Posteingang" -image img::inbox
+$tv insert verein end -id v_inbox -text "Posteingang" -image img::inbox
 $tv selection set inbox
 .pw add .left -weight 0
 
