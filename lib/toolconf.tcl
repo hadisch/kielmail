@@ -14,6 +14,10 @@
 
 namespace eval toolconf {
     variable dir [file join $::env(HOME) .config kielmail]
+    # mblaze reads its settings from $MBLAZE (default ~/.mblaze). KielMail
+    # uses its own directory, so the user's settings stay untouched
+    # (DESIGN.md, section 17). Set at once, before the first mblaze call.
+    set ::env(MBLAZE) [file join $dir mblaze]
 }
 
 proc toolconf::mbsyncrc {} {
@@ -53,7 +57,40 @@ proc toolconf::write_all {} {
 
     write_file [mbsyncrc] $mbsync
     write_file [msmtprc] $msmtp
+    write_mblaze
     return $problems
+}
+
+# Files in the mblaze directory (DESIGN.md, section 17):
+#   profile  addresses of all accounts, so that mscan knows our own mails
+#   filter   HTML parts as text with w3m (only if w3m is installed)
+#   seq      empty; mblaze complains if it is missing
+proc toolconf::write_mblaze {} {
+    set addresses {}
+    foreach id [accounts::ids] {
+        set address [accounts::get $id address]
+        # Only checked addresses: they end up in a file mblaze reads
+        if {[accounts::valid_address $address]} {
+            lappend addresses $address
+        }
+    }
+    set profile "# Generated automatically by KielMail. Do not edit by hand.\n"
+    if {[llength $addresses] > 0} {
+        append profile "Local-Mailbox: [lindex $addresses 0]\n"
+    }
+    if {[llength $addresses] > 1} {
+        append profile "Alternate-Mailboxes: [join [lrange $addresses 1 end] {, }]\n"
+    }
+    if {[syscheck::have w3m]} {
+        # -dump: print as text; no images or other content from the net
+        set filter "text/html: w3m -dump -T text/html -O UTF-8 -cols 400\n"
+    } else {
+        # Without w3m: show nothing instead of the HTML source
+        set filter "text/html: cat >/dev/null\n"
+    }
+    write_file [file join $::env(MBLAZE) profile] $profile
+    write_file [file join $::env(MBLAZE) filter] $filter
+    write_file [file join $::env(MBLAZE) seq] ""
 }
 
 # Settings for all accounts in msmtprc. "timeout": give up after

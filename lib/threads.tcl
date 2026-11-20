@@ -1,0 +1,198 @@
+# KielMail - conversations of a folder (DESIGN.md, section 17)
+#
+# mblaze does the work:
+#   mthread -r -S <sent> <folder>   groups the mails into conversations,
+#                                   own replies from the sent folder included
+#   mscan -f ...                    one line per mail: depth, date, flags,
+#                                   file, sender, subject
+#   mshow                           text of a mail for the preview
+#
+# Usage:
+#   threads::load <id> <folder>     ;# list of conversations, newest first
+#   threads::preview <file>         ;# first line of text of a mail
+#
+# A conversation is a dict with the keys:
+#   people   senders, each once, in the order of their first mail
+#   count    number of mails (own replies included)
+#   newest   time of the newest mail (seconds since 1970)
+#   last     file of the newest mail (for the preview)
+#   subject  subject of the first mail, without "Re:" and "Fwd:"
+#   unread   1 if a mail is unread
+#   flagged  1 if a mail has a star
+#   files    all files, oldest first
+#   here     the files in the shown folder (actions only affect these)
+
+namespace eval threads {}
+
+proc threads::load {id folder} {
+    set dir [folders::path $id $folder]
+    set standard [folders::standard $id]
+    set sent_folder [expr {[dict exists $standard sent] ? [dict get $standard sent] : ""}]
+
+    # 1. All mails of the folder. mlist reads cur/ and new/; mthread
+    #    itself would only read cur/ when given a folder.
+    if {[catch {exec -ignorestderr mlist $dir} list] || $list eq ""} {
+        return {}
+    }
+
+    # 2. Group into conversations; the list of mails is the input.
+    #    The sent folder is only added for the replies (-S: mails that
+    #    belong to a conversation); not when it is the shown folder itself.
+    set cmd [list mthread -r]
+    if {$sent_folder ne "" && $sent_folder ne $folder} {
+        lappend cmd -S [folders::path $id $sent_folder]
+    }
+    if {[catch {exec -ignorestderr {*}$cmd << $list} threaded] || $threaded eq ""} {
+        return {}
+    }
+
+    # 3. One line per mail. mscan cuts lines to the width of the terminal;
+    #    without a terminal the width must be given with COLUMNS.
+    #    Fields separated by tabs, the subject last (it may contain anything).
+    set ::env(COLUMNS) 10000
+    set failed [catch {
+        exec -ignorestderr mscan -f "%i\t%19D\t%M\t%R\t%f\t%S" << $threaded
+    } scanned]
+    unset ::env(COLUMNS)
+    if {$failed} {
+        return {}
+    }
+
+    # 4. Collect the mails per conversation. A line with depth 0
+    #    (no indent) starts a new conversation.
+    set threads {}
+    set mails {}
+    foreach line [split $scanned \n] {
+        set fields [split $line \t]
+        if {[llength $fields] < 6} {
+            continue
+        }
+        lassign $fields indent date flags file from
+        set subject [join [lrange $fields 5 end] \t]
+        # mthread also prints Message-IDs of mails that are not there
+        if {![file isfile $file]} {
+            continue
+        }
+        if {[string length $indent] == 0 && [llength $mails] > 0} {
+            lappend threads $mails
+            set mails {}
+        }
+        # Date from mscan; without a readable "Date:" the time of the file
+        if {[catch {clock scan [string trim $date] -format "%Y-%m-%d %H:%M:%S"} time]} {
+            set time [file mtime $file]
+        }
+        lappend mails [dict create time $time file $file \
+            flags [string trim $flags] from $from subject $subject \
+            here [expr {[file dirname [file dirname $file]] eq $dir}]]
+    }
+    if {[llength $mails] > 0} {
+        lappend threads $mails
+    }
+
+    # 5. One dict per conversation; only those with a mail in this folder
+    set result {}
+    foreach mails $threads {
+        set conversation [summary $mails [expr {$folder eq $sent_folder}]]
+        if {[llength [dict get $conversation here]] > 0} {
+            lappend result $conversation
+        }
+    }
+    # Newest conversation first
+    return [lsort -decreasing -command threads::compare $result]
+}
+
+# Sort helper: compare two conversations by their newest mail
+proc threads::compare {a b} {
+    return [expr {[dict get $a newest] - [dict get $b newest]}]
+}
+
+# Build the dict of one conversation from its mails (list of dicts).
+# in_sent: 1 when the sent folder itself is shown; then the recipients of
+# own mails are shown instead of "me".
+proc threads::summary {mails in_sent} {
+    # The first mail (top of the tree) gives the subject
+    set subject [dict get [lindex $mails 0] subject]
+    # Everything else in the order of time
+    set mails [lsort -command threads::compare_time $mails]
+    set people {}
+    set files {}
+    set here {}
+    set unread 0
+    set flagged 0
+    foreach mail $mails {
+        set name [person [dict get $mail from] $in_sent]
+        if {$name ni $people} {
+            lappend people $name
+        }
+        lappend files [dict get $mail file]
+        if {[dict get $mail here]} {
+            lappend here [dict get $mail file]
+        }
+        # Maildir flags: S = seen, F = flagged (star)
+        if {[string first S [dict get $mail flags]] < 0} {
+            set unread 1
+        }
+        if {[string first F [dict get $mail flags]] >= 0} {
+            set flagged 1
+        }
+    }
+    set last [lindex $mails end]
+    return [dict create people $people count [llength $mails] \
+        newest [dict get $last time] last [dict get $last file] \
+        subject $subject unread $unread flagged $flagged \
+        files $files here $here]
+}
+
+# Sort helper: compare two mails by time
+proc threads::compare_time {a b} {
+    return [expr {[dict get $a time] - [dict get $b time]}]
+}
+
+# Name to show for the sender field of mscan. For own mails mscan writes
+# "TO:" and the recipient (it knows our addresses from the profile).
+# "Name <address>" -> "Name"; only an address stays as it is.
+proc threads::person {from in_sent} {
+    if {[string match TO:* $from]} {
+        if {!$in_sent} {
+            return [mc "me"]
+        }
+        set from [string range $from 3 end]
+    }
+    set from [string trim $from]
+    # Name before "<address>", without quotes
+    if {[regexp {^(.*?)\s*<[^>]*>$} $from -> name] && [string trim $name {" }] ne ""} {
+        return [string trim $name {" }]
+    }
+    return [string trim $from {<>}]
+}
+
+# First line of text of a mail, without quotes, at most 200 characters.
+# mshow decodes the text; HTML is turned into text by the filter in the
+# mblaze directory (w3m, see toolconf::write_mblaze).
+#   -n  do not change the "current mail" of mblaze
+#   -N  no markers for the MIME parts
+#   -h  no header lines
+proc threads::preview {file} {
+    if {[catch {exec -ignorestderr mshow -n -N -h "" $file} text]} {
+        return ""
+    }
+    set result ""
+    foreach line [split $text \n] {
+        set line [string trim $line]
+        # The signature ends the text
+        if {$line eq "--"} {
+            break
+        }
+        # Skip empty lines and quotes
+        if {$line eq "" || [string index $line 0] eq ">"} {
+            continue
+        }
+        append result $line " "
+        if {[string length $result] >= 200} {
+            break
+        }
+    }
+    # Several spaces as one, and not longer than 200 characters
+    regsub -all {\s+} $result " " result
+    return [string range [string trim $result] 0 199]
+}

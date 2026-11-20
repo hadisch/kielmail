@@ -690,6 +690,40 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 - Verworfen: einzeilige Tabelle (Absender | Betreff | Datum) mit
   `ttk::treeview`. Robuster, aber nicht das gewünschte Geary-Bild.
 
+### Laden
+
+- `mthread -r -S <Gesendet> <Ordner>` bündelt, `mscan` liefert Datum,
+  Flags, Absender und Betreff (eine Zeile pro Mail; Aufruf mit großem
+  `COLUMNS`, sonst kürzt mscan auf Terminalbreite). Beide werden einzeln
+  aufgerufen, die Ausgabe von mthread geht als Eingabe an mscan.
+- **Eigene Mails** erkennt mscan an den Adressen im Profil (siehe
+  unten) und zeigt dann `TO:<Empfänger>`. In der Liste steht für sie
+  „ich“; im Gesendet-Ordner selbst stehen stattdessen die Empfänger.
+- **Beteiligte:** die Absender der Unterhaltung, jeder einmal, in der
+  Reihenfolge ihrer ersten Mail.
+- **Betreff:** der der ersten Mail, ohne `Re:`/`Fwd:` (mscan `%S`).
+- **Zahl der Mails:** alle Mails der Unterhaltung, auch eigene Antworten
+  aus dem Gesendet-Ordner; nur angezeigt, wenn mehr als eine.
+- **Ungelesen / Stern:** wenn eine ihrer Mails ungelesen bzw. markiert ist.
+- **Menge:** Zuerst die **neuesten 200** Unterhaltungen; am Ende der
+  Liste lädt „Ältere Unterhaltungen anzeigen“ die nächsten 200. Für
+  ältere Mails ist die Suche gedacht.
+- **Vorschau:** `mshow -n -N -h ''` auf die neueste Mail, die erste
+  Textzeile ohne Zitate (`>`). Reine HTML-Mails wandelt mshow über die
+  Filterdatei mit `w3m -dump` in Text um.
+- **Startordner:** beim Programmstart der Posteingang des ersten Kontos.
+
+### Eigenes mblaze-Verzeichnis
+
+- KielMail setzt `MBLAZE=~/.config/kielmail/mblaze`, damit mblaze die
+  Einstellungen des Nutzers in `~/.mblaze` (z. B. von Mutt) weder liest
+  noch verändert (wie bei den anderen Werkzeugen, Abschnitt 12).
+- Darin, von KielMail bei jedem Start neu erzeugt:
+  - `profile`: `Local-Mailbox` und `Alternate-Mailboxes` mit den
+    Adressen aller Konten (für „ich“).
+  - `filter`: `text/html: w3m -dump …` für die Vorschau.
+  - `seq`: leer (mblaze erwartet die Datei).
+
 ## 18. Linke Spalte: Konten und Ordner
 
 ### Aufbau
@@ -1014,6 +1048,7 @@ vorhanden sind.
 - [x] Eigene Ordner unter `INBOX` ohne Präfix anzeigen (Abschnitt 18)
 - [x] Zähler der Entwürfe: normale Schrift statt grau (Abschnitt 18)
 - [x] Rechtsklickmenü der Ordner: Verhalten und Umsetzung (Abschnitt 18)
+- [x] Mittlere Spalte: Menge, HTML-Vorschau, Startordner, eigenes mblaze-Verzeichnis (Abschnitt 17)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

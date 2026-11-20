@@ -63,6 +63,8 @@ source -encoding utf-8 [file join $root lib accountcheck.tcl]
 source -encoding utf-8 [file join $root lib folders.tcl]
 # Left column: accounts and folders
 source -encoding utf-8 [file join $root lib foldertree.tcl]
+# Conversations of a folder (mthread, mscan, mshow)
+source -encoding utf-8 [file join $root lib threads.tcl]
 # Right-click menu actions: new folder, rename, delete, mark as read
 source -encoding utf-8 [file join $root lib folderops.tcl]
 # Fetch mail with mbsync, in the background

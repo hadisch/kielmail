@@ -206,3 +206,6 @@
 ::msgcat::mcset de "The folder could not be renamed." "Der Ordner konnte nicht umbenannt werden."
 ::msgcat::mcset de "The mails could not be moved to the trash." "Die Mails konnten nicht in den Papierkorb verschoben werden."
 ::msgcat::mcset de "The mails could not be marked as read." "Die Mails konnten nicht als gelesen markiert werden."
+
+# --- Conversations (lib/threads.tcl) ---
+::msgcat::mcset de "me" "ich"
