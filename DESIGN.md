@@ -791,9 +791,10 @@ hinreichend getestet ist.
 - Fehlt Courier Prime (Prüfung über `fc-list`), kopiert KielMail die
   Dateien aus `fonts/` nach `~/.local/share/fonts/kielmail/` und ruft
   `fc-cache` für diesen Ordner auf. Danach wird Tk geladen.
-- **Beim Programmieren prüfen**, ob Tk die Schrift so tatsächlich im
-  selben Start findet. Falls nicht: Hinweis „Schrift installiert,
-  wirksam nach Neustart“ und bis dahin die Rückfallebene (Abschnitt 6).
+- **Geprüft (20.11.2026, Debian 13, Tk 8.6.16):** Tk findet die Schrift
+  im selben Start, auch wenn `~/.local/share/fonts` vorher nicht
+  existierte. Der Hinweis „Schrift installiert, wirksam nach Neustart“
+  mit Rückfallebene (Abschnitt 6) bleibt als Sicherheitsnetz im Code.
 
 ### Abhängigkeiten
 
@@ -838,5 +839,13 @@ vorhanden sind.
 - [x] Ordnerstruktur im Repo (Abschnitt 21)
 - [x] Installation und Abhängigkeiten (Abschnitt 22)
 
-Alle Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
+- [ ] Quelle von Courier Prime (Abschnitt 6): Die Fassung von
+  quoteunquoteapps.com (2013) enthält 4 Zeichen mit doppelter bzw.
+  dreifacher Breite. Weil die Schrift als nichtproportional markiert
+  ist, setzt Xft dadurch **jedes** Zeichen dreimal so breit. Die Fassung
+  3.018 von Google Fonts (OFL, github.com/google/fonts, `ofl/courierprime`)
+  hat diesen Fehler nicht.
+- [ ] Format der Einstellungsdatei unter `~/.config/kielmail/`
+
+Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
