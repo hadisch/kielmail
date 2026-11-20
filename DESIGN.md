@@ -121,6 +121,24 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
   - GnuPG: „Signatur gültig“ / „Signatur ungültig“ / „verschlüsselt“
   - Anhänge mit Dateiname und Größe
 
+### Anhänge
+
+- **Klick** auf ein Abzeichen öffnet den Anhang mit dem passenden
+  Programm (`xdg-open`); **Rechtsklick**: „Öffnen“, „Speichern unter …“.
+- **Ausführbare Dateitypen** (z. B. `.desktop`, `.sh`, `.exe`, `.bat`,
+  `.jar`, `.py`, `.AppImage`, `.run`, `.deb`) werden **nie geöffnet**,
+  nur gespeichert; ein Klick zeigt einen kurzen Hinweis.
+- **Datei → Anhänge speichern …** speichert alle Anhänge aller Mails
+  der gewählten Unterhaltung in einen gewählten Ordner. Gleiche Namen
+  bekommen „ (2)“, „ (3)“ … angehängt; vorhandene Dateien werden nie
+  überschrieben.
+- **Dateinamen werden bereinigt:** nur der letzte Teil (kein Pfad, kein
+  `../`), ohne Steuerzeichen, ohne führende Punkte oder Leerzeichen;
+  leer bleibt „Anhang“.
+- Herausgeschrieben mit `mshow -O <mail> <teil>`. Zum Öffnen landen die
+  Dateien unter `~/.cache/kielmail/attachments/` (nur für den Nutzer
+  lesbar) und werden beim Beenden gelöscht.
+
 ### Umsetzung
 
 Die ganze Ansicht ist **ein einziges `text`-Widget**:
@@ -1157,6 +1175,7 @@ vorhanden sind.
 - [x] Dialog „Verschieben nach …“: Suchfeld und Liste, nur eigenes Konto (Abschnitt 17)
 - [x] Kontextmenü (Rechtsklick) in der Liste der Unterhaltungen (Abschnitt 17)
 - [x] Im Browser öffnen: fremde Inhalte gesperrt oder „mit Bildern“, Hinweis bei reinen HTML-Mails (Abschnitt 5)
+- [x] Anhänge: ausführbare Typen nur speichern, „Anhänge speichern“ für die ganze Unterhaltung (Abschnitt 4)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

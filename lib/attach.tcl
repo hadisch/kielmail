@@ -1,0 +1,156 @@
+# KielMail - open and save attachments (DESIGN.md, section 4, "Attachments")
+#
+#   mshow -O <mail> <part>   writes one part, decoded, to stdout
+#   xdg-open                 opens a file with the program of the desktop
+#
+# File names come from the mail, i.e. from strangers: they are cleaned
+# (safe_name) before anything is written, and executable file types are
+# never opened, only saved.
+#
+# Usage:
+#   attach::open_part <mail> <part> <name>
+#   attach::save_part <mail> <part> <name>    ;# asks where
+#   attach::save_all <mails>                  ;# asks for a folder
+#   attach::cleanup                           ;# delete opened copies
+
+namespace eval attach {
+    variable dir [file join $::env(HOME) .cache kielmail attachments]
+    variable last_dir $::env(HOME)       ;# folder of the last save dialog
+    # File types that can start a program when opened (lower case)
+    variable risky {
+        desktop sh bash zsh csh ksh fish command run bin appimage
+        exe com bat cmd msi scr pif lnk vbs vbe wsf ps1 reg
+        jar py pyc pl rb php js jse hta cpl
+        deb rpm apk flatpakref snap
+    }
+}
+
+# Clean a file name from a mail: only the last part (no path, no "../"),
+# no control characters, no leading dots or spaces, not too long.
+proc attach::safe_name {name} {
+    # Slashes and backslashes would make it a path: keep the part after them
+    set name [lindex [split $name "/\\"] end]
+    # Control characters (newline, tab, ...) out
+    regsub -all {[\x00-\x1f\x7f]} $name "" name
+    # No hidden file and no name made only of dots ("..", ".")
+    set name [string trimleft $name ". "]
+    set name [string trimright $name " "]
+    if {$name eq ""} {
+        set name [mc "Attachment"]
+    }
+    # Most file systems allow 255 bytes; stay well below
+    return [string range $name 0 199]
+}
+
+# 1 if the file type could start a program (DESIGN.md: only save these)
+proc attach::is_risky {name} {
+    variable risky
+    set extension [string tolower [string trimleft [file extension $name] .]]
+    return [expr {$extension in $risky}]
+}
+
+# A name that does not exist yet in the folder: "plan.pdf", "plan (2).pdf" ...
+proc attach::unique {folder name} {
+    set root [file rootname $name]
+    set extension [file extension $name]
+    set candidate $name
+    set n 1
+    while {[file exists [file join $folder $candidate]]} {
+        incr n
+        set candidate "$root ($n)$extension"
+    }
+    return [file join $folder $candidate]
+}
+
+# Write one part of a mail into a file. The part is read as bytes and
+# written as bytes: nothing is changed on the way.
+proc attach::write_part {mail part target} {
+    set in [open |[list mshow -O $mail $part 2>/dev/null] rb]
+    set data [read $in]
+    close $in
+    set out [open $target {WRONLY CREAT TRUNC} 0600]
+    fconfigure $out -translation binary
+    puts -nonewline $out $data
+    close $out
+}
+
+# Click on an attachment: copy it to the cache and open it with xdg-open
+proc attach::open_part {mail part name} {
+    variable dir
+    set name [safe_name $name]           ;# checked and shown as it will be saved
+    if {[is_risky $name]} {
+        tk_messageBox -parent . -icon warning -title "KielMail" \
+            -message [mc "\"%s\" could start a program. For safety it is not opened. Please save it and check it first." $name]
+        return
+    }
+    if {![syscheck::have xdg-open]} {
+        return
+    }
+    # A folder per mail and part, so that equal names do not collide
+    set folder [file join $dir "[threads::uid $mail]-$part"]
+    if {[catch {
+        file mkdir $folder
+        file attributes $dir -permissions 0700
+        set target [file join $folder $name]
+        write_part $mail $part $target
+        # "&": KielMail does not wait for the program
+        exec xdg-open $target >/dev/null 2>/dev/null &
+    } err]} {
+        mainwindow::status [mc "The attachment could not be opened: %s" $err] error
+    }
+}
+
+# Right click -> "Save as …": ask for the file name, then write it
+proc attach::save_part {mail part name} {
+    variable last_dir
+    set target [tk_getSaveFile -parent . -title [mc "Save attachment"] \
+        -initialdir $last_dir -initialfile [safe_name $name]]
+    if {$target eq ""} {
+        return
+    }
+    set last_dir [file dirname $target]
+    if {[catch {write_part $mail $part $target} err]} {
+        mainwindow::status [mc "The attachment could not be saved: %s" $err] error
+        return
+    }
+    mainwindow::status [mc "Saved: %s" $target]
+}
+
+# File -> Save attachments …: all attachments of these mails into one
+# folder; equal names get " (2)" ..., existing files are never replaced
+proc attach::save_all {mails} {
+    variable last_dir
+    # Collect first, so that nothing is asked when there is nothing
+    set list {}
+    foreach mail $mails {
+        foreach attachment [message::attachments $mail] {
+            lappend list [list $mail [dict get $attachment part] [dict get $attachment name]]
+        }
+    }
+    if {[llength $list] == 0} {
+        mainwindow::status [mc "This conversation has no attachments."]
+        return
+    }
+    set folder [tk_chooseDirectory -parent . -title [mc "Save attachments"] \
+        -initialdir $last_dir -mustexist 1]
+    if {$folder eq ""} {
+        return
+    }
+    set last_dir $folder
+    set count 0
+    foreach entry $list {
+        lassign $entry mail part name
+        if {[catch {write_part $mail $part [unique $folder [safe_name $name]]} err]} {
+            mainwindow::status [mc "The attachment could not be saved: %s" $err] error
+            return
+        }
+        incr count
+    }
+    mainwindow::status [mc "Attachments saved: %d" $count]
+}
+
+# Delete the copies made for opening (at start and when quitting)
+proc attach::cleanup {} {
+    variable dir
+    file delete -force $dir
+}

@@ -34,6 +34,8 @@ namespace eval cardview {
     variable min_quote 4       ;# quote blocks from this length are hidden
     variable browser_file      ;# browser_file(<k>) = mail of the link browser<k>
     array set browser_file {}
+    variable attachment        ;# attachment(<k>) = {mail part name} of badge att<k>
+    array set attachment {}
 }
 
 # Show a conversation (dict from threads::load). Called again for the same
@@ -128,6 +130,8 @@ proc cardview::render {} {
     }
     set count 0
     array unset quote_key
+    variable attachment
+    array unset attachment
     set width [winfo width $t]
     if {[llength $files] == 0} {
         $t insert end [mc "Select a conversation to read it."] placeholder
@@ -214,10 +218,20 @@ proc cardview::draw_card {t file} {
     # Attachments as badges: clip, file name and size
     set attachments [dict get $content attachments]
     if {[llength $attachments] > 0} {
-        foreach attachment $attachments {
+        variable count
+        variable attachment
+        foreach entry $attachments {
+            # Every badge (clip and text) gets the tag att<k>: click, menu
+            incr count
+            # The cleaned name, as it would be saved (attach::safe_name)
+            set name [attach::safe_name [dict get $entry name]]
+            set attachment($count) [list $file [dict get $entry part] $name]
+            set start [$t index end-1c]
             $t image create end -image img::attach -align center
-            $t insert end " [dict get $attachment name] · [size [dict get $attachment size]] " \
-                [concat $full meta badge] "  " [concat $full meta]
+            $t insert end " $name · [size [dict get $entry size]] " \
+                [concat $full meta badge att$count]
+            $t tag add att$count $start end-1c
+            $t insert end "  " [concat $full meta]
         }
         $t insert end \n [concat $full meta]
         set line [expr {[lindex [split [$t index end-2c] .] 0]}]
@@ -373,8 +387,25 @@ proc cardview::mail_menu {file x y} {
 # Right click on the head of a card (or its closed line): the same menu
 proc cardview::context_menu {x y rootx rooty} {
     variable files
+    variable attachment
     set t .right.t
     set tags [$t tag names [$t index @$x,$y]]
+    # On the badge of an attachment: open or save it
+    foreach tag $tags {
+        if {[regexp {^att([0-9]+)$} $tag -> k]} {
+            lassign $attachment($k) mail part name
+            set m .right.t.att
+            destroy $m
+            menu $m -tearoff 0
+            set state [expr {[attach::is_risky $name] || ![syscheck::have xdg-open] ? "disabled" : "normal"}]
+            $m add command -label [mc "Open"] -state $state \
+                -command [list attach::open_part $mail $part $name]
+            $m add command -label [mc "Save as …"] \
+                -command [list attach::save_part $mail $part $name]
+            tk_popup $m $rootx $rooty
+            return
+        }
+    }
     if {"head" ni $tags} {
         return
     }
@@ -497,6 +528,14 @@ proc cardview::click {x y} {
     focus $t
     set index [$t index @$x,$y]
     set tags [$t tag names $index]
+    # Badge of an attachment: open it
+    foreach tag $tags {
+        if {[regexp {^att([0-9]+)$} $tag -> k]} {
+            variable attachment
+            attach::open_part {*}$attachment($k)
+            return
+        }
+    }
     # Links "Open in browser" / "with images" of an HTML mail
     foreach tag $tags {
         if {[regexp {^browser(img)?([0-9]+)$} $tag -> img k]} {
@@ -531,6 +570,15 @@ proc cardview::click {x y} {
             return
         }
     }
+}
+
+# File -> Save attachments …: all attachments of the shown conversation
+proc cardview::save_attachments {} {
+    variable files
+    if {[llength $files] == 0} {
+        return
+    }
+    attach::save_all $files
 }
 
 # Menu "View": the newest mail of the shown conversation in the browser

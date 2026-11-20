@@ -10,7 +10,7 @@ namespace eval action {}
 # These actions exist already, so that menus and keys can use them.
 # They do nothing yet and will be filled in later steps.
 foreach name {
-    compose save_message save_attachments
+    compose save_message
     find preferences
     larger_text smaller_text expand_all collapse_all show_source
     reply reply_all forward
@@ -28,6 +28,7 @@ foreach name {
 proc action::quit {} {
     mainwindow::save_geometry            ;# size and column widths for next time
     browser::cleanup                     ;# files written for the browser
+    attach::cleanup                      ;# attachments copied for opening
     exit
 }
 
@@ -51,6 +52,11 @@ proc action::delete {}      { convops::delete }         ;# d, Del
 proc action::toggle_read {} { convops::toggle_read }    ;# N
 proc action::toggle_star {} { convops::toggle_star }    ;# F
 proc action::move {}        { convops::move }           ;# s
+
+# --- File ---------------------------------------------------------------------------
+
+# All attachments of the shown conversation into a folder (lib/attach.tcl)
+proc action::save_attachments {}   { cardview::save_attachments }
 
 # --- View ---------------------------------------------------------------------------
 

@@ -262,3 +262,16 @@
 ::msgcat::mcset de "The message could not be opened in the browser: %s" "Die Nachricht konnte nicht im Browser geöffnet werden: %s"
 ::msgcat::mcset de "This message is only available as HTML." "Diese Mail ist nur als HTML verfügbar."
 ::msgcat::mcset de "with images" "mit Bildern"
+
+# --- Attachments (lib/attach.tcl) ---
+::msgcat::mcset de "Attachment" "Anhang"
+::msgcat::mcset de "\"%s\" could start a program. For safety it is not opened. Please save it and check it first." "„%s“ könnte ein Programm starten und wird deshalb nicht geöffnet. Bitte speichern und zuerst prüfen."
+::msgcat::mcset de "The attachment could not be opened: %s" "Der Anhang konnte nicht geöffnet werden: %s"
+::msgcat::mcset de "Save attachment" "Anhang speichern"
+::msgcat::mcset de "The attachment could not be saved: %s" "Der Anhang konnte nicht gespeichert werden: %s"
+::msgcat::mcset de "Saved: %s" "Gespeichert: %s"
+::msgcat::mcset de "This conversation has no attachments." "Diese Unterhaltung hat keine Anhänge."
+::msgcat::mcset de "Save attachments" "Anhänge speichern"
+::msgcat::mcset de "Attachments saved: %d" "Anhänge gespeichert: %d"
+::msgcat::mcset de "Open" "Öffnen"
+::msgcat::mcset de "Save as …" "Speichern unter …"
