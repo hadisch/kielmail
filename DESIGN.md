@@ -363,8 +363,23 @@ Von oben nach unten:
 - Kopfzeile: `Content-Type: text/plain; charset=utf-8; format=flowed`.
 - Die Transferkodierung muss Leerzeichen am Zeilenende sicher erhalten
   (z. B. `quoted-printable`). Siehe Abschnitt 7, Warnhinweis.
-- Betreff und Namen mit Nicht-ASCII-Zeichen werden nach RFC 2047
-  kodiert (`lib/mime.tcl`). Geteilt werden dabei die UTF-8-Bytes, nicht
+- **Kodierung mit `mmime` (mblaze):** Der Text immer mit `mmime -r`
+  (quoted-printable, erhält Leerzeichen am Zeilenende); gibt es
+  Anhänge, baut ein zweiter Aufruf von `mmime` die multipart-Mail aus
+  Zeilen `#typ pfad>name`, und KielMail setzt den kodierten Text als
+  ersten Teil davor. KielMail ergänzt nur `; format=flowed` im
+  `Content-Type` des Textteils. MIME-Typ der Anhänge mit `file`.
+- **Sicherheit:** `mmime` liest im Modus mit Anhängen jede Zeile, die
+  mit `#` beginnt, als „hänge diese Datei an“. Der Mailtext geht
+  deshalb **nie** in diesem Modus durch `mmime`; sonst könnte eine Zeile
+  im (auch weitergeleiteten) Text beliebige lokale Dateien anhängen.
+- Die Trennzeile der Signatur wird beim Senden zu genau `-- ` (letzte
+  Zeile, die nur aus `--` besteht). Andere Leerzeichen am Ende harter
+  Zeilen werden entfernt, sonst läsen Empfänger sie als weiche Umbrüche.
+- Zeilen, die mit einem Leerzeichen oder `From ` beginnen, bekommen ein
+  Leerzeichen davor (Space-Stuffing, RFC 3676).
+- Betreff und Absendername mit Nicht-ASCII-Zeichen werden nach RFC 2047
+  kodiert (`lib/mime.tcl`), Namen in An/Kopie von `mmime`. Geteilt werden dabei die UTF-8-Bytes, nicht
   die Zeichen: Tcl 8.6 hält Emojis intern als zwei Hälften, ein Schnitt
   dazwischen würde sie zerstören.
 

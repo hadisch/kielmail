@@ -77,6 +77,8 @@ source -encoding utf-8 [file join $root lib convops.tcl]
 source -encoding utf-8 [file join $root lib browser.tcl]
 # Open and save attachments
 source -encoding utf-8 [file join $root lib attach.tcl]
+# Build outgoing mails: format=flowed, mmime
+source -encoding utf-8 [file join $root lib outgoing.tcl]
 # Source of a mail, save a mail as .eml
 source -encoding utf-8 [file join $root lib mailfile.tcl]
 # Right column: a conversation as cards

@@ -285,3 +285,8 @@
 ::msgcat::mcset de "Mail files" "Mail-Dateien"
 ::msgcat::mcset de "All files" "Alle Dateien"
 ::msgcat::mcset de "The message could not be saved: %s" "Die Nachricht konnte nicht gespeichert werden: %s"
+
+# --- Outgoing mails (lib/outgoing.tcl) ---
+::msgcat::mcset de "The mail could not be built (unexpected output of mmime)." "Die Mail konnte nicht erstellt werden (unerwartete Ausgabe von mmime)."
+::msgcat::mcset de "The attachment cannot be added: %s" "Der Anhang kann nicht hinzugefügt werden: %s"
+::msgcat::mcset de "The mail could not be built: %s" "Die Mail konnte nicht erstellt werden: %s"

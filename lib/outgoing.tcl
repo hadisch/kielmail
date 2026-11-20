@@ -1,0 +1,188 @@
+# KielMail - build an outgoing mail (DESIGN.md, section 8)
+#
+# Only plain text, sent as format=flowed (RFC 3676). The encoding is done
+# by mmime (mblaze):
+#   - the text always with "mmime -r": quoted-printable keeps the spaces
+#     at the end of lines ("-- ", soft line breaks), and lines starting
+#     with "#" are NOT read as "attach this file" (security!)
+#   - attachments with a second call of mmime, without the text;
+#     KielMail puts the encoded text in front as the first part
+# KielMail itself only adds "format=flowed" to the Content-Type.
+#
+# Usage:
+#   outgoing::build <fields>    ;# the whole mail as text, see there
+#   outgoing::flowed <text>     ;# text of the editor -> format=flowed
+
+namespace eval outgoing {
+    variable width 72          ;# lines are broken at about this length
+}
+
+# --- format=flowed --------------------------------------------------------------------
+
+# Text of the editor -> format=flowed. In the editor every paragraph is
+# one line; here it is broken into lines of about 72 characters, every
+# line but the last of a paragraph ends with a space ("soft" break).
+# Quotes and the signature are not broken (tables, ASCII art stay).
+proc outgoing::flowed {text} {
+    variable width
+    set result {}
+    set in_signature 0
+    foreach line [split $text \n] {
+        # The signature starts with exactly "-- " and is left as it is,
+        # only spaces at the end are removed (they would mean "soft")
+        if {$line eq "-- "} {
+            set in_signature 1
+            lappend result "-- "
+            continue
+        }
+        set line [string trimright $line " "]
+        if {$in_signature || [string index $line 0] eq ">"} {
+            lappend result $line
+            continue
+        }
+        # Lines starting with a space or "From " get one more space at the
+        # start ("space stuffing", RFC 3676); the reader removes it
+        if {[string index $line 0] eq " " || [string match "From *" $line]} {
+            set line " $line"
+        }
+        lappend result {*}[wrap $line $width]
+    }
+    return [join $result \n]
+}
+
+# Break one line at spaces. Every piece but the last keeps its space
+# at the end: that marks the soft break. A word longer than the width
+# stays whole.
+proc outgoing::wrap {line width} {
+    set pieces {}
+    while {[string length $line] > $width} {
+        # Last space within the width; none: the first space after it
+        set cut [string last " " $line $width]
+        if {$cut <= 0} {
+            set cut [string first " " $line $width]
+            if {$cut < 0} {
+                break                    ;# one long word: leave it
+            }
+        }
+        lappend pieces [string range $line 0 $cut]        ;# with the space
+        set line [string range $line $cut+1 end]
+    }
+    lappend pieces $line
+    return $pieces
+}
+
+# The separator of the signature must be exactly "-- " (DESIGN.md
+# section 8). Editors often remove the space; the last line that is
+# "--" (spaces at the end do not matter) is set right.
+proc outgoing::fix_signature {text} {
+    set lines [split $text \n]
+    for {set i [expr {[llength $lines] - 1}]} {$i >= 0} {incr i -1} {
+        if {[string trimright [lindex $lines $i] " "] eq "--"} {
+            lset lines $i "-- "
+            break
+        }
+    }
+    return [join $lines \n]
+}
+
+# --- The mail ---------------------------------------------------------------------------
+
+# Build the mail. fields is a dict with the keys
+#   id           account (sender name and address come from it)
+#   to cc bcc    recipients as typed, e.g. "Jürgen <j@x.de>, anna@x.de"
+#   subject body text of the fields
+#   attachments  list of file paths (may be empty)
+#   in_reply_to references   for replies (may be empty)
+# Returns the mail as text (lines with \n), ready for msmtp and the
+# sent folder. Raises an error with a translated text on a problem.
+proc outgoing::build {fields} {
+    set id [dict get $fields id]
+    set address [accounts::get $id address]
+    set name [accounts::get $id sender_name]
+
+    # --- Header lines. From and Subject are encoded here (mime.tcl);
+    #     names in To/Cc/Bcc are encoded by mmime.
+    set head ""
+    append head "From: [mime::address $name $address]\n"
+    foreach {key label} {to To cc Cc bcc Bcc} {
+        set value [one_line [dict get $fields $key]]
+        if {$value ne ""} {
+            append head "$label: $value\n"
+        }
+    }
+    append head "Subject: [mime::encode_header [one_line [dict get $fields subject]]]\n"
+    append head "Date: [mime::date]\n"
+    append head "Message-ID: [mime::message_id $address]\n"
+    foreach {key label} {in_reply_to In-Reply-To references References} {
+        if {[dict exists $fields $key] && [dict get $fields $key] ne ""} {
+            append head "$label: [one_line [dict get $fields $key]]\n"
+        }
+    }
+    append head "User-Agent: KielMail $::version\n"
+
+    # --- Text: signature separator, format=flowed, encoded by mmime -r
+    set body [flowed [fix_signature [dict get $fields body]]]
+    set text_mail [mmime_call [list -r] "$head\n$body\n"]
+    # Split into header and encoded text at the first empty line
+    set split [string first \n\n $text_mail]
+    set text_head [string range $text_mail 0 $split-1]
+    set text_body [string range $text_mail $split+2 end]
+    # mmime writes "Content-Type: text/plain; charset=UTF-8"; add flowed
+    if {![regsub {(?n)^Content-Type: text/plain; charset=UTF-8$} $text_head \
+            "Content-Type: text/plain; charset=UTF-8; format=flowed" text_head]} {
+        error [mc "The mail could not be built (unexpected output of mmime)."]
+    }
+
+    set attachments [expr {[dict exists $fields attachments] ? [dict get $fields attachments] : {}}]
+    if {[llength $attachments] == 0} {
+        return "$text_head\n\n$text_body"
+    }
+
+    # --- With attachments: mmime builds the multipart message from lines
+    #     "#type path>name"; the text is NOT among these lines.
+    set lines ""
+    foreach path $attachments {
+        # ">" or a line break in the path would confuse the line of mmime
+        if {[regexp {[>\n]} $path] || ![file isfile $path]} {
+            error [mc "The attachment cannot be added: %s" $path]
+        }
+        append lines "#[mime_type $path] $path>[attach::safe_name [file tail $path]]\n"
+    }
+    set multi [mmime_call {} "$head\n$lines"]
+    # Boundary of the multipart message, from its Content-Type
+    if {![regexp {boundary="([^"]+)"} $multi -> boundary]} {
+        error [mc "The mail could not be built (unexpected output of mmime)."]
+    }
+    # The encoded text as first part: its Content-Type and
+    # Content-Transfer-Encoding from the text-only mail above
+    regexp {(?n)^Content-Type: .*$} $text_head type_line
+    regexp {(?n)^Content-Transfer-Encoding: .*$} $text_head encoding_line
+    set part "--$boundary\n$type_line\nContent-Disposition: inline\n$encoding_line\n\n$text_body\n"
+    # Insert it before the first part of the attachments
+    set first [string first "--$boundary\n" $multi]
+    return "[string range $multi 0 $first-1]$part[string range $multi $first end]"
+}
+
+# Run mmime with the text on stdin; returns its output.
+# Without -r it reads "#type path" lines; only built by KielMail itself.
+proc outgoing::mmime_call {options input} {
+    if {[catch {exec -ignorestderr mmime {*}$options << $input} output]} {
+        error [mc "The mail could not be built: %s" $output]
+    }
+    return $output
+}
+
+# MIME type of a file with "file", e.g. "application/pdf"
+proc outgoing::mime_type {path} {
+    if {[catch {exec -ignorestderr file --brief --mime-type $path} type]
+            || ![regexp {^[a-z0-9.+-]+/[a-z0-9.+-]+$} $type]} {
+        return application/octet-stream
+    }
+    return $type
+}
+
+# A header value on one line: line breaks typed or pasted become spaces
+# (a line break would start a new header line)
+proc outgoing::one_line {text} {
+    return [string trim [regsub -all {[\r\n]+} $text " "]]
+}
