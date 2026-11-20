@@ -8,6 +8,7 @@
 
 namespace eval mainwindow {
     variable tip_item ""      ;# row of the left column with the tooltip
+    variable status_kind normal   ;# status line: normal or error
 }
 
 proc mainwindow::build {} {
@@ -19,6 +20,8 @@ proc mainwindow::build {} {
 
     menus::build
     toolbar
+    # Packed before the columns: they take all the remaining space
+    statusbar
     columns
     keys::init
 
@@ -182,6 +185,38 @@ proc mainwindow::account_tip {tv x y} {
     }
 }
 
+# --- Status line (DESIGN.md, sections 3 and 12) -----------------------------------------
+proc mainwindow::statusbar {} {
+    ttk::frame .status -style Toolbar.TFrame -padding {8 2}
+    ttk::label .status.l -style Toolbar.TLabel -text ""
+    pack .status.l -side left
+    pack .status -side bottom -fill x
+    ttk::separator .statusline -orient horizontal
+    pack .statusline -side bottom -fill x
+    # A click shows the messages of mbsync, but only after an error
+    bind .status.l <Button-1> {
+        if {$mainwindow::status_kind eq "error"} {
+            fetch::show_errors
+        }
+    }
+}
+
+# Show a text in the status line. kind: normal, or error (red, clickable)
+proc mainwindow::status {text {kind normal}} {
+    variable status_kind $kind
+    .status.l configure -text $text
+    # Hand cursor shows that the error can be clicked
+    .status.l configure -cursor [expr {$kind eq "error" ? "hand2" : ""}]
+    colour_status
+}
+
+# Colour of the status text; called again after every switch of the mode
+proc mainwindow::colour_status {} {
+    variable status_kind
+    set colour [expr {$status_kind eq "error" ? "error" : "muted"}]
+    .status.l configure -foreground [theme::color $colour]
+}
+
 # Placeholder texts in grey; called again after every switch of the mode
 proc mainwindow::colour_tags {} {
     .left.tv tag configure placeholder -foreground [theme::color muted]
@@ -189,4 +224,5 @@ proc mainwindow::colour_tags {} {
     # Not in the mail font: it is a note from KielMail, not mail text
     .right.t tag configure placeholder -foreground [theme::color muted] \
         -font TkDefaultFont
+    colour_status
 }

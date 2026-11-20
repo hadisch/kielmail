@@ -61,6 +61,8 @@ Von oben nach unten:
    - links: Konten und Ordner
    - Mitte: Liste der Unterhaltungen (Absender, Betreff, Textanfang, Datum)
    - rechts: Kartenansicht der gewählten Unterhaltung
+4. **Statuszeile**, schmal (eine Textzeile): zeigt den Abruf von Mails
+   und dessen Fehler (Abschnitt 12, „Mails abrufen“).
 
 Ein eigenes Band nur für Logo und Schalter gibt es bewusst **nicht**:
 Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
@@ -447,6 +449,26 @@ imap_port = 993
 imap_user = dieter.login
 ```
 
+### Mails abrufen
+
+- `mbsync -c ~/.config/kielmail/mbsyncrc <kürzel>`, **ein Konto nach
+  dem anderen**. Ein Fehler bei einem Konto hält die anderen nicht auf.
+- Der Abruf läuft im Hintergrund (`open |` mit `fileevent`); die
+  Oberfläche bleibt bedienbar.
+- **Wann:** von Hand mit `F5` bzw. Datei → Mails abrufen (alle Konten),
+  einmal beim Programmstart (alle Konten) und je Konto im Intervall aus
+  dem Reiter „Allgemein“ (0 = nur von Hand).
+- Läuft ein Konto schon oder wartet es bereits, wird es nicht ein
+  zweites Mal eingereiht.
+- Konten mit ungültigen Werten (`accounts::check`) werden übersprungen;
+  sie stehen auch nicht in der erzeugten `mbsyncrc`.
+- **Statuszeile:** während des Abrufs „Rufe Mails ab: <Konto> …“,
+  danach „Mails abgerufen um <Uhrzeit>“. Schlägt ein Konto fehl, steht
+  dort in Rot „Abruf fehlgeschlagen: <Konto>“; ein Klick darauf zeigt
+  die Meldung von mbsync (unübersetzt, Abschnitt 10). Kein Dialog, der
+  sich von selbst öffnet, auch nicht beim Abruf von Hand.
+- Farbe der Fehlermeldung: Schlüssel `error` der Palette (Abschnitt 19).
+
 ## 13. Dialog „Konten bearbeiten“
 
 Aufruf: Menü Konten → Konten bearbeiten …
@@ -757,6 +779,7 @@ und schwer an unsere Farben anzupassen, kaum noch gepflegt).
 | `disfg`   | deaktivierter Text               | `#A8A49A` | `#6A6A6A` |
 | `trough`  | Rinne (Bildlauf)                 | `#E6E3DB` | `#2E2E2E` |
 | `thumb`   | Schieber (Bildlauf)              | `#CFCABF` | `#4A4A4A` |
+| `error`   | Fehlermeldungen (Statuszeile)    | `#B03A3A` | `#EC8A8A` |
 
 Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
 
@@ -917,6 +940,8 @@ vorhanden sind.
 - [x] Format der Einstellungsdatei (Abschnitt 12: INI)
 
 - [x] Linke Spalte, Kontozeile: Adresse als Tooltip (Abschnitt 18)
+- [x] Anzeige des Abrufs und seiner Fehler (Abschnitte 3 und 12: Statuszeile)
+- [x] Automatischer Abruf beim Start und im Intervall (Abschnitt 12)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

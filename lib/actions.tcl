@@ -10,7 +10,7 @@ namespace eval action {}
 # These actions exist already, so that menus and keys can use them.
 # They do nothing yet and will be filled in later steps.
 foreach name {
-    compose get_mail save_message save_attachments
+    compose save_message save_attachments
     find preferences
     larger_text smaller_text expand_all collapse_all show_source open_browser
     reply reply_all forward toggle_read toggle_star move archive delete
@@ -27,6 +27,11 @@ foreach name {
 # Quit KielMail (Ctrl+Q, menu, closing the window)
 proc action::quit {} {
     exit
+}
+
+# F5 / File -> Get mail: fetch all accounts with mbsync
+proc action::get_mail {} {
+    fetch::all
 }
 
 # Accounts -> Edit accounts

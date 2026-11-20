@@ -28,6 +28,7 @@ namespace eval theme {
     # selfg   selection text           hover  mouse over buttons
     # pressed button pressed           disfg  disabled text
     # canvas  background behind the cards in the conversation view
+    # error   error messages (status line)
     variable palette
     array set palette {
         light,bg      #F3F1EC
@@ -45,6 +46,7 @@ namespace eval theme {
         light,trough  #E6E3DB
         light,thumb   #CFCABF
         light,canvas  #EEEBE4
+        light,error   #B03A3A
 
         dark,bg       #2A2A2A
         dark,panel    #303030
@@ -61,6 +63,7 @@ namespace eval theme {
         dark,trough   #2E2E2E
         dark,thumb    #4A4A4A
         dark,canvas   #1B1B1B
+        dark,error    #EC8A8A
     }
 }
 

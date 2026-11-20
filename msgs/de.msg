@@ -172,3 +172,10 @@
 ::msgcat::mcset de "This is a test mail from KielMail. If you can read it, sending mail works." "Dies ist eine Testmail von KielMail. Wenn Sie sie lesen können, funktioniert der Versand."
 ::msgcat::mcset de "KielMail test mail" "KielMail-Testmail"
 ::msgcat::mcset de "Please enter the password first (tab \"Server\")." "Bitte zuerst das Passwort eingeben (Reiter „Server“)."
+
+# --- Fetch mail (lib/fetch.tcl) ---
+::msgcat::mcset de "Fetching mail: %s …" "Rufe Mails ab: %s …"
+::msgcat::mcset de "Mail fetched at %s" "Mails abgerufen um %s"
+::msgcat::mcset de "Fetching failed: %s (click for details)" "Abruf fehlgeschlagen: %s (Klick für Details)"
+::msgcat::mcset de "Fetching mail failed." "Der Abruf der Mails ist fehlgeschlagen."
+::msgcat::mcset de "mbsync ended with an error." "mbsync wurde mit einem Fehler beendet."

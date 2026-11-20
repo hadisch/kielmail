@@ -59,6 +59,8 @@ source -encoding utf-8 [file join $root lib mime.tcl]
 source -encoding utf-8 [file join $root lib accountdialog.tcl]
 # "Check connection" and test mail in that dialog
 source -encoding utf-8 [file join $root lib accountcheck.tcl]
+# Fetch mail with mbsync, in the background
+source -encoding utf-8 [file join $root lib fetch.tcl]
 # Menu bar of the main window
 source -encoding utf-8 [file join $root lib menus.tcl]
 # Main window: toolbar and three columns
@@ -89,3 +91,5 @@ wm deiconify .
 
 # Notice about missing optional programs, shown over the main window
 after idle syscheck::notify_optional
+# Fetch all accounts once, then every account in its interval
+after idle fetch::start
