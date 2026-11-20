@@ -86,7 +86,15 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
 - Aufgeklappt sind nur ungelesene Mails und die neueste Mail.
   Alle anderen sind auf **eine Zeile** zusammengeklappt:
   Absender, Textanfang, Datum.
-- Ein Klick auf eine Karte klappt sie auf oder zu.
+- Ein Klick auf eine Karte klappt sie auf oder zu: auf die zugeklappte
+  Zeile bzw. auf die Kopfzeile (Absender, Datum) der aufgeklappten
+  Karte. Ein Klick in den Text klappt nicht zu, damit man Text markieren
+  und kopieren kann.
+- Eine neu gewählte Unterhaltung beginnt oben (Betreff als Titel, dann
+  die Karten). Wird dieselbe Unterhaltung neu geladen (gelesen markiert,
+  neuer Abruf), bleiben Position und auf-/zugeklappte Karten erhalten.
+- Eigene Mails heißen in der zugeklappten Zeile „ich“ (Vergleich mit
+  den Adressen aller Konten).
 - Jede aufgeklappte Karte hat eigene Knöpfe: Antworten, Allen antworten,
   Weiterleiten, Mehr. So kann auf jede Mail im Verlauf geantwortet werden.
 - Zitierter Text wird zu einer Zeile eingeklappt
@@ -739,8 +747,9 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
   Einstellungen des Nutzers in `~/.mblaze` (z. B. von Mutt) weder liest
   noch verändert (wie bei den anderen Werkzeugen, Abschnitt 12).
 - Darin, von KielMail bei jedem Start neu erzeugt:
-  - `profile`: `Local-Mailbox` und `Alternate-Mailboxes` mit den
-    Adressen aller Konten (für „ich“).
+  - `profile`: `Local-Mailbox` (erste Adresse) und `Alternate-Mailboxes`
+    mit den Adressen **aller** Konten (für „ich“). mscan erkennt eigene
+    Mails nur an `Alternate-Mailboxes` (getestet).
   - `filter`: `text/html: w3m -dump …` für Vorschau und Kartenansicht,
     `text/plain: mflow …` für `format=flowed`.
   - `seq`: leer (mblaze erwartet die Datei).

@@ -16,7 +16,7 @@ foreach name {
     reply reply_all forward toggle_read toggle_star move archive delete
     sync_contacts
     shortcuts about
-    page_down change_folder
+    change_folder
     search toggle_headers
 } {
     proc action::$name {} {}
@@ -41,6 +41,7 @@ proc action::next_conv {}   { convlist::next_conv }     ;# j, Down
 proc action::prev_conv {}   { convlist::prev_conv }     ;# k, Up
 proc action::next_unread {} { convlist::next_unread }   ;# Tab
 proc action::open_conv {}   { convlist::open_conv }     ;# Enter
+proc action::page_down {}   { cardview::page_down }     ;# Space
 
 # Accounts -> Edit accounts
 proc action::edit_accounts {} {

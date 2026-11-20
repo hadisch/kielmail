@@ -29,6 +29,7 @@ namespace eval theme {
     # pressed button pressed           disfg  disabled text
     # canvas  background behind the cards in the conversation view
     # error   error messages (status line)
+    # q1..q4  quote levels 1 to 4, sig  signature (DESIGN.md, section 7)
     variable palette
     array set palette {
         light,bg      #F3F1EC
@@ -47,6 +48,11 @@ namespace eval theme {
         light,thumb   #CFCABF
         light,canvas  #EEEBE4
         light,error   #B03A3A
+        light,q1      #1F5FA8
+        light,q2      #2E7D4F
+        light,q3      #A0522D
+        light,q4      #7A3E9D
+        light,sig     #8A8A8A
 
         dark,bg       #2A2A2A
         dark,panel    #303030
@@ -64,6 +70,11 @@ namespace eval theme {
         dark,thumb    #4A4A4A
         dark,canvas   #1B1B1B
         dark,error    #EC8A8A
+        dark,q1       #7FB2E8
+        dark,q2       #7CC79A
+        dark,q3       #E0A070
+        dark,q4       #C39BE0
+        dark,sig      #8C8C8C
     }
 }
 

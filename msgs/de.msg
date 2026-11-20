@@ -217,3 +217,9 @@
 ::msgcat::mcset de "yesterday" "gestern"
 ::msgcat::mcset de "%Y-%m-%d" "%d.%m.%Y"
 ::msgcat::mcset de "%s (%d)" "%s (%d)"
+
+# --- Card view (lib/cardview.tcl) ---
+::msgcat::mcset de "To: %s" "An: %s"
+::msgcat::mcset de "Cc: %s" "Kopie: %s"
+::msgcat::mcset de "%a, %Y-%m-%d %H:%M" "%a, %d.%m.%Y %H:%M"
+::msgcat::mcset de "This message has no text that can be shown." "Diese Nachricht enthält keinen Text, der angezeigt werden kann."

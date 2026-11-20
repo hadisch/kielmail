@@ -23,6 +23,7 @@ namespace eval convlist {
     array set previews {}
     variable width 0           ;# width the list was drawn for
     variable pending ""        ;# "after" id of a planned folder change
+    variable pending_cards ""  ;# "after" id of a planned card view update
 }
 
 # --- Folder ------------------------------------------------------------------------------
@@ -60,10 +61,11 @@ proc convlist::show {new_id new_folder} {
     variable selected
     variable previews
 
-    # Remember the selected conversation by its first mail
+    # Remember the selected conversation by its first mail. Its uid,
+    # not the file name: marking it as read renames the file.
     set keep ""
     if {$new_id eq $id && $new_folder eq $folder && $selected >= 0} {
-        set keep [lindex [dict get [lindex $conversations $selected] files] 0]
+        set keep [threads::uid [lindex [dict get [lindex $conversations $selected] files] 0]]
     } else {
         set shown 0
         array unset previews             ;# other folder: start a new cache
@@ -92,7 +94,7 @@ proc convlist::show {new_id new_folder} {
     if {$keep ne ""} {
         set i 0
         foreach c $conversations {
-            if {$keep in [dict get $c files]} {
+            if {$keep eq [threads::uid [lindex [dict get $c files] 0]]} {
                 set selected $i
                 break
             }
@@ -144,6 +146,27 @@ proc convlist::render {} {
         }
     }
     $t configure -state disabled
+    update_cards
+}
+
+# Show the selected conversation in the right column (cardview.tcl).
+# "after idle": when j/k are pressed quickly, only the last one is drawn.
+proc convlist::update_cards {} {
+    variable pending_cards
+    after cancel $pending_cards
+    set pending_cards [after idle convlist::show_cards]
+}
+
+proc convlist::show_cards {} {
+    variable id
+    variable folder
+    variable conversations
+    variable selected
+    if {$selected >= 0 && $selected < [llength $conversations]} {
+        cardview::show [lindex $conversations $selected] $id $folder
+    } else {
+        cardview::show "" "" ""
+    }
 }
 
 # Indent of the lines: as wide as the dot of unread conversations
@@ -322,6 +345,7 @@ proc convlist::select {i} {
     }
     set selected $i
     highlight
+    update_cards
 }
 
 # Mouse click: select the conversation under the mouse pointer;
@@ -370,6 +394,8 @@ proc convlist::next_unread {} {
     }
 }
 
-# Enter: open the conversation in the right column (next step)
+# Enter, double click: on to the card view, where Space scrolls
+# (the conversation is shown there already, DESIGN.md section 4)
 proc convlist::open_conv {} {
+    focus .right.t
 }

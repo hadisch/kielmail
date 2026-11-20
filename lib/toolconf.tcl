@@ -75,11 +75,11 @@ proc toolconf::write_mblaze {} {
         }
     }
     set profile "# Generated automatically by KielMail. Do not edit by hand.\n"
+    # mscan recognizes own mails only by Alternate-Mailboxes (tested),
+    # so all addresses go there, the first one also as Local-Mailbox
     if {[llength $addresses] > 0} {
         append profile "Local-Mailbox: [lindex $addresses 0]\n"
-    }
-    if {[llength $addresses] > 1} {
-        append profile "Alternate-Mailboxes: [join [lrange $addresses 1 end] {, }]\n"
+        append profile "Alternate-Mailboxes: [join $addresses {, }]\n"
     }
     if {[syscheck::have w3m]} {
         # -dump: print as text; no images or other content from the net

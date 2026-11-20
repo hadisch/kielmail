@@ -167,10 +167,16 @@ proc mainwindow::columns {} {
     .right.t configure -yscrollcommand {.right.sb set}
     pack .right.sb -side right -fill y
     pack .right.t -fill both -expand 1
-    .right.t insert end [mc "Select a conversation to read it."] placeholder
-    .right.t configure -state disabled
     theme::register_text .right.t
     keys::attach .right.t
+    # Tags, colours and the empty view (lib/cardview.tcl)
+    cardview::colours
+    theme::on_change cardview::colours
+    cardview::render
+    # Click on the head of a card opens or closes it; no "break", so that
+    # text can still be selected and copied
+    bind .right.t <Button-1> {cardview::click %x %y}
+    bind .right.t <Configure> {after idle cardview::resized}
     .pw add .right -weight 1
 }
 
@@ -257,8 +263,5 @@ proc mainwindow::colour_status {} {
 # Placeholder texts in grey; called again after every switch of the mode
 proc mainwindow::colour_tags {} {
     .left.tv tag configure placeholder -foreground [theme::color muted]
-    # Not in the mail font: it is a note from KielMail, not mail text
-    .right.t tag configure placeholder -foreground [theme::color muted] \
-        -font TkDefaultFont
     colour_status
 }

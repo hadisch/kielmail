@@ -182,6 +182,14 @@ proc threads::summary {mails in_sent kinds} {
         files $files here $here {*}$marks]
 }
 
+# Name of a mail that stays the same when its flags change: mflag and
+# minc rename the file ("1700.123.host:2," -> "...:2,S", new/ -> cur/),
+# but the part before ":2," stays (Maildir rule).
+proc threads::uid {file} {
+    regsub {:2,.*$} [file tail $file] "" uid
+    return $uid
+}
+
 # Sort helper: compare two mails by time
 proc threads::compare_time {a b} {
     return [expr {[dict get $a time] - [dict get $b time]}]
