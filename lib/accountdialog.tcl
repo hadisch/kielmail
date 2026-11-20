@@ -189,6 +189,20 @@ proc accdlg::fetch_changed {} {
 # --- Tab "Server" -----------------------------------------------------------------------
 proc accdlg::tab_server {t} {
     ttk::frame $t -padding 12
+
+    # Provider: chosen automatically from the address, or by hand
+    # (needed e.g. for united-domains with an own domain, section 13)
+    set labels {}
+    foreach id [providers::ids] {
+        lappend labels [providers::get $id name]
+    }
+    lappend labels [mc "Other"]
+    ttk::frame $t.prov
+    row $t.prov 0 [mc "Provider"] [ttk::combobox $t.prov.cb -state readonly \
+        -width 20 -values $labels -textvariable ::accdlg::form(provider_label)]
+    bind $t.prov.cb <<ComboboxSelected>> accdlg::provider_selected
+    pack $t.prov -fill x -pady {0 6}
+
     server_frame $t.imap imap [mc "Incoming mail (IMAP)"]
     server_frame $t.smtp smtp [mc "Outgoing mail (SMTP)"]
     pack $t.imap $t.smtp -fill x -pady {0 10}
@@ -247,6 +261,39 @@ proc accdlg::address_changed {args} {
         }
     }
     set old_address $form(address)
+
+    # Known domain of another provider: choose it and fill in the servers
+    set id [providers::for_address $form(address)]
+    if {$id ne "" && $id ne $form(provider)} {
+        use_provider $id
+    }
+}
+
+# A provider was chosen in the list by hand
+proc accdlg::provider_selected {} {
+    variable form
+    set id ""                            ;# "Other": change nothing
+    foreach p [providers::ids] {
+        if {[providers::get $p name] eq $form(provider_label)} {
+            set id $p
+        }
+    }
+    if {$id eq ""} {
+        set form(provider) ""
+    } else {
+        use_provider $id
+    }
+}
+
+# Choose a provider and fill in its servers, ports and security.
+# The values can be changed afterwards (DESIGN.md, section 13).
+proc accdlg::use_provider {id} {
+    variable form
+    set form(provider) $id
+    set form(provider_label) [providers::get $id name]
+    foreach key [providers::server_keys] {
+        set form($key) [providers::get $id $key]
+    }
 }
 
 # --- Tab "Signature" --------------------------------------------------------------------
@@ -428,6 +475,13 @@ proc accdlg::load_form {id} {
     foreach key $fields {
         set form($key) [accounts::get $id $key]
     }
+    # Provider: its name, or "Other" if none was chosen
+    set form(provider) [accounts::get $id provider]
+    if {$form(provider) ne ""} {
+        set form(provider_label) [providers::get $form(provider) name]
+    } else {
+        set form(provider_label) [mc "Other"]
+    }
     # 0 minutes means: fetch only by hand
     set minutes [accounts::get $id fetch_minutes]
     set form(fetch_auto) [expr {$minutes > 0}]
@@ -469,6 +523,7 @@ proc accdlg::store_form {id} {
     foreach key $fields {
         accounts::put $id $key [string trim $form($key)]
     }
+    accounts::put $id provider $form(provider)
     accounts::put $id fetch_minutes \
         [expr {$form(fetch_auto) ? [string trim $form(fetch_minutes)] : 0}]
     set passwords($id) $form(password)

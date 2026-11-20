@@ -26,15 +26,20 @@ namespace eval settings {
 proc settings::load {} {
     variable file
     variable data
-    set data [dict create]
+    set data [parse_file $file]
+}
 
+# Read any file in this INI format (also used for data/providers.conf).
+# Returns a dict: section -> {key value ...}; empty if the file is missing.
+proc settings::parse_file {path} {
+    set data [dict create]
     if {[catch {
-        set fd [open $file r]
+        set fd [open $path r]
         fconfigure $fd -encoding utf-8
         set lines [split [read $fd] \n]
         close $fd
     }]} {
-        return                           ;# no file yet: use defaults
+        return $data                     ;# no file: nothing in it
     }
 
     set section ""
@@ -58,6 +63,7 @@ proc settings::load {} {
         set value [string trim [string range $line [expr {$pos + 1}] end]]
         dict set data $section $key $value
     }
+    return $data
 }
 
 # Return a value, or the default if the file does not contain it

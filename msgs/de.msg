@@ -147,3 +147,5 @@
 ::msgcat::mcset de "Also delete the local mails" "Lokale Mails ebenfalls löschen"
 ::msgcat::mcset de "Remove" "Entfernen"
 ::msgcat::mcset de "No account yet. Add one with \"+\"." "Noch kein Konto. Mit „+“ ein Konto hinzufügen."
+::msgcat::mcset de "Provider" "Anbieter"
+::msgcat::mcset de "Other" "Anderer"

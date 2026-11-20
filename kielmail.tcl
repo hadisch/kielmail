@@ -51,6 +51,8 @@ source -encoding utf-8 [file join $root lib keyring.tcl]
 source -encoding utf-8 [file join $root lib accounts.tcl]
 # Configuration files for mbsync and msmtp
 source -encoding utf-8 [file join $root lib toolconf.tcl]
+# List of known mail providers (data/providers.conf)
+source -encoding utf-8 [file join $root lib providers.tcl]
 # Dialog "Edit accounts"
 source -encoding utf-8 [file join $root lib accountdialog.tcl]
 # Menu bar of the main window
@@ -60,6 +62,7 @@ source -encoding utf-8 [file join $root lib mainwindow.tcl]
 
 # --- Start ------------------------------------------------------------------------
 fonts::setup                             ;# creates the font "mailfont"
+providers::load [file join $root data providers.conf]
 theme::init [file join $root images]     ;# load all images as img::<name>
 # Light or dark mode as saved last time; anything else counts as light
 set mode [settings::get general mode light]

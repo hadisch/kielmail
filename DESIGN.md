@@ -473,7 +473,8 @@ Aufruf: Menü Konten → Konten bearbeiten …
 - Nach Eingabe der E-Mail-Adresse füllt KielMail Server, Ports und
   Sicherheit anhand der Domain aus einer eingebauten Liste aus.
 - Die Liste ist eine eigene Datendatei (kein Code), damit sie leicht
-  zu pflegen und zu ergänzen ist.
+  zu pflegen und zu ergänzen ist: `data/providers.conf`, INI-Format wie
+  die Einstellungen, je Anbieter mit Quelle und Prüfdatum.
 - Erste Einträge: united-domains, Posteo, mailbox.org, GMX, Web.de.
   Die Daten werden den offiziellen Hilfeseiten der Anbieter entnommen.
 - Zusätzlich im Reiter „Server“ eine Auswahlliste **„Anbieter“**. Wird
