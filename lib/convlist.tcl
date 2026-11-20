@@ -170,13 +170,32 @@ proc convlist::draw_entry {t i c room} {
     $t insert end [fit $people $font $people_room] [list c$i line1 $weight] \
         "\t" [list c$i line1] $date [list c$i line1 date $weight] \n [list c$i line1]
 
-    # Line 2: subject
+    # Line 2: subject; on the right the icons for star, attachment,
+    # signature and encryption (images img::star, ..., DESIGN.md section 17)
     set subject [dict get $c subject]
     if {[string trim $subject] eq ""} {
         set subject [mc "(no subject)"]
     }
-    $t insert end [fit $subject $font $room] [list c$i line2 indent $weight] \
-        \n [list c$i line2 indent]
+    set icons {}
+    foreach {key image} {flagged star attach attach signed signed encrypted encrypted} {
+        if {[dict get $c $key]} {
+            lappend icons img::$image
+        }
+    }
+    set icons_width 0
+    foreach image $icons {
+        incr icons_width [image width $image]
+    }
+    set line [expr {3 * $i + 2}]
+    $t insert end [fit $subject $font [expr {$room - $icons_width - 8}]] \
+        [list c$i line2 indent $weight] "\t" [list c$i line2 indent]
+    foreach image $icons {
+        $t image create end -image $image -align center
+    }
+    $t insert end \n [list c$i line2 indent]
+    # The images get the tags of the line as well (click, selection)
+    $t tag add c$i $line.0 $line.end
+    $t tag add line2 $line.0 $line.end
 
     # Line 3: beginning of the newest mail
     $t insert end [fit [preview [dict get $c last]] TkDefaultFont $room] \
@@ -247,6 +266,7 @@ proc convlist::colours {} {
         set right 100
     }
     $t tag configure line1 -spacing1 8 -tabs [list $right right]
+    $t tag configure line2 -tabs [list $right right]
     $t tag configure line3 -spacing3 8
     $t tag configure indent -lmargin1 $indent
     $t tag configure unread -font boldfont

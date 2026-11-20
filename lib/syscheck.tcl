@@ -20,7 +20,7 @@ namespace eval syscheck {
     variable tools {
         mbsync      {mbsync}                  1 isync           isync         "Required: KielMail does not start without it"
         msmtp       {msmtp}                   1 msmtp           msmtp         "Required: KielMail does not start without it"
-        mblaze      {mlist mthread mscan mflag mshow minc} 1 mblaze "mblaze (AUR)" "Required: KielMail does not start without it"
+        mblaze      {mlist mthread mscan mflag mshow minc mpick} 1 mblaze "mblaze (AUR)" "Required: KielMail does not start without it"
         secret-tool {secret-tool}             1 libsecret-tools libsecret     "Required: KielMail does not start without it"
         notmuch     {notmuch}                 0 notmuch         notmuch-runtime "Search is not available"
         khard       {khard}                   0 khard           khard         "No CardDAV contacts; address completion only from collected addresses"

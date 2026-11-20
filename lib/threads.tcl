@@ -5,6 +5,7 @@
 #                                   own replies from the sent folder included
 #   mscan -f ...                    one line per mail: depth, date, flags,
 #                                   file, sender, subject
+#   mpick                           mails with attachment, signature, encryption
 #   mshow                           text of a mail for the preview
 #
 # Usage:
@@ -19,6 +20,8 @@
 #   subject  subject of the first mail, without "Re:" and "Fwd:"
 #   unread   1 if a mail is unread
 #   flagged  1 if a mail has a star
+#   attach / signed / encrypted   1 if a mail has an attachment, a
+#            signature (PGP/MIME, S/MIME) or is encrypted
 #   files    all files, oldest first
 #   here     the files in the shown folder (actions only affect these)
 
@@ -89,16 +92,46 @@ proc threads::load {id folder} {
         lappend threads $mails
     }
 
-    # 5. One dict per conversation; only those with a mail in this folder
+    # 5. Attachment, signature, encryption: from the Content-Type of the
+    #    mail. Only the outer type is looked at (simple, nearly always right).
+    set files {}
+    foreach mails $threads {
+        foreach mail $mails {
+            lappend files [dict get $mail file]
+        }
+    }
+    set kinds [dict create \
+        attach    [pick $files multipart/mixed] \
+        signed    [pick $files multipart/signed] \
+        encrypted [pick $files multipart/encrypted]]
+
+    # 6. One dict per conversation; only those with a mail in this folder
     set result {}
     foreach mails $threads {
-        set conversation [summary $mails [expr {$folder eq $sent_folder}]]
+        set conversation [summary $mails [expr {$folder eq $sent_folder}] $kinds]
         if {[llength [dict get $conversation here]] > 0} {
             lappend result $conversation
         }
     }
     # Newest conversation first
     return [lsort -decreasing -command threads::compare $result]
+}
+
+# The files whose Content-Type starts with the given type, e.g.
+# "multipart/mixed". mpick reads the list of files on stdin and prints
+# the matching ones. Returns a dict file -> 1 (quick to look up).
+proc threads::pick {files type} {
+    # Expression of mpick: header name and text in double quotes;
+    # =~~ is a regular expression without regard to case
+    set expression "\"content-type\" =~~ \"^$type\""
+    set result {}
+    if {[catch {exec -ignorestderr mpick -t $expression << [join $files \n]} found]} {
+        return {}                        ;# also when no mail matches
+    }
+    foreach file [split $found \n] {
+        dict set result $file 1
+    }
+    return $result
 }
 
 # Sort helper: compare two conversations by their newest mail
@@ -108,8 +141,8 @@ proc threads::compare {a b} {
 
 # Build the dict of one conversation from its mails (list of dicts).
 # in_sent: 1 when the sent folder itself is shown; then the recipients of
-# own mails are shown instead of "me".
-proc threads::summary {mails in_sent} {
+# own mails are shown instead of "me". kinds: see step 5 in threads::load.
+proc threads::summary {mails in_sent kinds} {
     # The first mail (top of the tree) gives the subject
     set subject [dict get [lindex $mails 0] subject]
     # Everything else in the order of time
@@ -119,6 +152,7 @@ proc threads::summary {mails in_sent} {
     set here {}
     set unread 0
     set flagged 0
+    set marks [dict create attach 0 signed 0 encrypted 0]
     foreach mail $mails {
         set name [person [dict get $mail from] $in_sent]
         if {$name ni $people} {
@@ -135,12 +169,17 @@ proc threads::summary {mails in_sent} {
         if {[string first F [dict get $mail flags]] >= 0} {
             set flagged 1
         }
+        foreach kind {attach signed encrypted} {
+            if {[dict exists $kinds $kind [dict get $mail file]]} {
+                dict set marks $kind 1
+            }
+        }
     }
     set last [lindex $mails end]
     return [dict create people $people count [llength $mails] \
         newest [dict get $last time] last [dict get $last file] \
         subject $subject unread $unread flagged $flagged \
-        files $files here $here]
+        files $files here $here {*}$marks]
 }
 
 # Sort helper: compare two mails by time
@@ -185,6 +224,11 @@ proc threads::preview {file} {
         }
         # Skip empty lines and quotes
         if {$line eq "" || [string index $line 0] eq ">"} {
+            continue
+        }
+        # mshow writes this line for parts it cannot show as text
+        # (attachments, signatures, encrypted parts)
+        if {$line eq "no filter or default handler"} {
             continue
         }
         append result $line " "

@@ -32,6 +32,12 @@ ICONS = {
     "tb-trash":   ("trash",            18, "#3A3A3A", "#D0D0D0"),
     "sun":        ("sun",              16, "#6B6B6B", "#9A9A9A"),
     "moon":       ("moon",             16, "#6B6B6B", "#9A9A9A"),
+    # list of conversations (DESIGN.md, section 17): star yellow, the others
+    # grey like the date. "../filled/star": the filled star of Tabler
+    "star":       ("../filled/star",   14, "#B07A12", "#E8C060"),
+    "attach":     ("paperclip",        14, "#6B6B6B", "#9A9A9A"),
+    "signed":     ("signature",        14, "#6B6B6B", "#9A9A9A"),
+    "encrypted":  ("lock",             14, "#6B6B6B", "#9A9A9A"),
 }
 
 def render_icon(svgname, size, colour, target):
@@ -43,11 +49,19 @@ def render_icon(svgname, size, colour, target):
 # Folder icons of the left column: 4 transparent pixels on the right as
 # space before the name (ttk::treeview in Tk 8.6 has no option for it)
 FOLDER_ICONS = {"inbox", "drafts", "sent", "archive", "year", "spam", "trash", "folder"}
+# Icons of the list stand side by side: 4 pixels of space on the left
+LIST_ICONS = {"star", "attach", "signed", "encrypted"}
 
 def pad_right(target, pixels=4):
     im = Image.open(target).convert("RGBA")
     padded = Image.new("RGBA", (im.width + pixels, im.height), (0, 0, 0, 0))
     padded.paste(im, (0, 0))
+    padded.save(target)
+
+def pad_left(target, pixels=4):
+    im = Image.open(target).convert("RGBA")
+    padded = Image.new("RGBA", (im.width + pixels, im.height), (0, 0, 0, 0))
+    padded.paste(im, (pixels, 0))
     padded.save(target)
 
 for name, (svgname, size, light, dark) in ICONS.items():
@@ -56,6 +70,8 @@ for name, (svgname, size, light, dark) in ICONS.items():
         render_icon(svgname, size, colour, target)
         if name in FOLDER_ICONS:
             pad_right(target)
+        if name in LIST_ICONS:
+            pad_left(target)
 
 # --- switch images: 36 x 20 pixels, drawn 4x larger and scaled down -------
 def switch(track, knob, on, target, w=36, h=20, f=4):

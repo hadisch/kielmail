@@ -705,12 +705,23 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 - **Zahl der Mails:** alle Mails der Unterhaltung, auch eigene Antworten
   aus dem Gesendet-Ordner; nur angezeigt, wenn mehr als eine.
 - **Ungelesen / Stern:** wenn eine ihrer Mails ungelesen bzw. markiert ist.
+- **Anhang / Signatur / Verschlüsselung:** wenn eine ihrer Mails als
+  äußeren `Content-Type` `multipart/mixed`, `multipart/signed` bzw.
+  `multipart/encrypted` hat; ermittelt mit je einem Aufruf von `mpick`.
+  Einfach und fast immer richtig (ein signierter Anhang zählt nur als
+  Signatur).
+- **Symbole** (Tabler, 14 Pixel): Stern `star` (gefüllt) gelb wie
+  Entwürfe (`#B07A12` / `#E8C060`); Anhang `paperclip`, Signatur
+  `signature`, Verschlüsselung `lock` grau wie das Datum
+  (`#6B6B6B` / `#9A9A9A`).
 - **Menge:** Zuerst die **neuesten 200** Unterhaltungen; am Ende der
   Liste lädt „Ältere Unterhaltungen anzeigen“ die nächsten 200. Für
   ältere Mails ist die Suche gedacht.
 - **Vorschau:** `mshow -n -N -h ''` auf die neueste Mail, die erste
   Textzeile ohne Zitate (`>`). Reine HTML-Mails wandelt mshow über die
-  Filterdatei mit `w3m -dump` in Text um.
+  Filterdatei mit `w3m -dump` in Text um. Die Zeile „no filter or
+  default handler“, die mshow für Anhänge schreibt, wird übergangen;
+  verschlüsselte Mails haben daher keine Vorschau.
 - **Startordner:** beim Programmstart der Posteingang des ersten Kontos.
 
 ### Eigenes mblaze-Verzeichnis
@@ -1049,6 +1060,7 @@ vorhanden sind.
 - [x] Zähler der Entwürfe: normale Schrift statt grau (Abschnitt 18)
 - [x] Rechtsklickmenü der Ordner: Verhalten und Umsetzung (Abschnitt 18)
 - [x] Mittlere Spalte: Menge, HTML-Vorschau, Startordner, eigenes mblaze-Verzeichnis (Abschnitt 17)
+- [x] Farben der Symbole in der Liste (Abschnitt 17)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
