@@ -174,6 +174,73 @@ proc convops::current_files {files} {
     return $result
 }
 
+# --- One mail (menu "More" and right click on a card) -----------------------------
+# The same actions for a single mail, in the folder where it is (e.g. an
+# own reply in the sent folder). DESIGN.md, sections 4 and 16.
+
+proc convops::mail {action file} {
+    set id $convlist::id
+    if {$id eq ""} {
+        return
+    }
+    set target ""
+    if {$action eq "move"} {
+        set target [folderpick::choose $id [folder_of $id $file] [mc "Move to"] [mc "Move"]]
+        if {$target eq ""} {
+            return
+        }
+    }
+    mailops::when_free $id [list convops::mail_now $action $id $file $target]
+}
+
+# Folder name of a mail file: path between the account folder and cur/new
+proc convops::folder_of {id file} {
+    set dir [file dirname [file dirname $file]]
+    set root [folders::path $id ""]
+    return [string range $dir [string length $root]+1 end]
+}
+
+proc convops::mail_now {action id file target} {
+    set files [current_files [list $file]]
+    if {[llength $files] == 0} {
+        return
+    }
+    set file [lindex $files 0]
+    set folder [folder_of $id $file]
+    set flags ""
+    regexp {:2,([A-Za-z]*)$} [file tail $file] -> flags
+    set code [catch {
+        switch $action {
+            archive {
+                set problem [mailops::archive $files $id]
+                if {$problem ne ""} {
+                    tk_messageBox -parent . -icon warning -title "KielMail" -message $problem
+                    return
+                }
+            }
+            delete      { delete_files $files $id $folder [folders::standard $id] }
+            move        { mailops::move $files $id $target }
+            toggle_read { mailops::flag $files S [expr {[string first S $flags] < 0}] }
+            toggle_star { mailops::flag $files F [expr {[string first F $flags] < 0}] }
+        }
+    } err]
+    if {$code == 1} {
+        mainwindow::status [mc "The action failed: %s" $err] error
+        return
+    } elseif {$code == 2} {
+        return
+    }
+    # Load the list again. If the conversation has no mail in this folder
+    # any more, it is gone: then the next one is selected.
+    set index $convlist::selected
+    convlist::show $convlist::id $convlist::folder
+    if {$convlist::selected < 0 && $index >= 0} {
+        convlist::reload_select $index
+    }
+    foldertree::fill
+    mailops::sync_soon $id
+}
+
 # Right-click menu of the trash and the spam folder: delete all mails
 # for ever, after asking (DESIGN.md, section 18)
 proc convops::empty_folder {id folder shown} {

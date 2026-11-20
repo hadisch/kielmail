@@ -179,6 +179,8 @@ proc mainwindow::columns {} {
     # text can still be selected and copied
     bind .right.t <Button-1> {cardview::click %x %y}
     bind .right.t <Configure> {after idle cardview::resized}
+    # Right click on the head of a card: menu with the actions on this mail
+    bind .right.t <Button-3> {cardview::context_menu %x %y %X %Y}
     .pw add .right -weight 1
 }
 

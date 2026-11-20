@@ -102,6 +102,12 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
   Sie stehen als kleine Symbolknöpfe (Tooltip statt Text) **rechts in
   der Kopfzeile**, das Datum links daneben. „Mehr“ öffnet ein Menü;
   Einträge, die es noch nicht gibt, sind ausgegraut.
+- **Menü „Mehr“** (auch per Rechtsklick auf die Kopfzeile oder die
+  zugeklappte Zeile einer Karte): Archivieren, Löschen, Verschieben
+  nach …, Als gelesen / ungelesen markieren, Stern setzen / entfernen,
+  dann Quelltext, Im Browser öffnen, Speichern unter. Die Aktionen
+  betreffen nur diese eine Mail, in dem Ordner, in dem sie liegt (auch
+  eine eigene Antwort im Gesendet-Ordner).
 - Zitierter Text wird zu einer Zeile eingeklappt
   („Zitierten Text anzeigen (n Zeilen)“), aber nur **zusammenhängende
   Zitatblöcke ab 4 Zeilen**. Kürzere Zitate bleiben sichtbar, damit

@@ -316,24 +316,57 @@ proc cardview::buttons {t file} {
 # A button of a card was pressed. Writing mails comes in a later step.
 proc cardview::button {action file button} {
     if {$action eq "more"} {
-        more_menu $file $button
+        # The menu below the button
+        mail_menu $file [winfo rootx $button] \
+            [expr {[winfo rooty $button] + [winfo height $button]}]
         return
     }
     mainwindow::status [mc "Writing mails is not available yet."]
 }
 
-# Menu of the button "More". Entries that do not work yet are greyed out
-# (DESIGN.md section 4); they are filled in later steps.
-proc cardview::more_menu {file button} {
+# Menu with the actions on one mail: button "More" and right click on the
+# head of a card (DESIGN.md section 4). The labels follow the flags in the
+# file name (":2,S" read, "F" star). Entries that do not work yet are
+# greyed out; they are filled in later steps.
+proc cardview::mail_menu {file x y} {
     set m .right.t.more
     destroy $m
     menu $m -tearoff 0
-    foreach label [list [mc "Archive"] [mc "Delete"] [mc "Move to …"] \
-            [mc "Mark as unread"] [mc "Show source"] [mc "Open in browser"] \
-            [mc "Save message as …"]] {
+    set flags ""
+    regexp {:2,([A-Za-z]*)$} [file tail $file] -> flags
+    $m add command -label [mc "Archive"]   -command [list convops::mail archive $file]
+    $m add command -label [mc "Delete"]    -command [list convops::mail delete $file]
+    $m add command -label [mc "Move to …"] -command [list convops::mail move $file]
+    $m add separator
+    $m add command -label [expr {[string first S $flags] >= 0 ? [mc "Mark as unread"] : [mc "Mark as read"]}] \
+        -command [list convops::mail toggle_read $file]
+    $m add command -label [expr {[string first F $flags] >= 0 ? [mc "Remove star"] : [mc "Add star"]}] \
+        -command [list convops::mail toggle_star $file]
+    $m add separator
+    foreach label [list [mc "Show source"] [mc "Open in browser"] [mc "Save message as …"]] {
         $m add command -label $label -state disabled
     }
-    tk_popup $m [winfo rootx $button] [expr {[winfo rooty $button] + [winfo height $button]}]
+    tk_popup $m $x $y
+}
+
+# Right click on the head of a card (or its closed line): the same menu
+proc cardview::context_menu {x y rootx rooty} {
+    variable files
+    set t .right.t
+    set tags [$t tag names [$t index @$x,$y]]
+    if {"head" ni $tags} {
+        return
+    }
+    foreach tag $tags {
+        if {[regexp {^card(.+)$} $tag -> uid]} {
+            foreach file $files {
+                if {[threads::uid $file] eq $uid} {
+                    mail_menu $file $rootx $rooty
+                    return
+                }
+            }
+        }
+    }
 }
 
 # Size of an attachment for people: bytes, KB or MB, whole numbers
