@@ -1,7 +1,10 @@
 # KielMail - small tooltips (Tk 8.6 has none built in)
 #
 # Usage:
-#   tooltip::add <widget> <text>
+#   tooltip::add <widget> <text>          ;# one tip for the whole widget
+#   tooltip::schedule <widget> <text> pointer
+#       ;# show a tip at the mouse pointer, e.g. for single rows of a list
+#   tooltip::hide
 #
 # The tip appears after a short moment over the widget and disappears
 # when the mouse leaves it or a button is pressed.
@@ -17,15 +20,16 @@ proc tooltip::add {w text} {
     bind $w <ButtonPress> tooltip::hide
 }
 
-# Show the tip after a moment, so it does not flicker while moving the mouse
-proc tooltip::schedule {w text} {
+# Show the tip after a moment, so it does not flicker while moving the mouse.
+# where: "below" = below the widget, "pointer" = next to the mouse pointer
+proc tooltip::schedule {w text {where below}} {
     variable pending
     variable delay
     hide
-    set pending [after $delay [list tooltip::show $w $text]]
+    set pending [after $delay [list tooltip::show $w $text $where]]
 }
 
-proc tooltip::show {w text} {
+proc tooltip::show {w text where} {
     if {![winfo exists $w]} {
         return
     }
@@ -38,9 +42,15 @@ proc tooltip::show {w text} {
         -foreground [theme::color fg] -padx 6 -pady 2
     pack $t.l -padx 1 -pady 1
 
-    # Below the widget, aligned with its left edge
-    set x [winfo rootx $w]
-    set y [expr {[winfo rooty $w] + [winfo height $w] + 4}]
+    if {$where eq "pointer"} {
+        # A little below and right of the mouse pointer
+        set x [expr {[winfo pointerx $w] + 12}]
+        set y [expr {[winfo pointery $w] + 18}]
+    } else {
+        # Below the widget, aligned with its left edge
+        set x [winfo rootx $w]
+        set y [expr {[winfo rooty $w] + [winfo height $w] + 4}]
+    }
     # Do not go past the right edge of the screen
     update idletasks
     set maxx [expr {[winfo screenwidth $w] - [winfo reqwidth $t]}]

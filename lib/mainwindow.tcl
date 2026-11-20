@@ -6,7 +6,9 @@
 # Usage:
 #   mainwindow::build       ;# once at start, after theme::apply
 
-namespace eval mainwindow {}
+namespace eval mainwindow {
+    variable tip_item ""      ;# row of the left column with the tooltip
+}
 
 proc mainwindow::build {} {
     wm title . "KielMail"
@@ -112,6 +114,9 @@ proc mainwindow::columns {} {
     # Account names in bold (DESIGN.md, section 18)
     font create boldfont {*}[font actual TkDefaultFont] -weight bold
     .left.tv tag configure account -font boldfont
+    # The address of an account as tooltip (DESIGN.md, section 18)
+    bind .left.tv <Motion> {mainwindow::account_tip %W %x %y}
+    bind .left.tv <Leave> {set mainwindow::tip_item ""; tooltip::hide}
     fill_accounts
     .pw add .left -weight 0
 
@@ -155,6 +160,25 @@ proc mainwindow::fill_accounts {} {
     }
     if {[llength [$tv children {}]] == 0} {
         $tv insert {} end -text [mc "No accounts set up yet"] -tags placeholder
+    }
+}
+
+# Mouse over the left column: tooltip with the address of the account.
+# Only when the mouse moves to another row, so the tip does not flicker.
+proc mainwindow::account_tip {tv x y} {
+    variable tip_item
+    set item [$tv identify item $x $y]
+    if {$item eq $tip_item} {
+        return
+    }
+    set tip_item $item
+    tooltip::hide
+    if {[string match account:* $item]} {
+        set id [string range $item 8 end]          ;# text after "account:"
+        set address [accounts::get $id address]
+        if {$address ne ""} {
+            tooltip::schedule $tv $address pointer
+        }
     }
 }
 

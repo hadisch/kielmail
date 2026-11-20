@@ -650,8 +650,8 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 
 ### Aufbau
 
-- **Pro Konto ein Abschnitt** (Kontoname, daneben klein die Adresse),
-  einklappbar. Zugeklappt steht neben dem Kontonamen die Zahl der
+- **Pro Konto ein Abschnitt** (Kontoname fett, die Adresse als Tooltip;
+  eine Zeile im `ttk::treeview` kann nur eine Schrift), einklappbar. Zugeklappt steht neben dem Kontonamen die Zahl der
   ungelesenen Mails im Posteingang.
 - **Standardordner zuerst**, immer in dieser Reihenfolge:
   Posteingang, Entwürfe, Gesendet, Archiv, Spam, Papierkorb.
@@ -903,11 +903,7 @@ vorhanden sind.
 - [x] Quelle von Courier Prime (Abschnitt 6: Google Fonts)
 - [x] Format der Einstellungsdatei (Abschnitt 12: INI)
 
-- [ ] Linke Spalte, Kontozeile (Abschnitt 18): „daneben klein die
-  Adresse“ geht im `ttk::treeview` nicht, eine Zeile hat nur eine
-  Schrift. Möglich wären: Adresse in derselben Schrift hinter dem Namen,
-  Adresse nur als Tooltip, oder gar nicht (sie steht im Dialog).
-  Vorerst steht nur der Kontoname (fett) da.
+- [x] Linke Spalte, Kontozeile: Adresse als Tooltip (Abschnitt 18)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
