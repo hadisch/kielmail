@@ -290,3 +290,18 @@ proc foldertree::context_menu {tv x y rootx rooty} {
     # current mode from the option database (theme.tcl)
     tk_popup $m $rootx $rooty
 }
+
+# At start: select the inbox of the first account (DESIGN.md, section 17).
+# The selection shows its conversations in the middle column.
+proc foldertree::select_start {} {
+    set id [lindex [accounts::ids] 0]
+    if {$id eq ""} {
+        return
+    }
+    set standard [folders::standard $id]
+    if {[dict exists $standard inbox]} {
+        set row f:$id:[dict get $standard inbox]
+        .left.tv selection set $row
+        .left.tv see $row
+    }
+}

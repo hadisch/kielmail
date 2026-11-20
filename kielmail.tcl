@@ -65,6 +65,8 @@ source -encoding utf-8 [file join $root lib folders.tcl]
 source -encoding utf-8 [file join $root lib foldertree.tcl]
 # Conversations of a folder (mthread, mscan, mshow)
 source -encoding utf-8 [file join $root lib threads.tcl]
+# Middle column: list of conversations
+source -encoding utf-8 [file join $root lib convlist.tcl]
 # Right-click menu actions: new folder, rename, delete, mark as read
 source -encoding utf-8 [file join $root lib folderops.tcl]
 # Fetch mail with mbsync, in the background
@@ -98,6 +100,9 @@ mainwindow::build
 wm deiconify .
 # Column widths of the last session (needs the visible window)
 mainwindow::restore_columns
+# Start with the inbox of the first account (DESIGN.md, section 17)
+foldertree::select_start
+focus .mid.t
 
 # Notice about missing optional programs, shown over the main window
 after idle syscheck::notify_optional

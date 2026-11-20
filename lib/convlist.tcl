@@ -1,0 +1,355 @@
+# KielMail - middle column: list of conversations (DESIGN.md, section 17)
+#
+# A text widget (.mid.t, created in mainwindow.tcl) with three lines per
+# conversation:
+#   1. ● people (count)                          date
+#   2. subject
+#   3. beginning of the text (grey)
+# Conversation number i (counted from 0) is on the lines 3*i+1 to 3*i+3.
+# The data comes from threads.tcl.
+#
+# Usage:
+#   convlist::show <id> <folder>   ;# show a folder ("" "" = nothing)
+#   convlist::next_conv / prev_conv / next_unread / open_conv   ;# keys
+
+namespace eval convlist {
+    variable id ""             ;# account of the shown folder
+    variable folder ""         ;# shown folder
+    variable conversations {}  ;# all conversations of the folder (threads::load)
+    variable shown 0           ;# how many of them are in the list
+    variable page 200          ;# conversations per "page" (DESIGN.md, section 17)
+    variable selected -1       ;# number of the selected conversation, -1 = none
+    variable previews          ;# previews(<file>) = text, so mshow runs once
+    array set previews {}
+    variable width 0           ;# width the list was drawn for
+    variable pending ""        ;# "after" id of a planned folder change
+}
+
+# --- Folder ------------------------------------------------------------------------------
+
+# Selection in the left column changed. Called "after idle", so that
+# several changes at once (e.g. when the tree is rebuilt) load only once.
+proc convlist::folder_selected {} {
+    variable pending
+    set pending ""
+    set row [lindex [.left.tv selection] 0]
+    # Only real folders: "f:<account>:<folder>" with a subfolder cur
+    if {[regexp {^f:([^:]+):(.*)$} $row -> id folder]
+            && [file isdirectory [file join [folders::path $id $folder] cur]]} {
+        show $id $folder
+    } else {
+        show "" ""
+    }
+}
+
+# Plan folder_selected (bound to <<TreeviewSelect>> in mainwindow.tcl)
+proc convlist::plan_folder_selected {} {
+    variable pending
+    after cancel $pending
+    set pending [after idle convlist::folder_selected]
+}
+
+# Load and show a folder. If it is the folder already shown (e.g. after
+# a fetch), the selected conversation stays selected.
+proc convlist::show {new_id new_folder} {
+    variable id
+    variable folder
+    variable conversations
+    variable shown
+    variable page
+    variable selected
+    variable previews
+
+    # Remember the selected conversation by its first mail
+    set keep ""
+    if {$new_id eq $id && $new_folder eq $folder && $selected >= 0} {
+        set keep [lindex [dict get [lindex $conversations $selected] files] 0]
+    } else {
+        set shown 0
+        array unset previews             ;# other folder: start a new cache
+    }
+    set id $new_id
+    set folder $new_folder
+    set selected -1
+    if {$id eq ""} {
+        set conversations {}
+        set shown 0
+        render
+        return
+    }
+
+    # Loading a big folder takes a moment: watch cursor
+    . configure -cursor watch
+    update idletasks
+    set conversations [threads::load $id $folder]
+    . configure -cursor ""
+
+    # At least one page; as many as before when the folder stays the same
+    if {$shown < $page} {
+        set shown $page
+    }
+    # Find the conversation selected before
+    if {$keep ne ""} {
+        set i 0
+        foreach c $conversations {
+            if {$keep in [dict get $c files]} {
+                set selected $i
+                break
+            }
+            incr i
+        }
+    }
+    render
+}
+
+# Click on "Show older conversations": the next page
+proc convlist::more {} {
+    variable shown
+    variable page
+    incr shown $page
+    render
+}
+
+# --- Drawing -----------------------------------------------------------------------------------
+
+# Draw the whole list anew (also after a change of the width)
+proc convlist::render {} {
+    variable id
+    variable conversations
+    variable shown
+    variable selected
+    variable width
+    set t .mid.t
+    $t configure -state normal
+    $t delete 1.0 end
+
+    if {$id eq ""} {
+        $t insert end [mc "The conversations of the selected folder will appear here."] placeholder
+    } elseif {[llength $conversations] == 0} {
+        $t insert end [mc "This folder is empty."] placeholder
+    } else {
+        # Room for the text: width of the widget without padding and indent
+        set width [winfo width $t]
+        set room [expr {$width - 2 * [$t cget -padx] - [indent] - 8}]
+        set count [expr {min($shown, [llength $conversations])}]
+        for {set i 0} {$i < $count} {incr i} {
+            draw_entry $t $i [lindex $conversations $i] $room
+        }
+        # More conversations than shown: link to the next page
+        if {$count < [llength $conversations]} {
+            $t insert end [mc "Show older conversations"] more
+        }
+        if {$selected >= 0} {
+            highlight
+        }
+    }
+    $t configure -state disabled
+}
+
+# Indent of the lines: as wide as the dot of unread conversations
+proc convlist::indent {} {
+    return [font measure boldfont "● "]
+}
+
+# One conversation: three lines, all with the tag "c<number>"
+proc convlist::draw_entry {t i c room} {
+    set unread [dict get $c unread]
+    set font [expr {$unread ? "boldfont" : "TkDefaultFont"}]
+    set weight [expr {$unread ? "unread" : "read"}]
+
+    # Line 1: dot, people (count), date on the right
+    set people [join [dict get $c people] ", "]
+    if {[dict get $c count] > 1} {
+        set people [mc "%s (%d)" $people [dict get $c count]]
+    }
+    set date [date [dict get $c newest]]
+    set people_room [expr {$room - [font measure $font $date] - 16}]
+    if {$unread} {
+        $t insert end "● " [list c$i line1 dot]
+    }
+    $t insert end [fit $people $font $people_room] [list c$i line1 $weight] \
+        "\t" [list c$i line1] $date [list c$i line1 date $weight] \n [list c$i line1]
+
+    # Line 2: subject
+    set subject [dict get $c subject]
+    if {[string trim $subject] eq ""} {
+        set subject [mc "(no subject)"]
+    }
+    $t insert end [fit $subject $font $room] [list c$i line2 indent $weight] \
+        \n [list c$i line2 indent]
+
+    # Line 3: beginning of the newest mail
+    $t insert end [fit [preview [dict get $c last]] TkDefaultFont $room] \
+        [list c$i line3 indent preview] \n [list c$i line3 indent]
+
+    # Read conversations have no dot: indent line 1 instead
+    if {!$unread} {
+        $t tag add indent "[expr {3 * $i + 1}].0" "[expr {3 * $i + 1}].end"
+    }
+}
+
+# Preview of a mail, from the cache or with mshow
+proc convlist::preview {file} {
+    variable previews
+    if {![info exists previews($file)]} {
+        set previews($file) [threads::preview $file]
+    }
+    return $previews($file)
+}
+
+# Shorten a text with "…" so that it fits into the given width (pixels)
+proc convlist::fit {text font room} {
+    if {[font measure $font $text] <= $room} {
+        return $text
+    }
+    # Find the longest beginning that fits (halving the range each time)
+    set low 0
+    set high [string length $text]
+    while {$low < $high} {
+        set middle [expr {($low + $high + 1) / 2}]
+        if {[font measure $font "[string range $text 0 $middle-1]…"] <= $room} {
+            set low $middle
+        } else {
+            set high [expr {$middle - 1}]
+        }
+    }
+    return "[string trimright [string range $text 0 $low-1]]…"
+}
+
+# Date as in DESIGN.md, section 17: today the time, yesterday "yesterday",
+# in the current week the day of the week, otherwise the date
+proc convlist::date {time} {
+    set now [clock seconds]
+    set today [clock scan [clock format $now -format %Y-%m-%d] -format %Y-%m-%d]
+    # Monday of this week (%u: 1 = Monday ... 7 = Sunday)
+    set monday [clock add $today [expr {1 - [clock format $now -format %u]}] days]
+    set locale [msgcat::mclocale]
+    if {$time >= $today} {
+        return [clock format $time -format %H:%M]
+    } elseif {$time >= [clock add $today -1 day]} {
+        return [mc "yesterday"]
+    } elseif {$time >= $monday} {
+        return [clock format $time -format %a -locale $locale]
+    }
+    # The order of day, month and year depends on the language
+    return [clock format $time -format [mc "%Y-%m-%d"]]
+}
+
+# Colours and layout of the tags; called again after a switch of the mode
+proc convlist::colours {} {
+    set t .mid.t
+    set indent [indent]
+    # Right edge for the date (tab stop), see render
+    set right [expr {[winfo width $t] - 2 * [$t cget -padx] - 8}]
+    # Before the window is shown it has no width yet; the next <Configure>
+    # sets the right value
+    if {$right < 100} {
+        set right 100
+    }
+    $t tag configure line1 -spacing1 8 -tabs [list $right right]
+    $t tag configure line3 -spacing3 8
+    $t tag configure indent -lmargin1 $indent
+    $t tag configure unread -font boldfont
+    $t tag configure read -font TkDefaultFont
+    $t tag configure dot -foreground [theme::color accent] -font boldfont
+    $t tag configure date -foreground [theme::color muted]
+    $t tag configure preview -foreground [theme::color muted]
+    $t tag configure more -foreground [theme::color accent] -underline 1 \
+        -lmargin1 $indent -spacing1 8 -spacing3 8
+    # Notes may be longer than the column: they wrap (the list itself does not)
+    $t tag configure placeholder -foreground [theme::color muted] -wrap word
+    $t tag configure selected -background [theme::color selbg] \
+        -foreground [theme::color selfg]
+    # The selection is drawn below the other tags, so that the grey of
+    # the preview and the dot stay visible
+    $t tag lower selected
+}
+
+# Width of the column changed: draw again (truncation, date on the right)
+proc convlist::resized {} {
+    variable width
+    if {[winfo width .mid.t] != $width} {
+        colours
+        render
+    }
+}
+
+# --- Selection --------------------------------------------------------------------------------------
+
+# Mark the selected conversation and keep it visible
+proc convlist::highlight {} {
+    variable selected
+    set t .mid.t
+    $t tag remove selected 1.0 end
+    if {$selected < 0} {
+        return
+    }
+    set first [expr {3 * $selected + 1}]
+    $t tag add selected $first.0 [expr {$first + 3}].0
+    # Show all three lines (DESIGN.md, section 17: "see")
+    $t see [expr {$first + 2}].0
+    $t see $first.0
+}
+
+# Select conversation number i (if it is in the list)
+proc convlist::select {i} {
+    variable selected
+    variable shown
+    variable conversations
+    set count [expr {min($shown, [llength $conversations])}]
+    if {$i < 0 || $i >= $count} {
+        return
+    }
+    set selected $i
+    highlight
+}
+
+# Mouse click: select the conversation under the mouse pointer;
+# a click on "Show older conversations" loads the next page
+proc convlist::click {x y} {
+    set t .mid.t
+    focus $t                             ;# for the keys j, k, ...
+    set index [$t index @$x,$y]
+    if {"more" in [$t tag names $index]} {
+        more
+        return
+    }
+    foreach tag [$t tag names $index] {
+        if {[regexp {^c([0-9]+)$} $tag -> i]} {
+            select $i
+            return
+        }
+    }
+}
+
+# j / Down: next conversation (the first one if none is selected)
+proc convlist::next_conv {} {
+    variable selected
+    select [expr {$selected + 1}]
+}
+
+# k / Up: previous conversation
+proc convlist::prev_conv {} {
+    variable selected
+    if {$selected > 0} {
+        select [expr {$selected - 1}]
+    }
+}
+
+# Tab: next unread conversation below the selected one
+proc convlist::next_unread {} {
+    variable selected
+    variable shown
+    variable conversations
+    set count [expr {min($shown, [llength $conversations])}]
+    for {set i [expr {$selected + 1}]} {$i < $count} {incr i} {
+        if {[dict get [lindex $conversations $i] unread]} {
+            select $i
+            return
+        }
+    }
+}
+
+# Enter: open the conversation in the right column (next step)
+proc convlist::open_conv {} {
+}

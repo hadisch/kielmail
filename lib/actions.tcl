@@ -16,7 +16,7 @@ foreach name {
     reply reply_all forward toggle_read toggle_star move archive delete
     sync_contacts
     shortcuts about
-    next_conv prev_conv open_conv page_down next_unread change_folder
+    page_down change_folder
     search toggle_headers
 } {
     proc action::$name {} {}
@@ -34,6 +34,13 @@ proc action::quit {} {
 proc action::get_mail {} {
     fetch::all
 }
+
+# --- List of conversations (lib/convlist.tcl) -------------------------------------
+
+proc action::next_conv {}   { convlist::next_conv }     ;# j, Down
+proc action::prev_conv {}   { convlist::prev_conv }     ;# k, Up
+proc action::next_unread {} { convlist::next_unread }   ;# Tab
+proc action::open_conv {}   { convlist::open_conv }     ;# Enter
 
 # Accounts -> Edit accounts
 proc action::edit_accounts {} {

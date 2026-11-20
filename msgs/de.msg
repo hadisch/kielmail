@@ -209,3 +209,11 @@
 
 # --- Conversations (lib/threads.tcl) ---
 ::msgcat::mcset de "me" "ich"
+
+# --- List of conversations (lib/convlist.tcl) ---
+::msgcat::mcset de "This folder is empty." "Dieser Ordner ist leer."
+::msgcat::mcset de "Show older conversations" "Ältere Unterhaltungen anzeigen"
+::msgcat::mcset de "(no subject)" "(kein Betreff)"
+::msgcat::mcset de "yesterday" "gestern"
+::msgcat::mcset de "%Y-%m-%d" "%d.%m.%Y"
+::msgcat::mcset de "%s (%d)" "%s (%d)"

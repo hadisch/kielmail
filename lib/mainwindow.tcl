@@ -109,7 +109,10 @@ proc mainwindow::columns {} {
         set width 190
     }
     .left.tv column #0 -width $width
-    .left.tv column count -width 34 -anchor e
+    # Counter column: room for four digits in bold, e.g. "1667"
+    # -stretch 0: when the column gets narrower, only the names get less room
+    .left.tv column count -width [expr {[font measure TkDefaultFont 0000] * 5 / 4 + 10}] \
+        -anchor e -stretch 0
     ttk::scrollbar .left.sb -orient vertical -command {.left.tv yview}
     .left.tv configure -yscrollcommand {.left.sb set}
     pack .left.sb -side right -fill y
@@ -134,16 +137,27 @@ proc mainwindow::columns {} {
 
     # Middle: list of conversations (text widget, DESIGN.md section 17)
     ttk::frame .mid
-    text .mid.t -wrap word -width 40 -cursor arrow -padx 12 -pady 12 \
+    # -wrap none: every line of an entry stays one line (lib/convlist.tcl)
+    text .mid.t -wrap none -width 40 -cursor arrow -padx 12 -pady 12 \
         -font TkDefaultFont
     ttk::scrollbar .mid.sb -orient vertical -command {.mid.t yview}
     .mid.t configure -yscrollcommand {.mid.sb set}
     pack .mid.sb -side right -fill y
     pack .mid.t -fill both -expand 1
-    .mid.t insert end [mc "The conversations of the selected folder will appear here."] placeholder
-    .mid.t configure -state disabled
     theme::register_text .mid.t
     keys::attach .mid.t
+    # Tags, colours and the empty list (lib/convlist.tcl)
+    convlist::colours
+    theme::on_change convlist::colours
+    convlist::render
+    # Click selects a conversation; "break": no text selection by dragging
+    bind .mid.t <Button-1> {convlist::click %x %y; break}
+    bind .mid.t <B1-Motion> {break}
+    bind .mid.t <Double-Button-1> {convlist::open_conv; break}
+    # New width: shorten the lines anew and move the date to the right edge
+    bind .mid.t <Configure> {after idle convlist::resized}
+    # Folder chosen in the left column: show its conversations
+    bind .left.tv <<TreeviewSelect>> convlist::plan_folder_selected
     .pw add .mid -weight 0
 
     # Right: conversation as cards (text widget, DESIGN.md section 4)
@@ -243,7 +257,6 @@ proc mainwindow::colour_status {} {
 # Placeholder texts in grey; called again after every switch of the mode
 proc mainwindow::colour_tags {} {
     .left.tv tag configure placeholder -foreground [theme::color muted]
-    .mid.t   tag configure placeholder -foreground [theme::color muted]
     # Not in the mail font: it is a note from KielMail, not mail text
     .right.t tag configure placeholder -foreground [theme::color muted] \
         -font TkDefaultFont

@@ -74,6 +74,11 @@ proc keys::init {} {
             if {$scope eq "global"} {
                 free $ev
                 bind all $ev [list action::$action]
+                # Also in the list and the card view: there the single key
+                # (e.g. "d" = delete) would otherwise catch Ctrl+D as well,
+                # because a binding for "d" also matches "d" with Ctrl.
+                # The exact binding <Control-Key-d> wins over <Key-d>.
+                bind MailKeys $ev "[list action::$action]; break"
             } elseif {$scope eq "mail"} {
                 # "break": the widget itself must not handle the key too
                 bind MailKeys $ev "[list action::$action]; break"
