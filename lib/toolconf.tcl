@@ -34,7 +34,7 @@ proc toolconf::write_all {} {
     append header "# all changes are overwritten. Use Accounts -> Edit accounts.\n"
     set mbsync $header
     set msmtp $header
-    append msmtp "\ndefaults\nauth on\ntls on\ntls_trust_file system\n"
+    append msmtp [msmtp_defaults]
 
     set problems {}
     foreach id [accounts::ids] {
@@ -56,10 +56,23 @@ proc toolconf::write_all {} {
     return $problems
 }
 
-# Part of mbsyncrc for one account
-proc toolconf::mbsync_account {id} {
+# Settings for all accounts in msmtprc. "timeout": give up after
+# 30 seconds without an answer from the server, instead of waiting forever.
+proc toolconf::msmtp_defaults {} {
+    return "\ndefaults\nauth on\ntls on\ntls_trust_file system\ntimeout 30\n"
+}
+
+# Part of mbsyncrc for one account.
+# key: entry in the keyring with the password (normally the address);
+# maildir: local folder. Both differ for "Check connection" (accountdialog.tcl).
+proc toolconf::mbsync_account {id {key ""} {maildir ""}} {
     set address [accounts::get $id address]
-    set maildir [accounts::maildir $id]
+    if {$key eq ""} {
+        set key $address
+    }
+    if {$maildir eq ""} {
+        set maildir [accounts::maildir $id]
+    }
     # SSL/TLS = IMAPS (port 993), STARTTLS = plain connection, then TLS
     set tls [expr {[accounts::get $id imap_security] eq "ssl" ? "IMAPS" : "STARTTLS"}]
 
@@ -68,7 +81,7 @@ proc toolconf::mbsync_account {id} {
     append s "Host [accounts::get $id imap_server]\n"
     append s "Port [accounts::get $id imap_port]\n"
     append s "User \"[accounts::get $id imap_user]\"\n"
-    append s "PassCmd \"[keyring::lookup_command $address]\"\n"
+    append s "PassCmd \"[keyring::lookup_command $key]\"\n"
     append s "TLSType $tls\n"
     append s "\n"
     append s "IMAPStore $id-remote\n"
@@ -93,9 +106,12 @@ proc toolconf::mbsync_account {id} {
     return $s
 }
 
-# Part of msmtprc for one account
-proc toolconf::msmtp_account {id} {
+# Part of msmtprc for one account (key: see mbsync_account)
+proc toolconf::msmtp_account {id {key ""}} {
     set address [accounts::get $id address]
+    if {$key eq ""} {
+        set key $address
+    }
     # SSL/TLS: encrypted from the start; STARTTLS: switch to TLS later
     set starttls [expr {[accounts::get $id smtp_security] eq "ssl" ? "off" : "on"}]
 
@@ -106,7 +122,7 @@ proc toolconf::msmtp_account {id} {
     append s "tls_starttls $starttls\n"
     append s "from $address\n"
     append s "user \"[accounts::get $id smtp_user]\"\n"
-    append s "passwordeval \"[keyring::lookup_command $address]\"\n"
+    append s "passwordeval \"[keyring::lookup_command $key]\"\n"
     return $s
 }
 

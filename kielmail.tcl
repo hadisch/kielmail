@@ -53,8 +53,12 @@ source -encoding utf-8 [file join $root lib accounts.tcl]
 source -encoding utf-8 [file join $root lib toolconf.tcl]
 # List of known mail providers (data/providers.conf)
 source -encoding utf-8 [file join $root lib providers.tcl]
+# Header lines of outgoing mails (RFC 2047)
+source -encoding utf-8 [file join $root lib mime.tcl]
 # Dialog "Edit accounts"
 source -encoding utf-8 [file join $root lib accountdialog.tcl]
+# "Check connection" and test mail in that dialog
+source -encoding utf-8 [file join $root lib accountcheck.tcl]
 # Menu bar of the main window
 source -encoding utf-8 [file join $root lib menus.tcl]
 # Main window: toolbar and three columns

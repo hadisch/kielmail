@@ -37,6 +37,7 @@ namespace eval accdlg {
         imap_server imap_port imap_security imap_user
         smtp_server smtp_port smtp_security smtp_user
         gpg_sign carddav_url carddav_user carddav_minutes
+        folder_sent folder_drafts folder_trash folder_archive folder_spam
     }
     # Default ports for SSL/TLS and STARTTLS
     variable ports {imap,ssl 993 imap,starttls 143 smtp,ssl 465 smtp,starttls 587}
@@ -59,6 +60,7 @@ proc accdlg::show {} {
     array unset ::accdlg::passwords
     array unset ::accdlg::cd_passwords
     array unset ::accdlg::signatures
+    array unset ::accdlg::folders
 
     toplevel $w -background [theme::color bg]
     wm title $w [mc "Edit accounts"]
@@ -114,9 +116,11 @@ proc accdlg::build_tabs {nb} {
     ttk::notebook $nb
     tab_general  $nb.general
     tab_server   $nb.server
+    tab_folders  $nb.folders
     tab_signature $nb.signature
     $nb add $nb.general   -text [mc "General"]
     $nb add $nb.server    -text [mc "Server"]
+    $nb add $nb.folders   -text [mc "Folders"]
     $nb add $nb.signature -text [mc "Signature"]
     # GnuPG only if gpg is installed (DESIGN.md, section 2)
     if {[syscheck::have gpg]} {
@@ -127,14 +131,19 @@ proc accdlg::build_tabs {nb} {
     $nb add $nb.contacts -text [mc "Contacts"]
 }
 
-# Below: check connection on the left, cancel and save on the right
+# Below: check connection and test mail on the left (accountcheck.tcl),
+# cancel and save on the right
 proc accdlg::build_buttons {f} {
     ttk::frame $f
-    # "Check connection" follows in the next step
-    ttk::button $f.check -text [mc "Check connection"] -state disabled
+    ttk::button $f.check -text [mc "Check connection"] \
+        -command accdlg::check_connection
+    ttk::button $f.test -text [mc "Send test mail to me"] \
+        -command accdlg::send_test_mail
+    ttk::label $f.status -style Muted.TLabel     ;# "Checking …" while busy
     ttk::button $f.save -text [mc "Save"] -command accdlg::save
     ttk::button $f.cancel -text [mc "Cancel"] -command accdlg::cancel
-    pack $f.check -side left
+    pack $f.check $f.test -side left -padx {0 6}
+    pack $f.status -side left -padx 6
     pack $f.save $f.cancel -side right -padx {6 0}
 }
 
@@ -294,6 +303,26 @@ proc accdlg::use_provider {id} {
     foreach key [providers::server_keys] {
         set form($key) [providers::get $id $key]
     }
+}
+
+# --- Tab "Folders" ----------------------------------------------------------------------
+# Which folder on the server is used for sent mail, drafts, ... The lists
+# are filled by "Check connection"; a name can also be typed in.
+proc accdlg::tab_folders {t} {
+    ttk::frame $t -padding 12
+    set r 0
+    foreach {key text} [list \
+        folder_sent    [mc "Sent mail"] \
+        folder_drafts  [mc "Drafts"] \
+        folder_trash   [mc "Trash"] \
+        folder_archive [mc "Archive folder"] \
+        folder_spam    [mc "Spam"]] {
+        row $t $r $text [ttk::combobox $t.$key -width 32 \
+            -textvariable ::accdlg::form($key)]
+        incr r
+    }
+    grid [note $t.n [mc "\"Check connection\" loads the folders from the server and suggests an assignment by their names. The archive folder gets a subfolder for every year."]] \
+        -row $r -column 0 -columnspan 2 -sticky w -pady {8 0}
 }
 
 # --- Tab "Signature" --------------------------------------------------------------------
@@ -508,6 +537,7 @@ proc accdlg::load_form {id} {
     set current $id
     set loading 0
     fetch_changed
+    fill_folder_lists $id                ;# folders from an earlier check
 }
 
 # Take the values from the form into the account (in memory)
@@ -560,7 +590,10 @@ proc accdlg::clear_form {} {
 proc accdlg::form_state {state} {
     variable w
     set_state $w.f.nb $state
-    $w.f.left.pm.del state [expr {$state eq "normal" ? "!disabled" : "disabled"}]
+    set flag [expr {$state eq "normal" ? "!disabled" : "disabled"}]
+    $w.f.left.pm.del state $flag
+    $w.f.btn.check state $flag
+    $w.f.btn.test state $flag
 }
 
 proc accdlg::set_state {widget state} {
@@ -585,6 +618,10 @@ proc accdlg::set_state {widget state} {
 proc accdlg::cancel {} {
     variable w
     variable snapshot
+    variable busy
+    if {$busy} {
+        return                           ;# a check is running
+    }
     settings::restore $snapshot          ;# forget all changes
     close_dialog
 }

@@ -259,7 +259,9 @@ Von oben nach unten:
 - Die Transferkodierung muss Leerzeichen am Zeilenende sicher erhalten
   (z. B. `quoted-printable`). Siehe Abschnitt 7, Warnhinweis.
 - Betreff und Namen mit Nicht-ASCII-Zeichen werden nach RFC 2047
-  kodiert.
+  kodiert (`lib/mime.tcl`). Geteilt werden dabei die UTF-8-Bytes, nicht
+  die Zeichen: Tcl 8.6 hält Emojis intern als zwei Hälften, ein Schnitt
+  dazwischen würde sie zerstören.
 
 ## 9. Logo und Farbmodus
 
@@ -497,8 +499,19 @@ Aufruf: Menü Konten → Konten bearbeiten …
   Server, Verschlüsselung und Anmeldung und liefert die Ordnerliste
   für den Reiter „Ordner“.
 - SMTP: `msmtp --serverinfo` prüft Verbindung und Verschlüsselung,
-  vermutlich aber nicht die Anmeldung. Beim Programmieren klären;
-  falls nötig, zusätzlicher Knopf „Testmail an mich senden“.
+  **nicht** die Anmeldung (geprüft 20.11.2026: Erfolg auch mit falschem
+  Passwort). Deshalb gibt es den Knopf **„Testmail an mich senden“**.
+  Das Passwort selbst prüft schon die IMAP-Anmeldung (gemeinsames
+  Passwort).
+- Das noch nicht gespeicherte Passwort liegt für die Prüfung kurz unter
+  einem eigenen Eintrag `check:<adresse>` im Schlüsselbund und wird
+  danach gelöscht; es landet nie in einer Datei.
+- Nach erfolgreicher IMAP-Prüfung schlägt KielMail im Reiter „Ordner“
+  eine Zuordnung nach den Ordnernamen vor (z. B. `Sent`, `Gesendet` →
+  Gesendet; `Junk` → Spam). Bereits gewählte Ordner bleiben.
+- Bei Anbietern mit `imap_switch = yes` (GMX, WEB.DE) erscheint bei
+  fehlgeschlagener IMAP-Prüfung der Hinweis, IMAP im Postfach
+  einzuschalten.
 - Fehlermeldungen der Werkzeuge werden im Dialog angezeigt, nicht
   verschluckt.
 
