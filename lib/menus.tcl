@@ -56,8 +56,10 @@ proc menus::build {} {
     $m add separator
     item $m "&Expand all messages"   expand_all
     item $m "&Collapse all messages" collapse_all
-    i18n::menu_add $m checkbutton "Always show &quotes" -variable ::view(quotes)
-    i18n::menu_add $m checkbutton "Show all &headers"   -variable ::view(headers)
+    i18n::menu_add $m checkbutton "Always show &quotes" -variable ::view(quotes) \
+        -command action::quotes_changed
+    i18n::menu_add $m checkbutton "Show all &headers"   -variable ::view(headers) \
+        -command action::headers_changed
     $m add separator
     item $m "Show sou&rce"         show_source
     # Only possible with xdg-open (DESIGN.md, section 22)

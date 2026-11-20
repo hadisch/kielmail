@@ -12,12 +12,11 @@ namespace eval action {}
 foreach name {
     compose
     find preferences
-    larger_text smaller_text expand_all collapse_all
     reply reply_all forward
     sync_contacts
     shortcuts about
     change_folder
-    search toggle_headers
+    search
 } {
     proc action::$name {} {}
 }
@@ -67,6 +66,32 @@ proc action::save_message {} {
 }
 
 # --- View ---------------------------------------------------------------------------
+
+# Ctrl++ / Ctrl+-: mail text larger or smaller (lib/cardview.tcl)
+proc action::larger_text {}  { cardview::zoom 1 }
+proc action::smaller_text {} { cardview::zoom -1 }
+
+# Open or close all cards of the conversation
+proc action::expand_all {}   { cardview::set_all 1 }
+proc action::collapse_all {} { cardview::set_all 0 }
+
+# Check mark "Always show quotes" changed: remember it, draw again
+proc action::quotes_changed {} {
+    settings::put general show_quotes $::view(quotes)
+    settings::save
+    cardview::redraw
+}
+
+# Check mark "Show all headers" changed (not remembered)
+proc action::headers_changed {} {
+    cardview::redraw
+}
+
+# Key h: switch "Show all headers"
+proc action::toggle_headers {} {
+    set ::view(headers) [expr {!$::view(headers)}]
+    headers_changed
+}
 
 # Ctrl+U: source of the newest mail of the conversation (lib/mailfile.tcl)
 proc action::show_source {} {

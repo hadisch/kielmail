@@ -76,6 +76,11 @@ proc fonts::setup {} {
     if {$chosen eq ""} {
         set chosen [font actual TkFixedFont -family]
     }
+    # Size from the settings (View -> Larger / smaller text), 8 to 24 points
+    set saved [settings::get general mail_font_size $size]
+    if {[string is integer -strict $saved] && $saved >= 8 && $saved <= 24} {
+        set size $saved
+    }
     font create mailfont -family $chosen -size $size
 
     # Installed during this start, but Tk did not see it yet

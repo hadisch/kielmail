@@ -133,6 +133,19 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
 - Aus den Menüs gilt beides für die neueste Mail der gewählten
   Unterhaltung, aus „Mehr“ für die Mail der Karte.
 
+### Menü „Ansicht“
+
+- **Schrift größer / kleiner** (`Strg++` / `Strg+-`): nur der Mailtext
+  (`mailfont`), in 1-Punkt-Schritten von 8 bis 24 Punkt; gemerkt in
+  `[general] mail_font_size`.
+- **Alle Nachrichten aufklappen / zuklappen**: alle Karten der
+  Unterhaltung.
+- **Zitate immer anzeigen** (Häkchen): lange Zitate werden nicht
+  eingeklappt; gemerkt in `[general] show_quotes`.
+- **Alle Kopfzeilen anzeigen** (Häkchen, Taste `h`): statt An und Kopie
+  alle Kopfzeilen der Mail (dekodiert, `mhdr -d`); nach dem Start
+  wieder aus.
+
 ### Anhänge
 
 - **Klick** auf ein Abzeichen öffnet den Anhang mit dem passenden
@@ -516,7 +529,8 @@ abschreckend. Damit KISS dabei nicht verloren geht:
   dabei verloren; bearbeiten nur, solange KielMail nicht läuft.
 - Abschnitt `[general]`: `mode` (light/dark), `language` (leer = aus
   `LANG`), `reported_missing` (optionale Programme, zu denen der
-  einmalige Hinweis schon kam, Abschnitt 22), später z. B. `reply_position`.
+  einmalige Hinweis schon kam, Abschnitt 22), `mail_font_size`,
+  `show_quotes` (Abschnitt 4), später z. B. `reply_position`.
 - Abschnitt `[window]`: `width`, `height` (Fenstergröße in Pixeln),
   `left`, `middle` (Breite der linken und mittleren Spalte). Beim
   Beenden geschrieben; ungültige oder zu kleine Werte werden beim Start
@@ -1188,6 +1202,7 @@ vorhanden sind.
 - [x] Kontextmenü (Rechtsklick) in der Liste der Unterhaltungen (Abschnitt 17)
 - [x] Im Browser öffnen: fremde Inhalte gesperrt oder „mit Bildern“, Hinweis bei reinen HTML-Mails (Abschnitt 5)
 - [x] Anhänge: ausführbare Typen nur speichern, „Anhänge speichern“ für die ganze Unterhaltung (Abschnitt 4)
+- [x] Menü „Ansicht“: Schrift nur Mailtext, nur „Zitate immer“ wird gemerkt (Abschnitt 4)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

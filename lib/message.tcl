@@ -14,6 +14,7 @@
 #   message::attachments <file>   ;# list of dicts: part name size type
 #   message::lines <text>         ;# list of {kind level line}, see there
 #   message::html_only <file>     ;# 1 if the mail has HTML but no text part
+#   message::all_headers <file>   ;# all header lines, decoded
 
 namespace eval message {}
 
@@ -94,6 +95,14 @@ proc message::attachments {file} {
         }
     }
     return $result
+}
+
+# All header lines of a mail, decoded (View -> Show all headers)
+proc message::all_headers {file} {
+    if {[catch {exec -ignorestderr mhdr -d $file} text]} {
+        return ""
+    }
+    return $text
 }
 
 # 1 if a mail has only HTML and no text part (mshow -t lists the parts)

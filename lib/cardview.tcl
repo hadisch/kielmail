@@ -17,6 +17,11 @@
 # Usage:
 #   cardview::show <conversation> <id> <folder>   ;# "" = nothing selected
 
+# Menu "View" (DESIGN.md section 4): "Always show quotes" is remembered,
+# "Show all headers" starts switched off. Shared with the check marks.
+set ::view(quotes) [expr {[settings::get general show_quotes 0] eq "1"}]
+set ::view(headers) 0
+
 namespace eval cardview {
     variable files {}          ;# files of the shown conversation, oldest first
     variable subject ""        ;# subject of the conversation (title)
@@ -209,11 +214,18 @@ proc cardview::draw_card {t file} {
     $t tag add card $line.0 $line.end
     $t tag add card$uid $line.0 $line.end
     $t tag add full$uid $line.0 $line.end
-    if {[dict get $header to] ne ""} {
-        $t insert end [mc "To: %s" [dict get $header to]] [concat $full meta] \n [concat $full meta]
-    }
-    if {[dict get $header cc] ne ""} {
-        $t insert end [mc "Cc: %s" [dict get $header cc]] [concat $full meta] \n [concat $full meta]
+    if {$::view(headers)} {
+        # "Show all headers" (h): every header line, decoded
+        foreach line [split [message::all_headers $file] \n] {
+            $t insert end $line [concat $full meta] \n [concat $full meta]
+        }
+    } else {
+        if {[dict get $header to] ne ""} {
+            $t insert end [mc "To: %s" [dict get $header to]] [concat $full meta] \n [concat $full meta]
+        }
+        if {[dict get $header cc] ne ""} {
+            $t insert end [mc "Cc: %s" [dict get $header cc]] [concat $full meta] \n [concat $full meta]
+        }
     }
     # Attachments as badges: clip, file name and size
     set attachments [dict get $content attachments]
@@ -292,7 +304,8 @@ proc cardview::draw_body {t uid full lines} {
             incr end
         }
         set block {}
-        if {$end - $i >= $min_quote} {
+        # "Always show quotes": nothing is hidden
+        if {$end - $i >= $min_quote && !$::view(quotes)} {
             incr n
             incr count
             set k $count
@@ -570,6 +583,38 @@ proc cardview::click {x y} {
             return
         }
     }
+}
+
+# --- Menu "View" ----------------------------------------------------------------------
+
+# Larger / smaller text: only the mail text, 8 to 24 points, remembered
+proc cardview::zoom {step} {
+    set size [expr {[font configure mailfont -size] + $step}]
+    if {$size < 8 || $size > 24} {
+        return
+    }
+    font configure mailfont -size $size
+    settings::put general mail_font_size $size
+    settings::save
+}
+
+# Expand (1) or collapse (0) all cards of the conversation
+proc cardview::set_all {open} {
+    variable files
+    variable expanded
+    foreach file $files {
+        set uid [threads::uid $file]
+        set expanded($uid) $open
+        hide short$uid $open
+        hide full$uid [expr {!$open}]
+    }
+}
+
+# A check mark of the menu "View" changed: draw again, keep the position
+proc cardview::redraw {} {
+    set position [lindex [.right.t yview] 0]
+    render
+    .right.t yview moveto $position
 }
 
 # The newest mail of the shown conversation, or "" (for the menus)
