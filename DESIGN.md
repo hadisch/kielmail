@@ -902,5 +902,11 @@ vorhanden sind.
 - [x] Quelle von Courier Prime (Abschnitt 6: Google Fonts)
 - [x] Format der Einstellungsdatei (Abschnitt 12: INI)
 
-Alle Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
+- [ ] Linke Spalte, Kontozeile (Abschnitt 18): „daneben klein die
+  Adresse“ geht im `ttk::treeview` nicht, eine Zeile hat nur eine
+  Schrift. Möglich wären: Adresse in derselben Schrift hinter dem Namen,
+  Adresse nur als Tooltip, oder gar nicht (sie steht im Dialog).
+  Vorerst steht nur der Kontoname (fett) da.
+
+Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

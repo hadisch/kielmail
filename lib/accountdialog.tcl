@@ -623,6 +623,7 @@ proc accdlg::save {} {
     }
     settings::save
     toolconf::write_all
+    mainwindow::fill_accounts            ;# show the accounts in the main window
     close_dialog
 }
 

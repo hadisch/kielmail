@@ -109,7 +109,10 @@ proc mainwindow::columns {} {
     .left.tv configure -yscrollcommand {.left.sb set}
     pack .left.sb -side right -fill y
     pack .left.tv -fill both -expand 1
-    .left.tv insert {} end -text $placeholder -tags placeholder
+    # Account names in bold (DESIGN.md, section 18)
+    font create boldfont {*}[font actual TkDefaultFont] -weight bold
+    .left.tv tag configure account -font boldfont
+    fill_accounts
     .pw add .left -weight 0
 
     # Middle: list of conversations (text widget, DESIGN.md section 17)
@@ -138,6 +141,21 @@ proc mainwindow::columns {} {
     theme::register_text .right.t
     keys::attach .right.t
     .pw add .right -weight 1
+}
+
+# Left column: one line per account, for now without folders.
+# The folders follow once mails can be fetched (DESIGN.md, section 18).
+# Called again after "Save" in the dialog "Edit accounts".
+proc mainwindow::fill_accounts {} {
+    set tv .left.tv
+    $tv delete [$tv children {}]
+    foreach id [accounts::ids] {
+        $tv insert {} end -id account:$id -text [accounts::get $id name] \
+            -tags account
+    }
+    if {[llength [$tv children {}]] == 0} {
+        $tv insert {} end -text [mc "No accounts set up yet"] -tags placeholder
+    }
 }
 
 # Placeholder texts in grey; called again after every switch of the mode
