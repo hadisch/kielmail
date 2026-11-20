@@ -4,7 +4,7 @@
 # levels and a grey signature, in light and dark mode.
 # The text is editable: colours are updated while typing, just like
 # in the future composer window.
-# Usage: wish schrifttest.tcl
+# Usage: wish tests/schrifttest.tcl
 
 package require Tk
 

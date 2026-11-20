@@ -1,12 +1,13 @@
 #!/usr/bin/env wish
 # KielMail - prototype of the main window to test theme.tcl.
 # Not the real program: no mail access, just the look.
-# Usage: wish themetest.tcl
+# Usage: wish tests/themetest.tcl
 
 package require Tk
-set here [file dirname [file normalize [info script]]]
-source -encoding utf-8 [file join $here theme.tcl]
-theme::init [file join $here bilder]
+# Repository root: one level above tests/
+set root [file dirname [file dirname [file normalize [info script]]]]
+source -encoding utf-8 [file join $root lib theme.tcl]
+theme::init [file join $root images]
 
 wm title . "KielMail – Theme-Test"
 wm geometry . 1180x680
@@ -53,7 +54,7 @@ foreach {m label} {file Datei edit Bearbeiten view Ansicht msg Nachricht acc Kon
 
 # --- toolbar --------------------------------------------------------------------
 ttk::frame .tb -style Toolbar.TFrame -padding {8 5}
-ttk::label .tb.logo -image img::kielmail-logo -style Toolbar.TLabel
+ttk::label .tb.logo -image img::kielmail-logo-28 -style Toolbar.TLabel
 ttk::button .tb.compose -text "Verfassen" -image img::compose -compound left \
     -style Toolbutton
 ttk::separator .tb.s1 -orient vertical

@@ -4,6 +4,12 @@
 # der eingebaute SVG-Renderer von Tk (nanosvg) sauber darstellt.
 import sys
 
+# Aufruf: python3 tools/logo-erzeugen.py tools
+# Danach die PNGs fuer images/ erzeugen, z. B.:
+#   rsvg-convert -h 28 -o images/kielmail-logo-28-light.png tools/kielmail-logo-light.svg
+#   rsvg-convert -h 64 -o images/kielmail-logo-64-light.png tools/kielmail-logo-light.svg
+# (ebenso fuer -dark)
+
 def segel(cx, y0, y1, wo, wu, bauch=2.0):
     """Rahsegel: oben wo breit, unten wu breit, Unterkante leicht gewölbt."""
     return (f"M{cx-wo/2:.1f},{y0:.1f} L{cx+wo/2:.1f},{y0:.1f} "
@@ -43,7 +49,7 @@ def schiff(farbe):
             f'width="108" height="64">\n  <g fill="{farbe}">\n    {inhalt}\n  </g>\n  {welle}\n</svg>\n')
 
 ziel = sys.argv[1] if len(sys.argv) > 1 else "."
-with open(f"{ziel}/kielmail-logo-hell.svg", "w") as f:
+with open(f"{ziel}/kielmail-logo-light.svg", "w") as f:
     f.write(schiff("#0F2B53"))    # dunkelblau, für den Light Mode
-with open(f"{ziel}/kielmail-logo-dunkel.svg", "w") as f:
+with open(f"{ziel}/kielmail-logo-dark.svg", "w") as f:
     f.write(schiff("#D6E2F0"))    # helles Blaugrau, für den Dark Mode

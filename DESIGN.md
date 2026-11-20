@@ -122,7 +122,7 @@ schlichter aus als in einem Browser.
   so dastehen, wie der Absender sie getippt hat.
 - Courier Prime steht unter der SIL OFL 1.1 und darf im Repo
   mitgeliefert werden.
-- Getestet mit `schrifttest.tcl` (hell und dunkel).
+- Getestet mit `tests/schrifttest.tcl` (hell und dunkel).
 
 ## 7. Zitate und Signatur
 
@@ -259,11 +259,11 @@ Von oben nach unten:
 ## 9. Logo und Farbmodus
 
 - Logo: Bark (angelehnt an die Gorch Fock), eigene Zeichnung.
-  - Vorlage: `kielmail-logo-hell.svg`, `kielmail-logo-dunkel.svg`
+  - Vorlage: `tools/kielmail-logo-light.svg`, `tools/kielmail-logo-dark.svg`
   - Im Programm: PNG-Dateien, da Tk 8.6 kein SVG kann
-    - `-28.png` für die Werkzeugleiste
-    - `-64.png` für Fenstersymbol und „Über KielMail“
-  - Neu erzeugen: `logo-erzeugen.py`, danach `rsvg-convert`
+    - `images/kielmail-logo-28-*.png` für die Werkzeugleiste
+    - `images/kielmail-logo-64-*.png` für Fenstersymbol und „Über KielMail“
+  - Neu erzeugen: `tools/logo-erzeugen.py`, danach `rsvg-convert`
 - Hell/Dunkel wird zur Laufzeit umgeschaltet und gespeichert.
   Beim Umschalten werden auch Logo und Ordnersymbole getauscht.
 
@@ -649,8 +649,8 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 (Sun Valley, Azure, Forest wurden verworfen: Windows-Optik, bildbasiert
 und schwer an unsere Farben anzupassen, kaum noch gepflegt).
 
-- Datei: `theme.tcl` (Prototyp in `prototyp/`, freigegeben, wird
-  unverändert übernommen). Demo: `prototyp/themetest.tcl`.
+- Datei: `lib/theme.tcl` (freigegebener Prototyp). Demo:
+  `tests/themetest.tcl`.
 - Schnittstelle:
   - `theme::init <bilderordner>` – einmal beim Start
   - `theme::apply light|dark` – schaltet alles um (ttk-Stile, Menüs,
@@ -690,7 +690,7 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
 
 ### Bilder
 
-- `bilder-erzeugen.py` erzeugt alle PNGs (Tabler-Symbole in den
+- `tools/bilder-erzeugen.py` erzeugt alle PNGs (Tabler-Symbole in den
   Farben beider Modi, Schalterbilder) aus den SVGs von Tabler Icons.
 - Dateinamen: `<name>-light.png` / `<name>-dark.png` (siehe Abschnitt 21).
 - Der Lizenztext der Tabler Icons (MIT) liegt bei den Bildern

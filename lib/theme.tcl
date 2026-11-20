@@ -67,14 +67,14 @@ namespace eval theme {
 # Load all PNG files once as empty photos; content follows the mode.
 proc theme::init {imagedir} {
     variable dir $imagedir
-    foreach f [glob -nocomplain -directory $dir *-hell.png] {
-        set name [string range [file tail $f] 0 end-9]   ;# strip "-hell.png"
+    foreach f [glob -nocomplain -directory $dir *-light.png] {
+        set name [string range [file tail $f] 0 end-10]  ;# strip "-light.png"
         image create photo img::$name
     }
     # The switch: a checkbutton whose indicator is an image
     ttk::style theme use clam
     ttk::style element create Switch.indicator image \
-        [list img::switch-aus selected img::switch-an] -sticky {}
+        [list img::switch-off selected img::switch-on] -sticky {}
     ttk::style layout Switch.TCheckbutton {
         Checkbutton.padding -sticky nswe -children {
             Switch.indicator -side left -sticky {}
@@ -115,7 +115,8 @@ proc theme::apply {newmode} {
     }
 
     # Reload image contents (names stay the same)
-    set suffix [expr {$mode eq "light" ? "hell" : "dunkel"}]
+    # File names end in -light.png / -dark.png, i.e. the mode name
+    set suffix $mode
     foreach img [image names] {
         if {[string match img::* $img]} {
             set name [string range $img 5 end]

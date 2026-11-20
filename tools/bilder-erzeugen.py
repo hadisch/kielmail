@@ -2,7 +2,8 @@
 # KielMail - generate PNG images for the Tk 8.6 GUI (Tk 8.6 cannot load SVG).
 # - Coloured Tabler icons (MIT licence) for light and dark mode
 # - Images for the light/dark switch
-# Usage: python3 bilder-erzeugen.py <tabler-outline-svg-dir> <output-dir>
+# Usage: python3 tools/bilder-erzeugen.py <tabler-outline-svg-dir> images
+# File names: <name>-light.png / <name>-dark.png (DESIGN.md, section 21)
 # Needs: rsvg-convert (librsvg), Pillow
 import os, subprocess, sys
 from PIL import Image, ImageDraw
@@ -40,8 +41,8 @@ def render_icon(svgname, size, colour, target):
                    input=svg.encode("utf-8"), check=True)
 
 for name, (svgname, size, light, dark) in ICONS.items():
-    render_icon(svgname, size, light, os.path.join(out, f"{name}-hell.png"))
-    render_icon(svgname, size, dark,  os.path.join(out, f"{name}-dunkel.png"))
+    render_icon(svgname, size, light, os.path.join(out, f"{name}-light.png"))
+    render_icon(svgname, size, dark,  os.path.join(out, f"{name}-dark.png"))
 
 # --- switch images: 36 x 20 pixels, drawn 4x larger and scaled down -------
 def switch(track, knob, on, target, w=36, h=20, f=4):
@@ -55,9 +56,9 @@ def switch(track, knob, on, target, w=36, h=20, f=4):
     im.resize((w, h), Image.LANCZOS).save(target)
 
 # light mode: grey track = off (light), blue track = on (dark)
-switch("#C9C5BB", "#FFFFFF", False, os.path.join(out, "switch-aus-hell.png"))
-switch("#1F5FA8", "#FFFFFF", True,  os.path.join(out, "switch-an-hell.png"))
+switch("#C9C5BB", "#FFFFFF", False, os.path.join(out, "switch-off-light.png"))
+switch("#1F5FA8", "#FFFFFF", True,  os.path.join(out, "switch-on-light.png"))
 # dark mode
-switch("#5A5A5A", "#E4E4E4", False, os.path.join(out, "switch-aus-dunkel.png"))
-switch("#7FB2E8", "#242424", True,  os.path.join(out, "switch-an-dunkel.png"))
+switch("#5A5A5A", "#E4E4E4", False, os.path.join(out, "switch-off-dark.png"))
+switch("#7FB2E8", "#242424", True,  os.path.join(out, "switch-on-dark.png"))
 print("ok:", len(os.listdir(out)), "files in", out)
