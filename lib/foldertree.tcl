@@ -305,6 +305,30 @@ proc foldertree::context_menu {tv x y rootx rooty} {
     tk_popup $m $rootx $rooty
 }
 
+# Key c: choose a folder of the current account in the dialog of "Move to"
+# and show it. During a search the current folder is offered as well:
+# choosing it ends the search.
+proc foldertree::change_folder {} {
+    set id [search::account]
+    if {$id eq ""} {
+        return
+    }
+    set exclude [expr {$convlist::query eq "" ? $convlist::folder : ""}]
+    set target [folderpick::choose $id $exclude [mc "Change folder"] [mc "Open"]]
+    focus .mid.t                         ;# the keys work in the list again
+    if {$target eq ""} {
+        return
+    }
+    set row f:$id:$target
+    # The row already selected reports no change: only the search ends
+    if {$row eq [lindex [.left.tv selection] 0]} {
+        convlist::end_search
+        return
+    }
+    .left.tv selection set $row
+    .left.tv see $row                    ;# also opens the rows above it
+}
+
 # At start: select the inbox of the first account (DESIGN.md, section 17).
 # The selection shows its conversations in the middle column.
 proc foldertree::select_start {} {

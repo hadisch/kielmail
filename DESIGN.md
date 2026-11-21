@@ -185,8 +185,8 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
   angezeigten Unterhaltung, wörtlich und ohne Rücksicht auf Groß- und
   Kleinschreibung. `Enter` springt zum nächsten Treffer, `Umschalt+Enter`
   zum vorigen, `Escape` schließt die Leiste.
-- Durchsucht wird nur **sichtbarer** Text. Steht der Begriff nur in einer
-  zugeklappten Mail oder einem ausgeblendeten Zitat, sagt die Leiste das.
+- Auch **zugeklappte Mails und ausgeblendete Zitate** werden durchsucht.
+  Ein Treffer dort klappt die Stelle automatisch auf.
 
 ## 5. Darstellung von Mails
 
@@ -857,7 +857,7 @@ sein (eine zentrale Tabelle im Code, keine verstreuten `bind`-Befehle).
 | `Enter`          | Unterhaltung öffnen                        |
 | `Leertaste`      | im Lesebereich weiterblättern              |
 | `Tab`            | nächste ungelesene Unterhaltung            |
-| `c`              | Ordner wechseln                            |
+| `c`              | Ordner wechseln (Dialog wie „Verschieben“, aktuelles Konto) |
 | `m`              | neue Nachricht                             |
 | `r`              | antworten                                  |
 | `g`              | allen antworten                            |
@@ -1446,8 +1446,9 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Suche: Einfache Wörter finden auch Empfänger (Abschnitt 20)
 - [x] Suche: Aktionen auf Unterhaltungen lassen Entwürfe und Vorlagen unberührt (Abschnitt 20)
 - [x] Adressvervollständigung auch im Feld Blindkopie (Abschnitte 8 und 14)
-- [ ] In Nachricht suchen: Zugeklappte Mails und Zitate bei einem Treffer
-  automatisch aufklappen? Vorerst sagt die Leiste nur, dass er dort steht (Abschnitt 4).
+- [x] In Nachricht suchen: Treffer klappen Mails und Zitate auf (Abschnitt 4)
+- [ ] Taste `c`: Auch Ordner anderer Konten anbieten? Vorerst nur das aktuelle
+  Konto, wie beim Verschieben (Abschnitt 15).
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

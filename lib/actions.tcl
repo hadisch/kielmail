@@ -11,7 +11,6 @@ namespace eval action {}
 # They do nothing yet and will be filled in later steps.
 foreach name {
     shortcuts
-    change_folder
 } {
     proc action::$name {} {}
 }
@@ -42,6 +41,7 @@ proc action::next_conv {}   { convlist::next_conv }     ;# j, Down
 proc action::prev_conv {}   { convlist::prev_conv }     ;# k, Up
 proc action::next_unread {} { convlist::next_unread }   ;# Tab
 proc action::open_conv {}   { convlist::open_conv }     ;# Enter
+proc action::change_folder {} { foldertree::change_folder } ;# c
 proc action::search {}      { search::focus_field }     ;# /
 # Escape: first closes the find bar of the cards, then ends a search
 proc action::end_search {} {

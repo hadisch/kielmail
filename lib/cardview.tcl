@@ -601,6 +601,52 @@ proc cardview::click {x y} {
     }
 }
 
+# --- Find (lib/mailfind.tcl) ------------------------------------------------------------
+
+# 1 if a match at this place does not count:
+#   - in the short line of an open card (it is hidden)
+#   - in the short line of a closed card, if the card itself has the text:
+#     the match in the card comes instead, and opens it
+#   - in a hidden link "Show / Hide quoted text"
+proc cardview::no_match {index needle} {
+    variable expanded
+    set t .right.t
+    foreach tag [$t tag names $index] {
+        if {[regexp {^short(.+)$} $tag -> uid]} {
+            if {[info exists expanded($uid)] && $expanded($uid)} {
+                return 1
+            }
+            set ranges [$t tag ranges full$uid]
+            return [expr {[llength $ranges] > 0 && [$t search -elide -nocase -exact -- \
+                $needle [lindex $ranges 0] [lindex $ranges end]] ne ""}]
+        }
+        if {[regexp {^q(show|hide)[0-9]+$} $tag] && [$t tag cget $tag -elide] eq "1"} {
+            return 1
+        }
+    }
+    return 0
+}
+
+# Make the text at this place visible: open its card and its quote
+proc cardview::reveal {index} {
+    variable expanded
+    variable quote_open
+    variable quote_key
+    set t .right.t
+    foreach tag [$t tag names $index] {
+        if {[regexp {^full(.+)$} $tag -> uid]} {
+            set expanded($uid) 1
+            hide short$uid 1
+            hide full$uid 0
+        } elseif {[regexp {^qblock([0-9]+)$} $tag -> k]} {
+            set quote_open($quote_key($k)) 1
+            hide qblock$k 0
+            hide qshow$k 1
+            hide qhide$k 0
+        }
+    }
+}
+
 # --- Menu "View" ----------------------------------------------------------------------
 
 # Larger / smaller text: only the mail text, 8 to 24 points, remembered

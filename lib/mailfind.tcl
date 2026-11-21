@@ -1,8 +1,8 @@
 # KielMail - find in the shown conversation (Ctrl+F, DESIGN.md, section 4)
 #
 # A small bar below the cards. The search text is always taken literally
-# and capitals do not matter. Only visible text is searched; if the text
-# is only in a closed card or a hidden quote, the bar says so.
+# and capitals do not matter. A match in a closed card or a hidden quote
+# opens it (cardview::reveal).
 #
 # Usage:
 #   mailfind::show         ;# open the bar
@@ -110,17 +110,23 @@ proc mailfind::next {dir} {
     }
     $t tag remove found 1.0 end
     set way [expr {$dir > 0 ? "-forwards" : "-backwards"}]
-    # "--": a search text starting with "-" is not an option.
-    # Without -elide, hidden text is not searched.
-    set index [$t search $way -nocase -exact -count length -- $needle $start]
-    if {$index eq ""} {
-        # Is it at least in a closed card or a hidden quote?
-        if {[$t search -elide -nocase -exact -- $needle 1.0] ne ""} {
-            set status [mc "Only in closed mails or hidden quotes"]
-        } else {
+    # -elide: hidden text counts as well. Some of it is no real match (see
+    # cardview::no_match), then the search goes on from there.
+    set position $start
+    set seen {}
+    while 1 {
+        # "--": a search text starting with "-" is not an option
+        set index [$t search $way -elide -nocase -exact -count length -- $needle $position]
+        # Nothing, or once around the text without a real match
+        if {$index eq "" || $index in $seen} {
             set status [mc "Not found"]
+            return 0
         }
-        return 0
+        if {![cardview::no_match $index $needle]} {
+            break
+        }
+        lappend seen $index
+        set position [expr {$dir > 0 ? [$t index "$index + $length chars"] : $index}]
     }
     # Did the search pass the end of the text?
     if {$dir > 0 && [$t compare $index < $start]} {
@@ -130,8 +136,10 @@ proc mailfind::next {dir} {
     } else {
         set status ""
     }
+    cardview::reveal $index              ;# open a closed card or quote
     $t tag add found $index "$index + $length chars"
     $t tag raise found
+    update idletasks                     ;# the opened text needs its place
     $t see $index
     return 1
 }

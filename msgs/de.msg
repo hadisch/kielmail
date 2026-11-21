@@ -204,6 +204,9 @@
 ::msgcat::mcset de "GNU GENERAL PUBLIC LICENSE" "GNU GENERAL PUBLIC LICENSE"
 ::msgcat::mcset de "Version 2, June 1991" "Version 2, June 1991"
 
+# --- Change folder (lib/foldertree.tcl) ---
+::msgcat::mcset de "Change folder" "Ordner wechseln"
+
 # --- Search (lib/search.tcl) ---
 ::msgcat::mcset de "Building the search index for the first time. This can take a few minutes …" "Der Suchindex wird zum ersten Mal aufgebaut. Das kann einige Minuten dauern …"
 ::msgcat::mcset de "The search index is ready." "Der Suchindex ist fertig."
@@ -382,9 +385,6 @@
 ::msgcat::mcset de "The attachments could not be copied: %s" "Die Anhänge konnten nicht kopiert werden: %s"
 ::msgcat::mcset de "These attachments could not be copied:" "Diese Anhänge konnten nicht kopiert werden:"
 ::msgcat::mcset de "These attachments could start a program. Send them anyway?" "Diese Anhänge könnten ein Programm starten. Trotzdem senden?"
-
-# --- Find in the conversation (lib/mailfind.tcl) ---
-::msgcat::mcset de "Only in closed mails or hidden quotes" "Nur in zugeklappten Mails oder Zitaten"
 
 # --- Find and replace (lib/editfind.tcl) ---
 ::msgcat::mcset de "Find:" "Suchen:"
