@@ -243,6 +243,10 @@
 ::msgcat::mcset de "1 conversation selected" "1 Unterhaltung ausgewählt"
 ::msgcat::mcset de "%d conversations selected" "%d Unterhaltungen ausgewählt"
 
+# --- Links (lib/links.tcl) ---
+::msgcat::mcset de "No program for opening links (xdg-open) is installed." "Es ist kein Programm zum Öffnen von Links (xdg-open) installiert."
+::msgcat::mcset de "The link could not be opened: %s" "Der Link konnte nicht geöffnet werden: %s"
+
 # --- Search (lib/search.tcl) ---
 ::msgcat::mcset de "Building the search index for the first time. This can take a few minutes …" "Der Suchindex wird zum ersten Mal aufgebaut. Das kann einige Minuten dauern …"
 ::msgcat::mcset de "The search index is ready." "Der Suchindex ist fertig."

@@ -194,6 +194,10 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
   Tooltip zeigt das Ziel. Ein **einfacher Klick** öffnet sie, Webadressen im
   Browser, `mailto:` im Schreibfenster. Beim Ziehen zum Markieren öffnet sich
   nichts. Andere Linkarten werden nie geöffnet.
+- Von einem `mailto:`-Link übernimmt KielMail nur **An und Betreff**. Teile wie
+  `bcc`, `body` oder `attach` werden ignoriert.
+- Reine HTML-Mails: Klickbar sind nur Adressen, die sichtbar im Text stehen.
+  Für verlinkte Wörter bleibt „Im Browser öffnen“.
 
 ## 5. Darstellung von Mails
 

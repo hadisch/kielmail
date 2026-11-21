@@ -27,6 +27,11 @@ namespace eval cardview {
     variable subject ""        ;# subject of the conversation (title)
     variable key ""            ;# uid of its first mail ("" = nothing shown)
     variable note ""           ;# text instead of a conversation (see show_note)
+    variable link              ;# link(<k>) = address of the link with tag link<k>
+    array set link {}
+    variable pressed ""        ;# {k x y} of a mouse press on a link
+    variable hovered ""        ;# k of the link under the mouse pointer
+    variable last_open 0       ;# time of the last opened link (milliseconds)
     variable expanded          ;# expanded(<uid>) = 1 if the card is open
     array set expanded {}
     variable cache             ;# cache(<file>) = {header body}, mshow runs once
@@ -149,6 +154,11 @@ proc cardview::render {} {
     array unset quote_key
     variable attachment
     array unset attachment
+    variable link
+    array unset link
+    variable pressed ""
+    variable hovered ""
+    tooltip::hide
     set width [winfo width $t]
     if {[llength $files] == 0} {
         variable note
@@ -345,9 +355,26 @@ proc cardview::draw_body {t uid full lines} {
                 sig     { set colour sig }
                 default { set colour "" }
             }
-            $t insert end $line [concat $full body $colour $block] \n [concat $full body $block]
+            insert_line $t $line [concat $full body $colour $block]
+            $t insert end \n [concat $full body $block]
         }
     }
+}
+
+# One line of the mail text; its links get the tags link and link<k>
+proc cardview::insert_line {t line tags} {
+    variable count
+    variable link
+    set position 0
+    foreach hit [links::find $line] {
+        lassign $hit first last url
+        $t insert end [string range $line $position $first-1] $tags
+        incr count
+        set link($count) $url
+        $t insert end [string range $line $first $last-1] [concat $tags link link$count]
+        set position $last
+    }
+    $t insert end [string range $line $position end] $tags
 }
 
 # The four buttons of a card. Returns the list of button widgets.
@@ -540,10 +567,12 @@ proc cardview::colours {} {
     ttk::style configure Card.Toolbutton -background [theme::color field] -padding 2
     $t tag configure note -font TkDefaultFont -spacing3 4
     $t tag configure placeholder -foreground [theme::color muted] -font TkDefaultFont
+    # Links in the mail text (lib/links.tcl)
+    $t tag configure link -foreground [theme::color accent] -underline 1
     # A match of Ctrl+F (lib/mailfind.tcl)
     $t tag configure found -background [theme::color selbg] -foreground [theme::color selfg]
     # Colours of quotes and signature win over the other tags
-    foreach tag {muted q1 q2 q3 q4 sig badge quotelink found} {
+    foreach tag {muted q1 q2 q3 q4 sig badge quotelink link found} {
         $t tag raise $tag
     }
     # Marked text must stay visible on the background of the card
@@ -567,10 +596,19 @@ proc cardview::resized {} {
 # Clicks into the text do nothing, so that text can be selected and copied.
 proc cardview::click {x y} {
     variable expanded
+    variable pressed
     set t .right.t
     focus $t
     set index [$t index @$x,$y]
     set tags [$t tag names $index]
+    # A link opens when the button is released (cardview::release)
+    set pressed ""
+    set k [link_number $index]
+    if {$k ne ""} {
+        set pressed [list $k $x $y]
+        tooltip::hide
+        return
+    }
     # Badge of an attachment: open it
     foreach tag $tags {
         if {[regexp {^att([0-9]+)$} $tag -> k]} {
@@ -613,6 +651,75 @@ proc cardview::click {x y} {
             return
         }
     }
+}
+
+# --- Links (lib/links.tcl) ---------------------------------------------------------------
+
+# Number of the link at this place of the text, "" = none
+proc cardview::link_number {index} {
+    foreach tag [.right.t tag names $index] {
+        if {[regexp {^link([0-9]+)$} $tag -> k]} {
+            return $k
+        }
+    }
+    return ""
+}
+
+# Mouse button released. The link opens only after a plain click: not
+# after dragging to mark text, and not with Shift or Ctrl (state bits 1, 4).
+proc cardview::release {x y state} {
+    variable pressed
+    variable link
+    variable last_open
+    if {$pressed eq ""} {
+        return
+    }
+    lassign $pressed k start_x start_y
+    set pressed ""
+    if {abs($x - $start_x) > 3 || abs($y - $start_y) > 3 || ($state & 5)} {
+        return
+    }
+    if {[link_number [.right.t index @$x,$y]] ne $k || ![info exists link($k)]} {
+        return
+    }
+    # The second click of a double click does not open it again
+    set now [clock milliseconds]
+    if {$now - $last_open < 700} {
+        return
+    }
+    set last_open $now
+    links::follow $link($k)
+}
+
+# Mouse over a link: hand cursor and the real address as a tooltip
+proc cardview::link_motion {x y} {
+    variable hovered
+    variable link
+    set t .right.t
+    set k [link_number [$t index @$x,$y]]
+    if {$k eq $hovered} {
+        return
+    }
+    set hovered $k
+    tooltip::hide
+    if {$k ne "" && [info exists link($k)]} {
+        $t configure -cursor hand2
+        # Very long addresses are cut at the end; the host stays readable
+        set text $link($k)
+        if {[string length $text] > 120} {
+            set text "[string range $text 0 118]…"
+        }
+        tooltip::schedule $t $text pointer
+    } else {
+        $t configure -cursor arrow
+    }
+}
+
+# The mouse left a link
+proc cardview::link_leave {} {
+    variable hovered ""
+    tooltip::hide
+    .right.t configure -cursor arrow
 }
 
 # --- Find (lib/mailfind.tcl) ------------------------------------------------------------
