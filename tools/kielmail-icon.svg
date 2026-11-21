@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- KielMail: square icon for the application menu.
+       A three-masted ship seen at an angle from the front. -->
+  <!-- Tile: looks the same on light and on dark panels -->
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="#0F2B53"/>
+
+  <!-- Rear mast: smallest and dimmest, it lies furthest away -->
+  <g fill="#8FB4DC">
+    <rect x="165" y="62" width="3" height="104"/>
+    <path d="M150,76 Q167,70 183,75 Q187,90 182,104 Q166,99 151,104 Q147,90 150,76 Z"/>
+    <path d="M147,110 Q167,104 187,109 Q192,127 186,146 Q166,140 148,146 Q143,127 147,110 Z"/>
+  </g>
+
+  <!-- Middle mast -->
+  <g fill="#C9DCF0">
+    <rect x="137" y="44" width="4" height="124"/>
+    <path d="M117,60 Q139,53 161,59 Q166,77 160,94 Q139,88 118,94 Q113,77 117,60 Z"/>
+    <path d="M112,101 Q139,93 166,100 Q172,124 165,148 Q139,141 113,148 Q107,124 112,101 Z"/>
+  </g>
+
+  <!-- Front mast: largest and brightest -->
+  <g fill="#FBFAF7">
+    <rect x="101" y="30" width="5" height="142"/>
+    <path d="M76,48 Q103,39 131,47 Q137,68 130,88 Q103,81 77,88 Q70,68 76,48 Z"/>
+    <path d="M70,96 Q103,86 137,95 Q144,124 136,153 Q103,144 71,153 Q63,124 70,96 Z"/>
+  </g>
+
+  <!-- Jib: from the top of the front mast down to the bowsprit -->
+  <path d="M99,36 L48,146 Q70,132 96,132 Z" fill="#FBFAF7" opacity="0.92"/>
+  <path d="M84,172 L38,148 L41,144 L90,166 Z" fill="#FBFAF7"/>
+
+  <!-- Hull, narrowing towards the bow on the left -->
+  <path d="M66,160 Q130,172 206,160 Q200,186 178,204 L104,204 Q80,186 66,160 Z" fill="#FBFAF7"/>
+  <path d="M66,160 Q130,172 206,160 L204,168 Q130,180 69,168 Z" fill="#7FB2E8"/>
+
+  <!-- Waves -->
+  <path d="M34,214 Q50,204 66,214 T98,214 T130,214 T162,214 T194,214 T226,214" fill="none" stroke="#7FB2E8" stroke-width="7" stroke-linecap="round"/>
+</svg>

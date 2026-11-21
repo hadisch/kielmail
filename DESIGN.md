@@ -1420,6 +1420,10 @@ hinreichend getestet ist.
 - `sh tools/install-desktop.sh` setzt den echten Pfad ein und schreibt nach
   `~/.local/share/applications/`. Ein vorhandener Eintrag wird als `.bak`
   gesichert. `Terminal=false`: KielMail startet ohne Terminal.
+- **Icon:** Das Logo ist für ein Menü zu breit. Deshalb gibt es ein eigenes
+  quadratisches Icon: das Schiff schräg von vorn auf einer dunkelblauen Kachel,
+  die auf hellen und dunklen Leisten gleich wirkt. Quelle `tools/kielmail-icon.svg`,
+  erzeugt mit `rsvg-convert -w 256 -h 256 -o images/kielmail-icon-256.png`.
 
 ### Courier Prime
 
