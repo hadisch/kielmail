@@ -383,6 +383,9 @@
 ::msgcat::mcset de "These attachments could not be copied:" "Diese Anhänge konnten nicht kopiert werden:"
 ::msgcat::mcset de "These attachments could start a program. Send them anyway?" "Diese Anhänge könnten ein Programm starten. Trotzdem senden?"
 
+# --- Find in the conversation (lib/mailfind.tcl) ---
+::msgcat::mcset de "Only in closed mails or hidden quotes" "Nur in zugeklappten Mails oder Zitaten"
+
 # --- Find and replace (lib/editfind.tcl) ---
 ::msgcat::mcset de "Find:" "Suchen:"
 ::msgcat::mcset de "Replace:" "Ersetzen:"

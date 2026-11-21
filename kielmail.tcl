@@ -107,6 +107,8 @@ source -encoding utf-8 [file join $root lib compose.tcl]
 source -encoding utf-8 [file join $root lib send.tcl]
 # Source of a mail, save a mail as .eml
 source -encoding utf-8 [file join $root lib mailfile.tcl]
+# Find in the shown conversation (Ctrl+F)
+source -encoding utf-8 [file join $root lib mailfind.tcl]
 # Right column: a conversation as cards
 source -encoding utf-8 [file join $root lib cardview.tcl]
 # Middle column: list of conversations

@@ -127,6 +127,7 @@ proc cardview::render {} {
     variable count
     variable quote_key
     set t .right.t
+    mailfind::reset                      ;# a marked match is gone now
     $t configure -state normal
     $t delete 1.0 end
     # Buttons embedded in the cards (window create) are made anew
@@ -527,8 +528,10 @@ proc cardview::colours {} {
     ttk::style configure Card.Toolbutton -background [theme::color field] -padding 2
     $t tag configure note -font TkDefaultFont -spacing3 4
     $t tag configure placeholder -foreground [theme::color muted] -font TkDefaultFont
+    # A match of Ctrl+F (lib/mailfind.tcl)
+    $t tag configure found -background [theme::color selbg] -foreground [theme::color selfg]
     # Colours of quotes and signature win over the other tags
-    foreach tag {muted q1 q2 q3 q4 sig badge quotelink} {
+    foreach tag {muted q1 q2 q3 q4 sig badge quotelink found} {
         $t tag raise $tag
     }
 }

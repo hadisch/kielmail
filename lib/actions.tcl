@@ -43,7 +43,12 @@ proc action::prev_conv {}   { convlist::prev_conv }     ;# k, Up
 proc action::next_unread {} { convlist::next_unread }   ;# Tab
 proc action::open_conv {}   { convlist::open_conv }     ;# Enter
 proc action::search {}      { search::focus_field }     ;# /
-proc action::end_search {}  { search::stop }            ;# Escape
+# Escape: first closes the find bar of the cards, then ends a search
+proc action::end_search {} {
+    if {![mailfind::hide]} {
+        search::stop
+    }
+}
 proc action::page_down {}   { cardview::page_down }     ;# Space
 
 # --- Actions on the selected conversation (lib/convops.tcl) -----------------------
@@ -180,8 +185,8 @@ proc action::about {} { about::show }
 # Ctrl+,: dialog "Preferences" (lib/prefs.tcl)
 proc action::preferences {} { prefs::show }
 
-# Ctrl+F: in a compose window the bar for find and replace (lib/editfind.tcl).
-# Searching in the main window comes in a later step.
+# Ctrl+F: in a compose window the bar for find and replace (lib/editfind.tcl),
+# in the main window the bar for the shown conversation (lib/mailfind.tcl)
 proc action::find {} {
     set widget [focus]
     if {$widget eq ""} {
@@ -190,6 +195,8 @@ proc action::find {} {
     set w [winfo toplevel $widget]
     if {$w in [compose::windows]} {
         editfind::show $w
+    } elseif {$w eq "."} {
+        mailfind::show
     }
 }
 

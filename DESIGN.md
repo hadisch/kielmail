@@ -179,6 +179,15 @@ durch Hintergrundfarbe und Abstand ab. Das ist so gewollt.
 Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
 (in Tk deutlich aufwendiger und fehleranfälliger).
 
+### In Nachricht suchen
+
+- `Strg+F` öffnet unter den Karten eine kleine Leiste. Gesucht wird in der
+  angezeigten Unterhaltung, wörtlich und ohne Rücksicht auf Groß- und
+  Kleinschreibung. `Enter` springt zum nächsten Treffer, `Umschalt+Enter`
+  zum vorigen, `Escape` schließt die Leiste.
+- Durchsucht wird nur **sichtbarer** Text. Steht der Begriff nur in einer
+  zugeklappten Mail oder einem ausgeblendeten Zitat, sagt die Leiste das.
+
 ## 5. Darstellung von Mails
 
 - Hat eine Mail einen Textteil, wird **der Textteil** angezeigt.
@@ -1437,6 +1446,8 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Suche: Einfache Wörter finden auch Empfänger (Abschnitt 20)
 - [x] Suche: Aktionen auf Unterhaltungen lassen Entwürfe und Vorlagen unberührt (Abschnitt 20)
 - [x] Adressvervollständigung auch im Feld Blindkopie (Abschnitte 8 und 14)
+- [ ] In Nachricht suchen: Zugeklappte Mails und Zitate bei einem Treffer
+  automatisch aufklappen? Vorerst sagt die Leiste nur, dass er dort steht (Abschnitt 4).
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
