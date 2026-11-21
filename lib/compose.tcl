@@ -48,11 +48,13 @@ proc compose::open_window {id {fields {}}} {
     set data($w,original) ""   ;# {reference bytes}: the draft before that save
     set data($w,editing) ""    ;# temporary file while the external editor runs
     set data($w,follow_sig) 0  ;# 1 = find the signature again after every change
+    set data($w,sign) 0        ;# 1 = sign with GnuPG when sending
 
     toolbar $w
     header $w
     editor $w
     title $w
+    sign_default $w
     show_attachments $w
 
     # Text: the given one (reply, draft) or an empty line to write in;
@@ -124,6 +126,12 @@ proc compose::toolbar {w} {
     ttk::button $w.tb.external -text [mc "External editor"] -image img::compose \
         -compound left -style Toolbutton -command [list exteditor::edit $w]
     tooltip::add $w.tb.external [mc "Edit in external editor"]
+    # Sign: a toggle, only with gpg (DESIGN.md section 8)
+    ttk::checkbutton $w.tb.sign -text [mc "Sign"] -image img::signed -compound left \
+        -style Toolbutton -variable ::compose::data($w,sign)
+    if {[syscheck::have gpg]} {
+        pack $w.tb.sign -side right -padx {8 0}
+    }
     pack $w.tb.send $w.tb.attach $w.tb.draft -side left -padx {0 8}
     show_template_button $w
     show_external_button $w
@@ -310,6 +318,30 @@ proc compose::account_changed {w} {
     insert_signature $w $start
     recolour $w
     show_template_button $w
+    sign_default $w
+}
+
+# The toggle "Sign" as set for the account: only with a key, and switched
+# on if the account signs by default
+proc compose::sign_default {w} {
+    variable data
+    set id $data($w,id)
+    if {[accounts::get $id gpg_key] eq ""} {
+        set data($w,sign) 0
+        $w.tb.sign state disabled
+        tooltip::add $w.tb.sign [mc "This account has no GnuPG key. You can choose one under Accounts -> Edit accounts."]
+    } else {
+        set data($w,sign) [expr {[accounts::get $id gpg_sign] eq "1"}]
+        $w.tb.sign state !disabled
+        tooltip::add $w.tb.sign [mc "Sign this mail with GnuPG"]
+    }
+}
+
+# 1 if this mail is to be signed when it is sent
+proc compose::wants_signing {w} {
+    variable data
+    return [expr {[syscheck::have gpg] && $data($w,sign)
+        && [accounts::get $data($w,id) gpg_key] ne ""}]
 }
 
 # The button "External editor": only if a command is set

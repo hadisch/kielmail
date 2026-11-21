@@ -1,8 +1,9 @@
 # KielMail - GnuPG (DESIGN.md, section 4, "GnuPG beim Lesen")
 #
-# Check the signature of a PGP/MIME mail (RFC 3156) and decrypt mails:
+# Check signatures of PGP/MIME mails (RFC 3156), decrypt and sign mails:
 #   gpg --status-fd 1 --verify <signature> -
 #   gpg --status-fd 2 --decrypt <encrypted part>
+#   gpg --status-fd 2 --armor --detach-sign --local-user <key>
 # The result is read from the status lines, which are meant for programs.
 #
 # Decrypted text stays in memory. It only ever travels through pipes
@@ -24,6 +25,8 @@
 #   gpg::is_encrypted <file>        ;# 1 for a PGP/MIME encrypted mail
 #   gpg::decrypt <file> <command>   ;# in the background; then calls
 #       <command> <dict>: ok, plain (bytes), error, signature (dict or "")
+#   gpg::sign <data> <key> <command> ;# in the background; then calls
+#       <command> <dict>: ok, signature, micalg, error
 #   gpg::feed <command> <bytes>     ;# run a program on bytes, through pipes
 
 namespace eval gpg {
@@ -325,56 +328,76 @@ proc gpg::judge {status file} {
 
 # --- Decrypting ------------------------------------------------------------------------
 
-# Start decrypting. gpg runs in the background, because the window of
-# pinentry may stay open for a long time. Only the encrypted part goes into
-# a temporary file; the plain text comes back through a pipe.
+# --- Running gpg in the background ------------------------------------------------------
+
+# gpg runs in the background, because the window of pinentry may stay open
+# for a long time.
 #
 # Which window asks for the passphrase: gpg tells pinentry the terminal on
 # its standard input, and pinentry may then ask there, behind KielMail.
-# So gpg first gets no terminal (</dev/null). Only if pinentry cannot open a
-# window, the same is tried again with the terminal (use_tty = 1).
-proc gpg::decrypt {file done {use_tty 0}} {
+# So gpg first gets no terminal. Only if pinentry cannot open a window, the
+# same is tried again and gpg is told the terminal (--ttyname).
+#   arguments  options and command for gpg
+#   input      bytes for its standard input, "" = nothing
+#   done       called with: output (bytes), status lines
+proc gpg::ask {arguments input done {tty ""}} {
+    job $arguments $input [list gpg::answered $arguments $input $done $tty] $tty
+}
+
+# gpg has ended: try again in the terminal, or hand on the result
+proc gpg::answered {arguments input done tty output status} {
+    if {$tty eq "" && [no_window $status]} {
+        set terminal [terminal]
+        if {$terminal ne ""} {
+            mainwindow::status [mc "GnuPG asks for the passphrase in the terminal KielMail was started from."]
+            ask $arguments $input $done $terminal
+            return
+        }
+    }
+    {*}$done $output $status
+}
+
+# Start one run of gpg. Standard output and the status lines come back
+# through two pipes; nothing goes through a file.
+proc gpg::job {arguments input done tty} {
     variable jobs
     variable counter
-    if {[catch {
-        lassign [two_parts [read_file $file]] part1 part2
-        typed_body $part1 application/pgp-encrypted
-        set data [typed_body $part2 application/octet-stream]
-        set out [file tempfile data_file kielmail-gpg]
-        fconfigure $out -translation binary
-        puts -nonewline $out $data
-        close $out
-    }]} {
-        after idle [list {*}$done [dict create ok 0 plain "" signature "" \
-            error [mc "The mail is not built like an encrypted mail."]]]
-        return
-    }
     set n [incr counter]
-    # Standard output: the plain text. Standard error: the status lines.
     lassign [chan pipe] err_read err_write
-    set input [expr {$use_tty ? {} : {</dev/null}}]
     set command [list gpg --batch --no-tty --status-fd 2 --disable-dirmngr \
-        --no-auto-key-retrieve --decrypt $data_file {*}$input 2>@ $err_write]
-    if {[catch {open |$command r} fd]} {
+        --no-auto-key-retrieve]
+    if {$tty ne ""} {
+        lappend command --ttyname $tty
+    }
+    lappend command {*}$arguments
+    if {$input eq ""} {
+        lappend command </dev/null
+    }
+    lappend command 2>@ $err_write
+    if {[catch {open |$command [expr {$input eq "" ? "r" : "r+"}]} fd]} {
         close $err_read
         close $err_write
-        file delete $data_file
-        after idle [list {*}$done [dict create ok 0 plain "" signature "" \
-            error [mc "The mail could not be decrypted."]]]
+        after idle [list {*}$done "" {}]
         return
     }
     close $err_write                     ;# gpg has its own copy now
     set jobs($n,done) $done
-    set jobs($n,file) $file
-    set jobs($n,use_tty) $use_tty
-    set jobs($n,temp) $data_file
-    set jobs($n,plain) ""
+    set jobs($n,output) ""
     set jobs($n,status) ""
     set jobs($n,open) 2                  ;# two pipes still open
-    fconfigure $fd -translation binary -blocking 0
+    fconfigure $fd -translation binary
     fconfigure $err_read -translation binary -blocking 0
-    fileevent $fd readable [list gpg::on_read $n plain $fd]
     fileevent $err_read readable [list gpg::on_read $n status $err_read]
+    # gpg reads everything before it asks for the passphrase
+    if {$input ne ""} {
+        catch {
+            puts -nonewline $fd $input
+            flush $fd
+        }
+        chan close $fd write
+    }
+    fconfigure $fd -blocking 0
+    fileevent $fd readable [list gpg::on_read $n output $fd]
 }
 
 # One of the two pipes has something, or has ended
@@ -388,35 +411,21 @@ proc gpg::on_read {n which fd} {
     # Blocking again, so that close waits for gpg
     fconfigure $fd -blocking 1
     catch {close $fd}                    ;# the status lines say what happened
-    if {[incr jobs($n,open) -1] == 0} {
-        finished $n
-    }
-}
-
-# gpg has ended
-proc gpg::finished {n} {
-    variable jobs
-    set done $jobs($n,done)
-    set file $jobs($n,file)
-    set plain $jobs($n,plain)
-    set use_tty $jobs($n,use_tty)
-    set status [split [encoding convertfrom utf-8 $jobs($n,status)] \n]
-    file delete $jobs($n,temp)
-    array unset jobs $n,*
-    # pinentry found no window: try again in the terminal, if there is one
-    if {!$use_tty && [no_window $status] && [has_terminal]} {
-        mainwindow::status [mc "GnuPG asks for the passphrase in the terminal KielMail was started from."]
-        decrypt $file $done 1
+    if {[incr jobs($n,open) -1] > 0} {
         return
     }
-    {*}$done [decrypt_result $status $plain $file]
+    set done $jobs($n,done)
+    set output $jobs($n,output)
+    set status [split [encoding convertfrom utf-8 $jobs($n,status)] \n]
+    array unset jobs $n,*
+    {*}$done $output $status
 }
 
 # 1 if the status lines say that pinentry had neither window nor terminal
 # (error ENOTTY: the low 16 bits are 0x8066)
 proc gpg::no_window {status} {
     foreach line $status {
-        if {[regexp {^\[GNUPG:\] ERROR \S+ ([0-9]+)} $line -> code]
+        if {[regexp {^\[GNUPG:\] (?:ERROR|FAILURE) \S+ ([0-9]+)} $line -> code]
                 && ($code & 0xFFFF) == 0x8066} {
             return 1
         }
@@ -424,9 +433,39 @@ proc gpg::no_window {status} {
     return 0
 }
 
-# 1 if KielMail was started from a terminal. Only terminals have "-mode".
-proc gpg::has_terminal {} {
-    return [expr {![catch {chan configure stdin -mode}]}]
+# The terminal KielMail was started from, "" if there is none
+proc gpg::terminal {} {
+    if {[catch {exec tty <@ stdin} name] || ![string match /dev/* $name]} {
+        return ""
+    }
+    return $name
+}
+
+# --- Decrypting ------------------------------------------------------------------------
+
+# Start decrypting. Only the encrypted part goes into a temporary file;
+# the plain text comes back through a pipe.
+proc gpg::decrypt {file done} {
+    if {[catch {
+        lassign [two_parts [read_file $file]] part1 part2
+        typed_body $part1 application/pgp-encrypted
+        set data [typed_body $part2 application/octet-stream]
+        set out [file tempfile data_file kielmail-gpg]
+        fconfigure $out -translation binary
+        puts -nonewline $out $data
+        close $out
+    }]} {
+        after idle [list {*}$done [dict create ok 0 plain "" signature "" \
+            error [mc "The mail is not built like an encrypted mail."]]]
+        return
+    }
+    ask [list --decrypt $data_file] "" [list gpg::decrypted $file $data_file $done]
+}
+
+# gpg has decrypted (or not)
+proc gpg::decrypted {file data_file done plain status} {
+    file delete $data_file
+    {*}$done [decrypt_result $status $plain $file]
 }
 
 # The result of a decryption. The text only counts if gpg says that all of
@@ -440,7 +479,7 @@ proc gpg::decrypt_result {status plain file} {
     }
     if {"DECRYPTION_OKAY" ni $words || "DECRYPTION_FAILED" in $words
             || "BADMDC" in $words || $plain eq ""} {
-        return [dict create ok 0 plain "" signature "" error [failure $status $words]]
+        return [dict create ok 0 plain "" signature "" error [failure $status $words [mc "The mail could not be decrypted. It may be damaged."]]]
     }
     # Signed and encrypted in one step ...
     set signature ""
@@ -469,22 +508,62 @@ proc gpg::plain_is_signed {plain} {
     return [string equal -nocase [string trim $protocol " \"\r\n"] application/pgp-signature]
 }
 
-# Why decrypting failed, in words
-proc gpg::failure {status words} {
+# Why gpg failed, in words. fallback: the text if nothing better is known.
+proc gpg::failure {status words fallback} {
     foreach line $status {
-        # [GNUPG:] ERROR <where> <code>; the low 16 bits are the error
-        if {[regexp {^\[GNUPG:\] ERROR \S+ ([0-9]+)} $line -> code]} {
+        # ERROR or FAILURE <where> <code>; the low 16 bits are the error
+        if {[regexp {^\[GNUPG:\] (?:ERROR|FAILURE) \S+ ([0-9]+)} $line -> code]} {
             switch -- [expr {$code & 0xFFFF}] {
-                99 { return [mc "Decrypting was cancelled."] }
+                99 { return [mc "The passphrase prompt was cancelled."] }
                 11 { return [mc "The passphrase was wrong."] }
                 32870 { return [mc "GnuPG could not ask for the passphrase. Please set up a graphical pinentry program."] }
             }
         }
     }
+    if {"INV_SGNR" in $words || "NO_SGNR" in $words} {
+        return [mc "The GnuPG key of this account cannot be used for signing."]
+    }
     if {"NO_SECKEY" in $words} {
         return [mc "You do not have the secret key for this mail."]
     }
-    return [mc "The mail could not be decrypted. It may be damaged."]
+    return $fallback
+}
+
+# --- Signing ---------------------------------------------------------------------------
+
+# Sign in the background. data: the part to sign, with CRLF line ends.
+# done is called with a dict: ok, signature, micalg, error.
+proc gpg::sign {data key done} {
+    if {![regexp {^[0-9A-Fa-f]{40,64}$} $key]} {
+        after idle [list {*}$done [dict create ok 0 signature "" micalg "" \
+            error [mc "The GnuPG key of this account cannot be used for signing."]]]
+        return
+    }
+    ask [list --armor --detach-sign --local-user $key] $data [list gpg::signed $done]
+}
+
+# gpg has signed (or not)
+proc gpg::signed {done output status} {
+    set words {}
+    set micalg ""
+    foreach line $status {
+        if {[regexp {^\[GNUPG:\] (\S+)} $line -> word]} {
+            lappend words $word
+        }
+        # SIG_CREATED <type> <key algorithm> <hash algorithm> ...
+        if {[regexp {^\[GNUPG:\] SIG_CREATED D \d+ (\d+) } $line -> hash]} {
+            set names {2 sha1 8 sha256 9 sha384 10 sha512 11 sha224}
+            if {[dict exists $names $hash]} {
+                set micalg pgp-[dict get $names $hash]
+            }
+        }
+    }
+    if {$micalg eq "" || ![string match "-----BEGIN PGP SIGNATURE-----*" $output]} {
+        {*}$done [dict create ok 0 signature "" micalg "" \
+            error [failure $status $words [mc "The mail could not be signed."]]]
+        return
+    }
+    {*}$done [dict create ok 1 signature $output micalg $micalg error ""]
 }
 
 # A fingerprint in groups of four, as GnuPG programs show it

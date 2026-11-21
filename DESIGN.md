@@ -464,6 +464,17 @@ Von oben nach unten:
 - Beim Senden prüft KielMail, ob die Trennzeile vor der Signatur genau
   `-- ` lautet, und korrigiert sie notfalls.
 
+### Signieren
+
+- Umschaltknopf **Signieren** in der Werkzeugleiste, nur mit `gpg`. Er ist
+  vorbelegt mit „Standardmäßig signieren“ des Kontos und folgt beim Wechsel
+  des Absenders dem neuen Konto. Ohne Schlüssel im Konto ist er ausgegraut.
+- Gesendet wird PGP/MIME (`multipart/signed`), mit Text und Anhängen. Die
+  Signatur schützt diese Inhalte, **nicht** Betreff und Empfänger.
+- Die Passphrase fragt `gpg-agent` ab. Bricht man ab oder schlägt das Signieren
+  fehl, wird **nichts gesendet** und das Fenster bleibt offen.
+- `signature.asc` erscheint in der Karte nicht als Anhang.
+
 ### Verschlüsseln
 
 - Nur möglich, wenn für **alle** Empfänger ein öffentlicher Schlüssel

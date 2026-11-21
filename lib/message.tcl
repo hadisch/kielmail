@@ -190,7 +190,8 @@ proc message::parse_attachments {text} {
     set result {}
     foreach line [split $text \n] {
         if {[regexp {^\s*([0-9]+): (\S+) size=([0-9]+) name="(.*)"$} $line \
-                -> part type size name] && $name ne ""} {
+                -> part type size name] && $name ne ""
+                && ![string equal -nocase $type application/pgp-signature]} {
             lappend result [dict create part $part type $type size $size name $name]
         }
     }

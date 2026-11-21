@@ -165,6 +165,46 @@ proc outgoing::build {fields} {
 
 # Run mmime with the text on stdin; returns its output.
 # Without -r it reads "#type path" lines; only built by KielMail itself.
+# Split a finished mail into its outer header lines and the part that gets
+# signed: the Content-* lines with the body. Returns {outer entity}.
+proc outgoing::split_entity {mail} {
+    set mark [string first \n\n $mail]
+    set outer {}
+    set inner {}
+    set in_entity 0
+    foreach line [split [string range $mail 0 $mark-1] \n] {
+        # A folded line belongs to the header before it
+        if {![regexp {^[ \t]} $line]} {
+            set in_entity [regexp -nocase {^content-[^:]*:} $line]
+        }
+        if {$in_entity} {
+            lappend inner $line
+        } else {
+            lappend outer $line
+        }
+    }
+    return [list [join $outer \n] "[join $inner \n]\n\n[string range $mail $mark+2 end]"]
+}
+
+# The signed mail (PGP/MIME, RFC 3156). entity must stay byte for byte as
+# it was signed; the line break before a boundary belongs to the boundary.
+proc outgoing::wrap_signed {outer entity signature micalg} {
+    # A boundary that does not occur in the signed part
+    set boundary kielmail-[format %08x [expr {int(rand() * 0xFFFFFFFF)}]][clock microseconds]
+    while {[string first $boundary $entity] >= 0} {
+        append boundary x
+    }
+    set mail "$outer\n"
+    append mail "Content-Type: multipart/signed; micalg=$micalg;\n"
+    append mail " protocol=\"application/pgp-signature\"; boundary=\"$boundary\"\n\n"
+    append mail "--$boundary\n$entity\n--$boundary\n"
+    append mail "Content-Type: application/pgp-signature; name=\"signature.asc\"\n"
+    append mail "Content-Description: OpenPGP digital signature\n"
+    append mail "Content-Disposition: attachment; filename=\"signature.asc\"\n\n"
+    append mail [string trimright $signature] "\n--$boundary--\n"
+    return $mail
+}
+
 proc outgoing::mmime_call {options input} {
     if {[catch {exec -ignorestderr mmime {*}$options << $input} output]} {
         error [mc "The mail could not be built: %s" $output]

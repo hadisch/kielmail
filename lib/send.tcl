@@ -129,8 +129,46 @@ proc send::start {w} {
     variable recipients
     set recipients($w) [dict create to [dict get $fields to] cc [dict get $fields cc]]
 
-    # msmtp in the background; the window waits, the program goes on
+    # The window waits, the program goes on
     busy $w 1
+    if {[compose::wants_signing $w]} {
+        mainwindow::status [mc "Signing the mail …"]
+        lassign [outgoing::split_entity $mail] outer entity
+        gpg::sign [string map {\n \r\n} $entity] [accounts::get $id gpg_key] \
+            [list send::signed $w $id $outer $entity]
+        return
+    }
+    transmit $w $id $mail
+}
+
+# gpg has signed the mail (or not). If the window was closed in the
+# meantime, the mail was discarded: then nothing is sent.
+proc send::signed {w id outer entity result} {
+    if {![winfo exists $w]} {
+        forget $w
+        return
+    }
+    if {![dict get $result ok]} {
+        forget $w
+        busy $w 0
+        mainwindow::status ""
+        tk_messageBox -parent $w -icon error -title [mc "Send"] \
+            -message [mc "The mail could not be signed."] -detail [dict get $result error]
+        return
+    }
+    transmit $w $id [outgoing::wrap_signed $outer $entity \
+        [dict get $result signature] [dict get $result micalg]]
+}
+
+# Forget what was noted for a mail that is not sent
+proc send::forget {w} {
+    variable draft_of
+    variable recipients
+    unset -nocomplain draft_of($w) recipients($w)
+}
+
+# Give the finished mail to msmtp, in the background
+proc send::transmit {w id mail} {
     set cmd [list msmtp -C [toolconf::msmtprc] -a $id -t --remove-bcc-headers=on]
     if {[catch {open |[concat $cmd [list 2>@1]] r+} fd]} {
         busy $w 0
