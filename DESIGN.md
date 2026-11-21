@@ -1210,8 +1210,8 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
   Unterhaltung**, in welchem Ordner sie auch liegen, **außer auf die in
   Gesendet** (eigene Antworten bleiben dort, wie in Abschnitt 17).
 - Liegt eine Unterhaltung **nur** in Gesendet, wirkt die Aktion dort.
-- Vorerst bleiben auch **Entwürfe und Vorlagen** unberührt, damit eine
-  angefangene Antwort nicht mitarchiviert wird (offener Punkt, Abschnitt 24).
+- Auch **Entwürfe und Vorlagen** bleiben unberührt, damit eine
+  angefangene Antwort nicht mitarchiviert oder mitgelöscht wird.
 - Mails, die schon im Archiv oder im Zielordner liegen, bleiben, wo sie sind.
 - Bleibt die Unterhaltung danach in den Treffern (z. B. nach dem
   Archivieren), wird die nächste Unterhaltung ausgewählt.
@@ -1408,8 +1408,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Eigener Editor als Normalfall, externer nur wenn eingestellt (Abschnitt 8)
 - [x] Suche: Aktionen auf Unterhaltungen aus mehreren Ordnern (Abschnitt 20)
 - [x] Suche: Einfache Wörter finden auch Empfänger (Abschnitt 20)
-- [ ] Suche: Sollen Aktionen auf ganze Unterhaltungen auch Entwürfe und Vorlagen
-  der Unterhaltung erfassen? Vorerst bleiben sie unberührt (Abschnitt 20).
+- [x] Suche: Aktionen auf Unterhaltungen lassen Entwürfe und Vorlagen unberührt (Abschnitt 20)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
