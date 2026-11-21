@@ -163,6 +163,7 @@ proc compose::header {w} {
     # Bcc: normally hidden (DESIGN.md section 8)
     ttk::label $h.lbcc -text [mc "Bcc:"]
     ttk::entry $h.bcc -textvariable ::compose::data($w,bcc)
+    completion::attach $h.bcc
     grid $h.lbcc $h.bcc - -sticky ew -pady 2
 
     ttk::label $h.lsubject -text [mc "Subject:"]

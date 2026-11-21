@@ -309,9 +309,10 @@ Von oben nach unten:
 2. **Kopffelder:**
    - Von: Auswahlliste der Konten. Bei Antworten ist das Konto
      vorgewählt, auf dem die beantwortete Mail eingegangen ist.
-   - An, Kopie: mit Adressvervollständigung (Abschnitt 14).
+   - An, Kopie, Blindkopie: mit Adressvervollständigung (Abschnitt 14).
    - Blindkopie: normalerweise ausgeblendet, bei Bedarf einblendbar
-     (Knopf „Blindkopie“ rechts neben Kopie). Ausgeblendet wird sie
+     (Knopf „Blindkopie“ rechts neben Kopie). Ihre Adressen werden nie
+     gesammelt. Ausgeblendet wird sie
      auch nicht verschickt.
    - Betreff.
    - Anhänge: Zeile nur sichtbar, wenn es Anhänge gibt; jeder Anhang
@@ -1417,8 +1418,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Suche: Aktionen auf Unterhaltungen aus mehreren Ordnern (Abschnitt 20)
 - [x] Suche: Einfache Wörter finden auch Empfänger (Abschnitt 20)
 - [x] Suche: Aktionen auf Unterhaltungen lassen Entwürfe und Vorlagen unberührt (Abschnitt 20)
-- [ ] Adressvervollständigung auch im Feld Blindkopie? Abschnitt 8 nennt nur
-  An und Kopie, deshalb ist sie dort vorerst nicht aktiv.
+- [x] Adressvervollständigung auch im Feld Blindkopie (Abschnitte 8 und 14)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

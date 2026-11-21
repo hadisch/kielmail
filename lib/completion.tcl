@@ -1,4 +1,4 @@
-# KielMail - address completion in the fields To and Cc (DESIGN.md, section 14)
+# KielMail - address completion in To, Cc and Bcc (DESIGN.md, section 14)
 #
 # Type a part of a name or an address, then press Tab:
 #   one hit        it is inserted at once
