@@ -787,7 +787,9 @@ nur eine Vervollständigung bei der Eingabe von Adressen, wie bei Mutt.
    Das CardDAV-Adressbuch wird von KielMail nie verändert.
    **Erstbefüllung:** Beim ersten Einrichten eines Kontos geht KielMail
    nach dem ersten Abruf einmalig den Gesendet-Ordner durch und übernimmt
-   alle Empfänger (An, Kopie) nach denselben Regeln.
+   alle Empfänger (An, Kopie) nach denselben Regeln. Das gilt auch für
+   Konten, die es schon gab, als die Sammlung dazukam. Blindkopien werden
+   nie gesammelt.
 
 ### Bedienung
 

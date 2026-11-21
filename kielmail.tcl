@@ -89,6 +89,8 @@ source -encoding utf-8 [file join $root lib drafts.tcl]
 source -encoding utf-8 [file join $root lib templates.tcl]
 # External editor: command and terminal, only if set by the user
 source -encoding utf-8 [file join $root lib exteditor.tcl]
+# Collected addresses of recipients
+source -encoding utf-8 [file join $root lib contacts.tcl]
 # Dialog "About KielMail"
 source -encoding utf-8 [file join $root lib about.tcl]
 # Dialog "Preferences"

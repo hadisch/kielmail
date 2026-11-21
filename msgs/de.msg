@@ -183,6 +183,9 @@
 ::msgcat::mcset de "Fetching mail failed." "Der Abruf der Mails ist fehlgeschlagen."
 ::msgcat::mcset de "mbsync ended with an error." "mbsync wurde mit einem Fehler beendet."
 
+# --- Collected addresses (lib/contacts.tcl) ---
+::msgcat::mcset de "The mail was sent, but its recipients could not be remembered." "Die Mail wurde gesendet, aber die Empfänger konnten nicht gemerkt werden."
+
 # --- About (lib/about.tcl) ---
 ::msgcat::mcset de "About KielMail" "Über KielMail"
 ::msgcat::mcset de "Version %s" "Version %s"

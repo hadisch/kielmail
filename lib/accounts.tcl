@@ -45,6 +45,7 @@ namespace eval accounts {
         carddav_url     ""
         carddav_user    ""
         carddav_minutes 60
+        addresses_collected 0
     }
     # Folders below the home directory
     variable maildir_root   [file join $::env(HOME) .local share kielmail mail]

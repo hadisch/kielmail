@@ -59,18 +59,31 @@ proc reply::entry {name address} {
 proc reply::addresses {file header} {
     set result {}
     foreach raw [send::split_addresses [raw_header $file $header]] {
-        # Old form "a@x.de (Name)": the comment is not part of the address
-        regsub {\s*\([^()]*\)\s*$} $raw "" raw
-        set address [send::address_of $raw]
-        # Skips e.g. "undisclosed-recipients:"
-        if {![accounts::valid_address $address]} {
-            continue
+        set parsed [parse_entry $raw]
+        if {$parsed ne ""} {
+            lappend result $parsed
         }
-        set name ""
-        regexp {^(.*)<[^<>]*>\s*$} $raw -> name
-        lappend result [entry [decode $name] $address]
     }
     return $result
+}
+
+# One raw entry of a header as "Name <address>"; "" if it has no valid
+# address. Only the name is decoded, after the header has been split.
+proc reply::parse_entry {raw} {
+    # Old form "a@x.de (Name)": the comment is not part of the address
+    regsub {\s*\([^()]*\)\s*$} $raw "" raw
+    set address [send::address_of $raw]
+    # Skips e.g. "undisclosed-recipients:"
+    if {![accounts::valid_address $address]} {
+        return ""
+    }
+    set name ""
+    regexp {^(.*)<[^<>]*>\s*$} $raw -> name
+    # mhdr is only needed for encoded names
+    if {[string first "=?" $name] >= 0} {
+        set name [decode $name]
+    }
+    return [entry $name $address]
 }
 
 # --- Recipients ---------------------------------------------------------------------------

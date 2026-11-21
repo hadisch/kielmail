@@ -125,6 +125,9 @@ proc send::start {w} {
     # Remember the draft now: the window may be closed while sending
     variable draft_of
     set draft_of($w) [compose::draft $w]
+    # The same for the recipients: they are remembered once the mail is out
+    variable recipients
+    set recipients($w) [dict create to [dict get $fields to] cc [dict get $fields cc]]
 
     # msmtp in the background; the window waits, the program goes on
     busy $w 1
@@ -193,6 +196,15 @@ proc send::sent {w id mail} {
         unset draft_of($w)
     }
     mainwindow::status [mc "The mail was sent."]
+    # Collected addresses (lib/contacts.tcl). A problem there is only a
+    # note: the mail itself is out.
+    variable recipients
+    if {[info exists recipients($w)]} {
+        if {[catch {contacts::remember $recipients($w)}]} {
+            mainwindow::status [mc "The mail was sent, but its recipients could not be remembered."]
+        }
+        unset recipients($w)
+    }
     # The copy goes to the server with the next fetch, 5 seconds from now
     foldertree::fill
     if {$convlist::id eq $id} {
