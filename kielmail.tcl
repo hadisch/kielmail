@@ -13,7 +13,7 @@
 #  has been checked (DESIGN.md, section 22).
 
 # Version of KielMail: major.feature.fix (see CLAUDE.md)
-set version 0.5.0
+set version 0.6.0
 
 # Folder of this script = root of the repository
 set root [file dirname [file normalize [info script]]]
