@@ -1,14 +1,21 @@
 # KielMail - search with notmuch (DESIGN.md, section 20)
 #
-# This step: keep the search index up to date. After every fetch
+# Index: after every fetch
 #   notmuch new --quiet
 # runs in the background (open | with fileevent), so the window can
 # still be used. notmuch only reads the mails, it never changes them
 # (settings in toolconf::write_notmuch).
 #
+# Query: notmuch finds the mails, threads.tcl groups them into
+# conversations, exactly as for a folder.
+#
 # Usage:
-#   search::update_index  ;# bring the index up to date
-#   search::show_error    ;# click on the error in the status line
+#   search::update_index    ;# bring the index up to date
+#   search::show_error      ;# click on the error in the status line
+#   search::find <id> <text> ;# conversations with a hit, newest first;
+#                            ;# raises an error if the search fails
+# A conversation is a dict as in threads.tcl, with one more key:
+#   found   the folders in which the hits lie
 
 namespace eval search {
     variable running 0     ;# 1 while notmuch new is running
@@ -110,4 +117,151 @@ proc search::show_error {} {
     variable last_error
     tk_messageBox -parent . -icon error -title "KielMail" \
         -message [mc "The search index could not be updated."] -detail $last_error
+}
+
+# --- Query ---------------------------------------------------------------------------
+
+# Search one account. text: words or notmuch syntax, as typed by the user.
+proc search::find {id text} {
+    variable running
+    variable first
+
+    set text [string trim $text]
+    if {$text eq ""} {
+        return {}
+    }
+    # No index yet, or the first build is still running
+    set index [file join [toolconf::notmuch_db] xapian]
+    if {![file isdirectory $index] || ($running && $first)} {
+        error [mc "The search index is not ready yet."]
+    }
+    refresh
+
+    # 1. The mails with a hit, and the conversations they belong to
+    set query [build_query $id $text]
+    set hits [allowed $id [split [exec -ignorestderr notmuch search --output=files $query] \n]]
+    if {[llength $hits] == 0} {
+        return {}
+    }
+    set ids [split [exec -ignorestderr notmuch search --output=threads $query] \n]
+
+    # 2. All mails of these conversations, also those without a hit
+    set files [allowed $id [thread_files $ids]]
+
+    # 3. Group them. Nothing is "shown" as a folder: dir is empty.
+    set standard [folders::standard $id]
+    set sent_dir ""
+    if {[dict exists $standard sent]} {
+        set sent_dir [folders::path $id [dict get $standard sent]]
+    }
+    set conversations [threads::build [list mthread -r] [join $files \n] "" 0 $sent_dir]
+
+    # 4. Note where the hits lie. mthread may group a little differently
+    #    than notmuch: a part without any hit is left out.
+    set is_hit [dict create]
+    foreach file $hits {
+        dict set is_hit $file 1
+    }
+    set result {}
+    foreach conversation $conversations {
+        set found {}
+        foreach file [dict get $conversation files] {
+            if {[dict exists $is_hit $file]} {
+                set name [folder_name $id $file]
+                if {$name ni $found} {
+                    lappend found $name
+                }
+            }
+        }
+        if {[llength $found] > 0} {
+            dict set conversation found $found
+            lappend result $conversation
+        }
+    }
+    return $result
+}
+
+# Moved or renamed mails (e.g. marked as read) have a new file name, so
+# the index is brought up to date first. This is quick, as only changes
+# are read. Not while mbsync or the background run is at work.
+proc search::refresh {} {
+    variable running
+    if {$running || $fetch::running ne ""} {
+        return
+    }
+    catch {exec -ignorestderr notmuch new --quiet </dev/null}
+}
+
+# The query for notmuch: the input in brackets, limited to the account,
+# without spam and trash. "allowed" checks the result once more, because
+# brackets in the input could end this bracket early.
+proc search::build_query {id text} {
+    set query "($text) and path:\"[quoted $id]/**\""
+    set standard [folders::standard $id]
+    foreach role {spam trash} {
+        if {[dict exists $standard $role]} {
+            set folder [dict get $standard $role]
+            append query " and not path:\"[quoted $id/$folder]/**\""
+        }
+    }
+    return $query
+}
+
+# Inside a quoted phrase of notmuch, " is written as ""
+proc search::quoted {text} {
+    return [string map {\" \"\"} $text]
+}
+
+# All files of the given conversations ("thread:..."). Asked in small
+# groups, because a command line cannot be arbitrarily long.
+proc search::thread_files {ids} {
+    set files {}
+    for {set i 0} {$i < [llength $ids]} {incr i 100} {
+        set group [lrange $ids $i [expr {$i + 99}]]
+        set found [exec -ignorestderr notmuch search --output=files [join $group " or "]]
+        lappend files {*}[split $found \n]
+    }
+    return $files
+}
+
+# Keep only existing files inside the account, outside spam and trash.
+# This check decides, whatever the query said.
+proc search::allowed {id files} {
+    set standard [folders::standard $id]
+    set blocked {}
+    foreach role {spam trash} {
+        if {[dict exists $standard $role]} {
+            lappend blocked [folders::path $id [dict get $standard $role]]/
+        }
+    }
+    set top [accounts::maildir $id]/
+    set result {}
+    foreach file $files {
+        if {![starts_with $file $top] || ![file isfile $file]} {
+            continue
+        }
+        set keep 1
+        foreach dir $blocked {
+            if {[starts_with $file $dir]} {
+                set keep 0
+                break
+            }
+        }
+        if {$keep} {
+            lappend result $file
+        }
+    }
+    return [lsort -unique $result]
+}
+
+# 1 if the text begins with the prefix (taken literally, no patterns)
+proc search::starts_with {text prefix} {
+    return [string equal -length [string length $prefix] $text $prefix]
+}
+
+# Name of the folder of a mail, e.g. "INBOX/Vereine"
+proc search::folder_name {id file} {
+    set dir [file dirname [file dirname $file]]
+    set top [accounts::maildir $id]/
+    return [string range $dir [string length $top] end]
 }

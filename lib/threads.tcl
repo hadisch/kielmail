@@ -10,6 +10,7 @@
 #
 # Usage:
 #   threads::load <id> <folder>     ;# list of conversations, newest first
+#   threads::build ...              ;# the same from a list of files (search)
 #   threads::preview <file>         ;# first line of text of a mail
 #
 # A conversation is a dict with the keys:
@@ -45,6 +46,18 @@ proc threads::load {id folder} {
     if {$sent_folder ne "" && $sent_folder ne $folder} {
         lappend cmd -S [folders::path $id $sent_folder]
     }
+    return [build $cmd $list $dir [expr {$folder eq $sent_folder}] ""]
+}
+
+# Turn a list of mail files (one per line) into conversations, newest
+# first. Used for a folder (threads::load) and for search results.
+#   cmd       the mthread command
+#   list      the mail files, one per line
+#   dir       path of the shown folder; "" = search, no folder is shown
+#   in_sent   1 when the sent folder itself is shown
+#   sent_dir  only for search: path of the sent folder. "here" is then
+#             every mail outside of it (DESIGN.md, section 20).
+proc threads::build {cmd list dir in_sent sent_dir} {
     if {[catch {exec -ignorestderr {*}$cmd << $list} threaded] || $threaded eq ""} {
         return {}
     }
@@ -84,9 +97,11 @@ proc threads::load {id folder} {
         if {[catch {clock scan [string trim $date] -format "%Y-%m-%d %H:%M:%S"} time]} {
             set time [file mtime $file]
         }
+        # Folder of the mail: the file lies in <folder>/cur or <folder>/new
+        set home [file dirname [file dirname $file]]
+        set here [expr {$dir ne "" ? $home eq $dir : $home ne $sent_dir}]
         lappend mails [dict create time $time file $file \
-            flags [string trim $flags] from $from subject $subject \
-            here [expr {[file dirname [file dirname $file]] eq $dir}]]
+            flags [string trim $flags] from $from subject $subject here $here]
     }
     if {[llength $mails] > 0} {
         lappend threads $mails
@@ -108,7 +123,12 @@ proc threads::load {id folder} {
     # 6. One dict per conversation; only those with a mail in this folder
     set result {}
     foreach mails $threads {
-        set conversation [summary $mails [expr {$folder eq $sent_folder}] $kinds]
+        set conversation [summary $mails $in_sent $kinds]
+        # Search: a conversation that lies only in the sent folder
+        # is acted on there (DESIGN.md, section 20)
+        if {$dir eq "" && [llength [dict get $conversation here]] == 0} {
+            dict set conversation here [dict get $conversation files]
+        }
         if {[llength [dict get $conversation here]] > 0} {
             lappend result $conversation
         }
