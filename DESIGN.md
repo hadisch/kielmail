@@ -188,6 +188,14 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
 - Auch **zugeklappte Mails und ausgeblendete Zitate** werden durchsucht.
   Ein Treffer dort klappt die Stelle automatisch auf.
 
+### Text markieren und kopieren
+
+- Text wird mit der Maus markiert und mit `Strg+C`, über Bearbeiten →
+  Kopieren oder per **Rechtsklick → Kopieren** kopiert. Das Menü im Text
+  bietet außerdem „Alles markieren“.
+- Lädt KielMail die Liste neu (z. B. nach einem Abruf), bleibt die
+  Markierung erhalten.
+
 ### Links
 
 - `http://`, `https://` und `mailto:` im Mailtext werden unterstrichen, ein

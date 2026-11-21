@@ -70,7 +70,15 @@ proc cardview::show {conversation id folder} {
     set new_files [dict get $conversation files]
     set new_key [threads::uid [lindex $new_files 0]]
     set same [expr {$new_key eq $key}]
+    # The list was only loaded again (e.g. after a fetch) and the mails are
+    # the same: nothing to draw, so marked text stays marked
+    if {$same && $new_files eq $files} {
+        return
+    }
     set position [lindex [$t yview] 0]
+    # A mail was renamed (e.g. marked as read): the text may be the same
+    set old_text [$t get 1.0 end]
+    set old_marked [$t tag ranges sel]
     if {!$same} {
         # Another conversation: open the unread mails and the newest one
         array unset expanded
@@ -87,6 +95,10 @@ proc cardview::show {conversation id folder} {
     # Same title as in the list: subject of the first mail without "Re:"
     set subject [dict get $conversation subject]
     render
+    # Same text as before: the marked part stays marked
+    if {$same && [llength $old_marked] > 0 && [$t get 1.0 end] eq $old_text} {
+        $t tag add sel {*}$old_marked
+    }
     # Same conversation: where it was; another one: from the top (title,
     # then the closed cards, one line each, then the open ones)
     $t yview moveto [expr {$same ? $position : 0}]
@@ -455,7 +467,16 @@ proc cardview::context_menu {x y rootx rooty} {
     variable files
     variable attachment
     set t .right.t
+    if {[llength $files] == 0} {
+        return                           ;# no mail shown
+    }
+    focus $t                             ;# "Copy" works on the focus
     set tags [$t tag names [$t index @$x,$y]]
+    # On marked text: copy it, wherever it is
+    if {"sel" in $tags} {
+        text_menu $rootx $rooty
+        return
+    }
     # On the badge of an attachment: open or save it
     foreach tag $tags {
         if {[regexp {^att([0-9]+)$} $tag -> k]} {
@@ -472,7 +493,9 @@ proc cardview::context_menu {x y rootx rooty} {
             return
         }
     }
+    # In the text of a mail: copy and select all
     if {"head" ni $tags} {
+        text_menu $rootx $rooty
         return
     }
     foreach tag $tags {
@@ -651,6 +674,18 @@ proc cardview::click {x y} {
             return
         }
     }
+}
+
+# Right-click menu for text: "Copy" only if something is marked
+proc cardview::text_menu {rootx rooty} {
+    set t .right.t
+    set m $t.textmenu
+    destroy $m
+    menu $m -tearoff 0
+    set state [expr {[llength [$t tag ranges sel]] > 0 ? "normal" : "disabled"}]
+    $m add command -label [mc "Copy"] -state $state -command action::copy
+    $m add command -label [mc "Select all"] -command action::select_all
+    tk_popup $m $rootx $rooty
 }
 
 # --- Links (lib/links.tcl) ---------------------------------------------------------------
