@@ -1572,8 +1572,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] GnuPG: Abzeichen, Entschlüsseln per Klick, nur PGP/MIME (Abschnitt 4)
 - [x] GnuPG: Rückfrage bei unbestätigten Schlüsseln, keine verschlüsselten Entwürfe (Abschnitt 8)
 - [x] GnuPG: Externer Editor ist bei „Verschlüsseln“ gesperrt (Abschnitt 8)
-- [ ] Start über `kielmail.desktop`: Es öffnet sich trotzdem ein Terminal. Dieter
-  möchte das später klären (gemeldet am 21.11.2026).
+- [x] Start über das Anwendungsmenü ohne Terminal (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
