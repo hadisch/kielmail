@@ -330,4 +330,4 @@
 ::msgcat::mcset de "Date:" "Datum:"
 ::msgcat::mcset de "The attachments could not be copied: %s" "Die Anhänge konnten nicht kopiert werden: %s"
 ::msgcat::mcset de "These attachments could not be copied:" "Diese Anhänge konnten nicht kopiert werden:"
-::msgcat::mcset de "These forwarded attachments could start a program. Send them anyway?" "Diese weitergeleiteten Anhänge könnten ein Programm starten. Trotzdem senden?"
+::msgcat::mcset de "These attachments could start a program. Send them anyway?" "Diese Anhänge könnten ein Programm starten. Trotzdem senden?"

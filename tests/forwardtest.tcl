@@ -141,6 +141,26 @@ set target [file join $home kontrolle]
 attach::write_part $out [dict get [lindex $parts 2] part] $target
 expect "bytes in the built mail" [expr {[bytes_of $target] eq $bytes}] 1
 
+# --- Files that could start a program ---
+set dir [file join $home risiko]
+file mkdir $dir
+# Write a small test file, optionally with the execute permission
+proc risk_file {name content {mode 0600}} {
+    set path [file join $::dir $name]
+    set fd [open $path wb]
+    puts -nonewline $fd $content
+    close $fd
+    file attributes $path -permissions $mode
+    return $path
+}
+expect "ending .sh"          [attach::is_risky_file [risk_file a.sh "echo\n"]] 1
+expect "script without ending" [attach::is_risky_file [risk_file skript "#!/bin/sh\n"]] 1
+expect "script called .txt"  [attach::is_risky_file [risk_file b.txt "#!/bin/sh\n"]] 1
+expect "program called .pdf" [attach::is_risky_file [risk_file c.pdf "\x7fELF\x02"]] 1
+expect "execute permission"  [attach::is_risky_file [risk_file d.txt "text\n" 0700]] 1
+expect "normal text"         [attach::is_risky_file [risk_file e.txt "text\n"]] 0
+expect "empty file"          [attach::is_risky_file [risk_file f.txt ""]] 0
+
 # A mail without attachments makes no folder
 expect "no attachments" [forward::copy_attachments [mail ohne "From: j@example.org\nSubject: x\n${date}\nText\n"]] [list "" {} {}]
 

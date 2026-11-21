@@ -366,15 +366,13 @@ proc compose::fields {w} {
     return $fields
 }
 
-# Names of forwarded attachments that could start a program
-# (files the user added personally are not asked about)
-proc compose::risky_forwarded {w} {
+# Names of all attachments that could start a program, whether they
+# were forwarded or added by hand (DESIGN.md section 8)
+proc compose::risky_attachments {w} {
     variable data
     set result {}
     foreach file $data($w,attachments) {
-        if {$data($w,temp_folder) ne ""
-                && [file dirname $file] eq $data($w,temp_folder)
-                && [attach::is_risky [file tail $file]]} {
+        if {[attach::is_risky_file $file]} {
             lappend result [file tail $file]
         }
     }

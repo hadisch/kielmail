@@ -105,12 +105,12 @@ proc send::start {w} {
             return
         }
     }
-    # Forwarded attachments that could start a program: ask, default "no"
-    set risky [compose::risky_forwarded $w]
+    # Attachments that could start a program: ask, default "no"
+    set risky [compose::risky_attachments $w]
     if {[llength $risky] > 0} {
         set reply [tk_messageBox -parent $w -icon warning -type yesno -default no \
             -title [mc "Send"] \
-            -message [mc "These forwarded attachments could start a program. Send them anyway?"] \
+            -message [mc "These attachments could start a program. Send them anyway?"] \
             -detail [join $risky \n]]
         if {$reply ne "yes"} {
             return

@@ -49,6 +49,24 @@ proc attach::is_risky {name} {
     return [expr {$extension in $risky}]
 }
 
+# 1 if a file on disk could start a program. The name alone is not enough:
+# also the execute permission, and the start of the content ("#!" for
+# scripts, ELF for programs), which catches a script called "notiz.txt".
+proc attach::is_risky_file {path} {
+    if {[is_risky [file tail $path]] || [file executable $path]} {
+        return 1
+    }
+    # A file that cannot be read counts as harmless here: sending reports it
+    if {[catch {
+        set fd [open $path rb]
+        set start [read $fd 4]
+        close $fd
+    }]} {
+        return 0
+    }
+    return [expr {[string range $start 0 1] eq "#!" || $start eq "\x7fELF"}]
+}
+
 # A name that does not exist yet in the folder: "plan.pdf", "plan (2).pdf" ...
 proc attach::unique {folder name} {
     set root [file rootname $name]
