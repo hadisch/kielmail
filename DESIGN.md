@@ -796,7 +796,11 @@ nur eine Vervollständigung bei der Eingabe von Adressen, wie bei Mutt.
 - Teil von Name oder Adresse tippen, dann **Tab**.
 - Genau ein Treffer: wird sofort eingesetzt.
 - Mehrere Treffer: kleine Liste unter dem Feld, Auswahl mit Pfeiltasten
-  und Enter, Escape bricht ab.
+  (oder weiter mit Tab) und Enter oder per Klick, Escape bricht ab.
+  Weitertippen schließt die Liste.
+- Kein Treffer, leere Eingabe oder schon ein fertiger Eintrag: Tab
+  springt wie gewohnt ins nächste Feld.
+- Nach dem Einsetzen am Feldende folgt `, ` für den nächsten Empfänger.
 - Reihenfolge: zuerst Treffer aus dem Adressbuch, dann gesammelte
   Adressen, jeweils die zuletzt verwendeten zuerst.
 - Suche ohne Unterscheidung von Groß- und Kleinschreibung, in Name
@@ -1413,6 +1417,8 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Suche: Aktionen auf Unterhaltungen aus mehreren Ordnern (Abschnitt 20)
 - [x] Suche: Einfache Wörter finden auch Empfänger (Abschnitt 20)
 - [x] Suche: Aktionen auf Unterhaltungen lassen Entwürfe und Vorlagen unberührt (Abschnitt 20)
+- [ ] Adressvervollständigung auch im Feld Blindkopie? Abschnitt 8 nennt nur
+  An und Kopie, deshalb ist sie dort vorerst nicht aktiv.
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

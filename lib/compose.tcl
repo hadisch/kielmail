@@ -148,11 +148,13 @@ proc compose::header {w} {
 
     ttk::label $h.lto -text [mc "To:"]
     ttk::entry $h.to -textvariable ::compose::data($w,to)
+    completion::attach $h.to             ;# Tab completes addresses
     grid $h.lto $h.to - -sticky ew -pady 2
 
     # Cc, with a button on the right to show Bcc
     ttk::label $h.lcc -text [mc "Cc:"]
     ttk::entry $h.cc -textvariable ::compose::data($w,cc)
+    completion::attach $h.cc
     ttk::button $h.showbcc -text [mc "Bcc"] -style Toolbutton \
         -command [list compose::toggle_bcc $w]
     tooltip::add $h.showbcc [mc "Show or hide blind copy"]

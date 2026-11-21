@@ -91,6 +91,8 @@ source -encoding utf-8 [file join $root lib templates.tcl]
 source -encoding utf-8 [file join $root lib exteditor.tcl]
 # Collected addresses of recipients
 source -encoding utf-8 [file join $root lib contacts.tcl]
+# Address completion with Tab in the fields To and Cc
+source -encoding utf-8 [file join $root lib completion.tcl]
 # Dialog "About KielMail"
 source -encoding utf-8 [file join $root lib about.tcl]
 # Dialog "Preferences"
