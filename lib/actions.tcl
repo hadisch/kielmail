@@ -10,7 +10,6 @@ namespace eval action {}
 # These actions exist already, so that menus and keys can use them.
 # They do nothing yet and will be filled in later steps.
 foreach name {
-    preferences
     sync_contacts
     shortcuts about
     change_folder
@@ -170,6 +169,9 @@ proc action::send_event {event} {
         event generate $w $event
     }
 }
+
+# Ctrl+,: dialog "Preferences" (lib/prefs.tcl)
+proc action::preferences {} { prefs::show }
 
 # Ctrl+F: in a compose window the bar for find and replace (lib/editfind.tcl).
 # Searching in the main window comes in a later step.

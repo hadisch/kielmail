@@ -330,9 +330,14 @@ Von oben nach unten:
   Programm und sucht auch keines. `$VISUAL` und `$EDITOR` werden nicht
   ausgewertet.
 - Eingestellt werden der Befehl (z. B. `micro` oder `code --wait`) und,
-  ob er in einem Terminal läuft. Das Terminal ist `$TERMINAL` oder das
-  erste gefundene gängige Programm. Aufruf ohne Shell, mit einzelnen
-  Argumenten, die Datei als letztes Argument.
+  ob er in einem Terminal läuft (`external_editor`, `external_terminal`
+  in `[general]`). Das Terminal ist `$TERMINAL` oder das erste gefundene
+  aus `lib/exteditor.tcl`, jeweils mit den Optionen, die es auf das Ende
+  des Editors warten lassen. Aufruf ohne Shell, mit einzelnen Argumenten,
+  die Datei als letztes Argument.
+- Der Dialog „Einstellungen“ prüft beim Speichern, ob der Befehl lesbar
+  und vorhanden ist und ob es bei Bedarf ein Terminal gibt. Sonst bleibt
+  er mit einer Meldung offen.
 - Erst mit Eintrag erscheint der Knopf **„Im externen Editor
   bearbeiten“**, den man pro Mail anklickt.
 - Bearbeitet wird nur der Mailtext samt Zitat und Signatur, in einer

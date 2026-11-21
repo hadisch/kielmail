@@ -361,3 +361,15 @@
 ::msgcat::mcset de "Continued from the top" "Oben fortgesetzt"
 ::msgcat::mcset de "Continued from the bottom" "Unten fortgesetzt"
 ::msgcat::mcset de "%d replaced" "%d ersetzt"
+
+# --- Preferences and external editor (lib/prefs.tcl, lib/exteditor.tcl) ---
+::msgcat::mcset de "Preferences" "Einstellungen"
+::msgcat::mcset de "External editor" "Externer Editor"
+::msgcat::mcset de "You normally write in KielMail's own editor. Enter a command only if you also want to use another program. Without a command KielMail never starts one." "Normalerweise schreibst du im eigenen Editor von KielMail. Trage nur dann einen Befehl ein, wenn du zusätzlich ein anderes Programm nutzen möchtest. Ohne Befehl startet KielMail keines."
+::msgcat::mcset de "Command:" "Befehl:"
+::msgcat::mcset de "Run in a terminal" "Im Terminal starten"
+::msgcat::mcset de "Examples: micro or nano in a terminal, code --wait without one. A graphical editor must wait until the file is closed." "Beispiele: micro oder nano im Terminal, code --wait ohne Terminal. Ein grafischer Editor muss warten, bis die Datei geschlossen wird."
+::msgcat::mcset de "The preferences were saved." "Die Einstellungen wurden gespeichert."
+::msgcat::mcset de "The command cannot be read. Please check the quotation marks." "Der Befehl ist nicht lesbar. Bitte die Anführungszeichen prüfen."
+::msgcat::mcset de "The program \"%s\" was not found." "Das Programm „%s“ wurde nicht gefunden."
+::msgcat::mcset de "No terminal program was found. Please install one or set the variable TERMINAL." "Es wurde kein Terminalprogramm gefunden. Bitte eines installieren oder die Variable TERMINAL setzen."

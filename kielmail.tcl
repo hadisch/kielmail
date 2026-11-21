@@ -87,6 +87,10 @@ source -encoding utf-8 [file join $root lib forward.tcl]
 source -encoding utf-8 [file join $root lib drafts.tcl]
 # Templates for recurring mails
 source -encoding utf-8 [file join $root lib templates.tcl]
+# External editor: command and terminal, only if set by the user
+source -encoding utf-8 [file join $root lib exteditor.tcl]
+# Dialog "Preferences"
+source -encoding utf-8 [file join $root lib prefs.tcl]
 # Find and replace in the window for writing a mail
 source -encoding utf-8 [file join $root lib editfind.tcl]
 # Window for writing a mail
