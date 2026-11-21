@@ -23,7 +23,7 @@ set ::fetch_busy 0
 namespace eval fetch {
     proc busy {id} { return $::fetch_busy }
 }
-proc drafts::refresh {id} {}
+proc drafts::refresh {id folder {sync 1}} { lappend ::refreshed $sync }
 
 set failed 0
 # Compare a result with the expected value and print the outcome
@@ -199,6 +199,21 @@ expect "only the written text" [message::own_text $m] \
     "Erster Teil\n--- 3: text/plain size=6 name=\"falsch.txt\" ---\nbleibt\nZweiter Teil"
 expect "reply does not quote it" [string match "*INHALT*" [dict get [reply::fields $m 0] body]] 0
 file delete $m
+
+# --- Automatic save stays local; bring back an older version ---
+set ::refreshed {}
+set r [drafts::store [fields $privat "Bewusst gespeichert"] ""]
+set bytes [drafts::read_file $r]
+set auto [drafts::store [fields $privat "Automatisch"] $r 0]
+expect "local: no fetch planned" $::refreshed 0
+expect "one file after the automatic save" [llength [files $privat]] 1
+set back [drafts::restore $r $bytes]
+drafts::remove_now $auto
+expect "old version is back" [message::body [lindex [drafts::find $back] 0]] "Bewusst gespeichert"
+expect "bytes unchanged" [expr {[drafts::read_file $back] eq $bytes}] 1
+expect "one file after restoring" [llength [files $privat]] 1
+expect "missing draft reads empty" [drafts::read_file [list $privat Drafts gibtsnicht]] ""
+drafts::remove_now $back
 
 # Clean up and report
 file delete -force $home

@@ -23,6 +23,10 @@ foreach name {
 
 # Quit KielMail (Ctrl+Q, menu, closing the window)
 proc action::quit {} {
+    # Open compose windows with unsaved text: ask; "Cancel" stops quitting
+    if {![compose::close_all]} {
+        return
+    }
     mainwindow::save_geometry            ;# size and column widths for next time
     browser::cleanup                     ;# files written for the browser
     attach::cleanup                      ;# attachments copied for opening

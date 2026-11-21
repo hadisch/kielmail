@@ -385,7 +385,13 @@ Von oben nach unten:
 - **Zum Server** gehen Entwürfe nach „Entwurf speichern“, beim Schließen
   und mit dem normalen Abruf. Sie liegen dort unverschlüsselt.
 - Ein Fenster hat höchstens **einen** Entwurf: Jedes Speichern ersetzt
-  ihn. Nach dem Senden und beim Verwerfen wird er gelöscht.
+  ihn. Nach dem Senden wird er gelöscht.
+- **Schließen:** Ohne neue Änderungen schließt das Fenster ohne Frage.
+  Sonst: „Als Entwurf speichern“, „Verwerfen“ oder „Abbrechen“. Dasselbe
+  gilt für jedes offene Fenster beim Beenden von KielMail; „Abbrechen“
+  bricht das Beenden ab.
+- **Verwerfen** löscht nur die automatische Sicherung. Ein zuvor bewusst
+  gespeicherter Entwurf kommt in seiner alten Fassung zurück.
 - **Anhänge** werden im Entwurf mitgespeichert.
 - **Öffnen:** Im Entwürfe-Ordner mit `Enter`, Doppelklick oder über das
   Rechtsklickmenü, auf einer Karte auch über „Mehr“. Ein einfacher Klick

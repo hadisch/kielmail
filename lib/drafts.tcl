@@ -9,9 +9,12 @@
 # The start of the name stays, so the file is looked up every time.
 #
 # Usage:
-#   drafts::store <fields> <old>   ;# save, replace draft <old>; returns reference
-#   drafts::remove <reference>     ;# delete it (waits for a running fetch)
-#   drafts::refresh <id>           ;# show the change, fetch soon
+#   drafts::store <fields> <old> ?sync?  ;# save, replace draft <old>; returns reference
+#   drafts::remove <reference> ?sync?    ;# delete it (waits for a running fetch)
+#   drafts::read_file <reference>        ;# the saved mail as bytes, "" if missing
+#   drafts::restore <reference> <bytes>  ;# write a saved mail back as a draft
+#   drafts::refresh <id> <folder> ?sync? ;# show the change, fetch soon
+# sync = 0: stay local for now (the automatic save every minute)
 #   drafts::fields <file> <id> <folder>  ;# dict for compose::open_window
 #   drafts::is_draft <file>        ;# 1 if it is in the shown account's drafts
 #   drafts::open_file <file>       ;# open it in a compose window
@@ -41,7 +44,7 @@ proc drafts::find {reference} {
 # Save the fields of a compose window as a new draft. The old draft is
 # deleted only after the new one is safely written, so a failure never
 # loses text. Raises an error with a translated text on a problem.
-proc drafts::store {fields old} {
+proc drafts::store {fields old {sync 1}} {
     variable counter
     set id [dict get $fields id]
     set standard [folders::standard $id]
@@ -57,29 +60,59 @@ proc drafts::store {fields old} {
     set base "[clock seconds].[pid]_d$counter.[info hostname]"
     send::write_mail $dir "$base:2,DS" $mail
     if {$old ne ""} {
-        remove $old
+        remove $old $sync
     }
     return [list $id $folder $base]
 }
 
 # Delete a draft, but not while mbsync works on the account
-proc drafts::remove {reference} {
-    mailops::when_free [lindex $reference 0] [list drafts::remove_now $reference]
+proc drafts::remove {reference {sync 1}} {
+    mailops::when_free [lindex $reference 0] [list drafts::remove_now $reference $sync]
 }
 
 # Look the file up only now: mbsync may have renamed it in the meantime
-proc drafts::remove_now {reference} {
+proc drafts::remove_now {reference {sync 1}} {
+    lassign $reference id folder
     mailops::destroy [find $reference]
-    refresh [lindex $reference 0]
+    refresh $id $folder $sync
 }
 
-# Show the change in the left column and the list; fetch in 5 seconds
-proc drafts::refresh {id} {
-    foldertree::fill
-    if {$convlist::id eq $id} {
-        convlist::show $convlist::id $convlist::folder
+# The saved mail as bytes, to bring it back later ("" if it is missing)
+proc drafts::read_file {reference} {
+    set file [lindex [find $reference] 0]
+    if {$file eq ""} {
+        return ""
     }
-    mailops::sync_soon $id
+    set fd [open $file rb]
+    set bytes [read $fd]
+    close $fd
+    return $bytes
+}
+
+# Write a mail read with read_file back into its folder, as a new file.
+# Returns its reference.
+proc drafts::restore {reference bytes} {
+    variable counter
+    lassign $reference id folder
+    set dir [folders::path $id $folder]
+    folderops::make_maildir $dir
+    incr counter
+    set base "[clock seconds].[pid]_d$counter.[info hostname]"
+    send::write_mail $dir "$base:2,DS" $bytes
+    refresh $id $folder
+    return [list $id $folder $base]
+}
+
+# Show the change in the left column, and in the list if this folder is
+# shown there; with sync = 1 also fetch in 5 seconds
+proc drafts::refresh {id folder {sync 1}} {
+    foldertree::fill
+    if {$convlist::id eq $id && $convlist::folder eq $folder} {
+        convlist::show $id $folder
+    }
+    if {$sync} {
+        mailops::sync_soon $id
+    }
 }
 
 # --- Opening a draft again -----------------------------------------------------------------

@@ -16,6 +16,9 @@ namespace eval compose {
     variable data              ;# data(<w>,<key>), see above
     array set data {}
     variable last_dir $::env(HOME)       ;# folder of the last file dialog
+    variable autosave_ms 60000           ;# automatic save: every minute
+    variable timer ""                    ;# "after" id of the next automatic save
+    variable answer ""                   ;# button pressed in the closing dialog
 }
 
 # Open a window. id: account in "From"; fields (optional): dict with
@@ -41,6 +44,8 @@ proc compose::open_window {id {fields {}}} {
         ? [dict get $fields temp_folder] : ""}]
     set data($w,show_bcc) [expr {$data($w,bcc) ne ""}]
     set data($w,draft) ""      ;# reference of the saved draft (lib/drafts.tcl)
+    set data($w,auto) 0        ;# 1 = this draft comes from the automatic save
+    set data($w,original) ""   ;# {reference bytes}: the draft before that save
 
     toolbar $w
     header $w
@@ -89,6 +94,9 @@ proc compose::open_window {id {fields {}}} {
     $w.text see insert
     # The cursor in "To" when it is empty, otherwise in the text
     focus [expr {$data($w,to) eq "" ? "$w.h.to" : "$w.text"}]
+    # What the window holds now counts as "nothing changed yet"
+    set data($w,saved) [fields $w]
+    start_timer
     return $w
 }
 
@@ -286,10 +294,7 @@ proc compose::modified {w} {
         return
     }
     recolour $w
-    # Reset the flag, otherwise <<Modified>> does not come again; the
-    # window remembers that something changed
-    variable data
-    set data($w,changed) 1
+    # Reset the flag, otherwise <<Modified>> does not come again
     $w.text edit modified 0
 }
 
@@ -418,16 +423,102 @@ proc compose::risky_attachments {w} {
 # the window stays as it is, so nothing is lost. Returns 1 if saved.
 proc compose::save_draft {w} {
     variable data
-    if {[catch {drafts::store [fields $w] $data($w,draft)} result]} {
+    set now [fields $w]
+    if {[catch {drafts::store $now $data($w,draft)} result]} {
         tk_messageBox -parent $w -icon error -title [mc "Save draft"] \
             -message [mc "The draft could not be saved."] -detail $result
         return 0
     }
     set data($w,draft) $result
-    set data($w,changed) 0
-    drafts::refresh $data($w,id)
+    set data($w,saved) $now
+    # Saved on purpose: this is now the version that counts
+    set data($w,auto) 0
+    set data($w,original) ""
+    drafts::refresh $data($w,id) [lindex $result 1]
     mainwindow::status [mc "The draft was saved."]
     return 1
+}
+
+# --- Automatic save (DESIGN.md section 8) ------------------------------------------------
+
+# All open compose windows
+proc compose::windows {} {
+    variable data
+    set result {}
+    foreach key [array names data *,id] {
+        lappend result [string range $key 0 end-3]   ;# without ",id"
+    }
+    return [lsort -dictionary $result]
+}
+
+# 1 if the window holds something that is not in its draft yet
+proc compose::is_changed {w} {
+    variable data
+    return [expr {[fields $w] ne $data($w,saved)}]
+}
+
+# Start the timer, if it is not running
+proc compose::start_timer {} {
+    variable timer
+    variable autosave_ms
+    if {$timer eq ""} {
+        set timer [after $autosave_ms compose::autosave_all]
+    }
+}
+
+# Every minute: save all changed windows. Without open windows the timer
+# stops; the next window starts it again.
+proc compose::autosave_all {} {
+    variable timer
+    set timer ""
+    foreach w [windows] {
+        autosave $w
+    }
+    if {[llength [windows]] > 0} {
+        start_timer
+    }
+}
+
+# Save one window locally, if something changed and it is not being sent.
+# The draft saved on purpose is kept in memory, so that "Discard" can
+# bring it back. A problem is only shown in the status line: a dialog
+# every minute would interrupt the writing.
+proc compose::autosave {w} {
+    variable data
+    if {![is_changed $w] || [$w.tb.send instate disabled]} {
+        return
+    }
+    set now [fields $w]
+    set keep ""
+    if {$data($w,draft) ne "" && !$data($w,auto)} {
+        set keep [list $data($w,draft) [drafts::read_file $data($w,draft)]]
+    }
+    if {[catch {drafts::store $now $data($w,draft) 0} result]} {
+        mainwindow::status [mc "The draft could not be saved automatically: %s" $result] error
+        return
+    }
+    if {$keep ne "" && [lindex $keep 1] ne ""} {
+        set data($w,original) $keep
+    }
+    set data($w,draft) $result
+    set data($w,saved) $now
+    set data($w,auto) 1
+    drafts::refresh $data($w,id) [lindex $result 1] 0
+    mainwindow::status [mc "The draft was saved automatically."]
+}
+
+# "Discard": remove the automatic save, bring back the draft before it
+proc compose::revert_auto {w} {
+    variable data
+    if {!$data($w,auto)} {
+        return
+    }
+    # First restore, then delete: at no moment is the text gone
+    if {$data($w,original) ne ""} {
+        lassign $data($w,original) reference bytes
+        drafts::restore $reference $bytes
+    }
+    drafts::remove $data($w,draft)
 }
 
 # The open window that has this draft, or ""
@@ -447,18 +538,100 @@ proc compose::draft {w} {
     return $data($w,draft)
 }
 
-# Close the window; if something was written, ask first
+# Close the window; with unsaved content ask first (DESIGN.md section 8).
+# Returns 1 if the window was closed, 0 if it stays open.
 proc compose::close_window {w} {
     variable data
-    set changed [expr {[info exists data($w,changed)] && $data($w,changed)}]
-    if {$changed || [string trim "$data($w,to)$data($w,subject)"] ne ""} {
+    # The question is already open (Ctrl+Q again, or the window's X)
+    if {[winfo exists $w.ask]} {
+        raise $w.ask
+        focus $w.ask.f.save
+        return 0
+    }
+    # While it is being sent: drafts stay untouched, send.tcl removes
+    # the draft after success, and a failed mail keeps its draft
+    if {[$w.tb.send instate disabled]} {
         set reply [tk_messageBox -parent $w -icon question -type yesno -default no \
             -title [mc "Close"] -message [mc "Discard this message?"]]
         if {$reply ne "yes"} {
-            return
+            return 0
+        }
+        discard $w
+        return 1
+    }
+    # Nothing new, and no automatic save waiting for a decision
+    if {![is_changed $w] && !$data($w,auto)} {
+        discard $w
+        return 1
+    }
+    switch [ask_close $w] {
+        save {
+            if {![save_draft $w]} {
+                return 0                 ;# could not be saved: stays open
+            }
+            discard $w
+            return 1
+        }
+        discard {
+            revert_auto $w
+            discard $w
+            return 1
         }
     }
-    discard $w
+    focus $w.text                        ;# "Cancel": go on writing
+    return 0
+}
+
+# Dialog when closing. Returns save, discard or cancel.
+proc compose::ask_close {w} {
+    variable answer
+    set answer ""
+    set d $w.ask
+    toplevel $d -background [theme::color bg]
+    wm withdraw $d
+    wm title $d [mc "Close"]
+    wm transient $d $w
+    wm protocol $d WM_DELETE_WINDOW {set ::compose::answer cancel}
+    ttk::frame $d.f -padding 14
+    pack $d.f -fill both -expand 1
+    ttk::label $d.f.l -text [mc "Do you want to keep this message as a draft?"]
+    ttk::button $d.f.save -text [mc "Save as draft"] \
+        -command {set ::compose::answer save}
+    ttk::button $d.f.discard -text [mc "Discard"] \
+        -command {set ::compose::answer discard}
+    ttk::button $d.f.cancel -text [mc "Cancel"] \
+        -command {set ::compose::answer cancel}
+    grid $d.f.l - - -sticky w -pady {0 12}
+    grid $d.f.save $d.f.discard $d.f.cancel -padx 3
+    # Enter presses the button that has the focus; the first one at the start
+    bind $d <Return> {catch {[focus] invoke}}
+    bind $d <Escape> {set ::compose::answer cancel}
+    ::tk::PlaceWindow $d widget $w
+    tkwait visibility $d
+    focus $d.f.save
+    grab $d
+    # Wait here until a button sets the answer
+    vwait ::compose::answer
+    set result $answer
+    grab release $d
+    destroy $d
+    return $result
+}
+
+# Quit the program: every window is closed like by hand. Returns 0 if the
+# user chose "Cancel" in one of them: then KielMail keeps running.
+proc compose::close_all {} {
+    foreach w [windows] {
+        if {![winfo exists $w]} {
+            continue
+        }
+        wm deiconify $w
+        raise $w
+        if {![close_window $w]} {
+            return 0
+        }
+    }
+    return 1
 }
 
 # Close the window without asking (after sending)
