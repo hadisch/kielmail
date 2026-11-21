@@ -290,9 +290,9 @@ Gilt für das Lesefenster **und** den Editor.
 
 - Jede neue Mail und jede Antwort öffnet ein **eigenes Fenster**.
   Mehrere Entwürfe können gleichzeitig offen sein.
-- Menüpunkt **„Im externen Editor bearbeiten“**: übergibt den Text an
-  einen externen Editor (z. B. Micro im Terminal) und holt ihn danach
-  zurück.
+- Geschrieben wird im **eigenen, einfachen Editor** (Textfeld des
+  Fensters). Ein externer Editor läuft nur, wenn er ausdrücklich
+  eingestellt ist (siehe „Eigener und externer Editor“).
 
 Verworfen: Antwortfeld unten in der Unterhaltung wie bei Geary
 (in Tk fummelig, nur eine Antwort gleichzeitig möglich).
@@ -304,7 +304,8 @@ Von oben nach unten:
 1. **Werkzeugleiste:** Senden, Anhang, Entwurf speichern, Als Vorlage
    speichern (Abschnitt 23); rechts
    Signieren und Verschlüsseln (Umschaltknöpfe, nur wenn `gpg`
-   installiert ist) und „Im externen Editor bearbeiten“.
+   installiert ist) und „Im externen Editor bearbeiten“ (nur wenn ein
+   externer Editor eingestellt ist).
 2. **Kopffelder:**
    - Von: Auswahlliste der Konten. Bei Antworten ist das Konto
      vorgewählt, auf dem die beantwortete Mail eingegangen ist.
@@ -318,6 +319,30 @@ Von oben nach unten:
      Dateidialog (Ziehen und Ablegen kann Tk 8.6 nicht ohne Erweiterung).
 3. **Textfeld:** Courier Prime, Zitatfarben und graue Signatur wie im
    Lesefenster (Abschnitte 6 und 7), Einfärbung während des Tippens.
+
+### Eigener und externer Editor
+
+- **Eigener Editor:** das Textfeld mit Rückgängig, Wiederholen,
+  Ausschneiden, Kopieren, Einfügen und einer einfachen Leiste für
+  Suchen und Ersetzen (`Strg+F`, wirkt im Schreibfenster auf dessen Text).
+- **Externer Editor nur auf ausdrücklichen Wunsch:** Ohne Eintrag unter
+  Bearbeiten → Einstellungen (`Strg+,`) startet KielMail nie ein fremdes
+  Programm und sucht auch keines. `$VISUAL` und `$EDITOR` werden nicht
+  ausgewertet.
+- Eingestellt werden der Befehl (z. B. `micro` oder `code --wait`) und,
+  ob er in einem Terminal läuft. Das Terminal ist `$TERMINAL` oder das
+  erste gefundene gängige Programm. Aufruf ohne Shell, mit einzelnen
+  Argumenten, die Datei als letztes Argument.
+- Erst mit Eintrag erscheint der Knopf **„Im externen Editor
+  bearbeiten“**, den man pro Mail anklickt.
+- Bearbeitet wird nur der Mailtext samt Zitat und Signatur, in einer
+  privaten temporären Datei, die danach gelöscht wird.
+- Währenddessen sind Text, Senden und Speichern dieses Fensters gesperrt,
+  ein Hinweis erklärt warum. Beim Schließen fragt KielMail nach.
+- Danach ersetzt der neue Text den alten, `Strg+Z` holt die vorige
+  Fassung zurück. Unverändert: nichts geschieht. Endet der Editor mit
+  einem Fehler, bleibt der alte Text und es gibt eine Meldung. Ein vom
+  Editor entferntes Leerzeichen in `-- ` setzt KielMail wieder ein.
 
 ### Antworten
 
@@ -1356,6 +1381,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Weiterleiten: im Text, mit Anhängen; Betreffkürzel; Zielmail beim Antworten (Abschnitt 8)
 - [x] Namen in An/Kopie/Blindkopie kodiert KielMail selbst (Abschnitt 8)
 - [x] Entwürfe: Schließen, Öffnen, Abgleich mit dem Server, Anhänge (Abschnitt 8)
+- [x] Eigener Editor als Normalfall, externer nur wenn eingestellt (Abschnitt 8)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
