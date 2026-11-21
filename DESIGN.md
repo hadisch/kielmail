@@ -1381,6 +1381,7 @@ kielmail/
 ├── tests/           Testprogramme und Tests
 ├── DESIGN.md
 ├── CLAUDE.md
+├── kielmail.desktop Vorlage für das Anwendungsmenü (Abschnitt 22)
 ├── LICENSE
 └── README.md
 ```
@@ -1411,6 +1412,14 @@ weiterhin laufen.
 Vorerst keine Pakete. KielMail läuft direkt aus dem Repo und setzt die
 externen Werkzeuge voraus (KISS). Pakete erst, wenn alles läuft und
 hinreichend getestet ist.
+
+### Anwendungsmenü
+
+- `kielmail.desktop` ist eine Vorlage mit dem Platzhalter `@ROOT@`, denn eine
+  `.desktop`-Datei braucht feste Pfade und das Repo kann überall liegen.
+- `sh tools/install-desktop.sh` setzt den echten Pfad ein und schreibt nach
+  `~/.local/share/applications/`. Ein vorhandener Eintrag wird als `.bak`
+  gesichert. `Terminal=false`: KielMail startet ohne Terminal.
 
 ### Courier Prime
 

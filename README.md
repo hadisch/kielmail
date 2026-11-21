@@ -16,6 +16,18 @@ KielMail läuft direkt aus dem Repo:
 
 Voraussetzung: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`).
 
+## Im Anwendungsmenü
+
+Dieser Befehl trägt KielMail ins Anwendungsmenü ein, ohne Terminal:
+
+```bash
+sh tools/install-desktop.sh
+```
+
+Er schreibt `~/.local/share/applications/kielmail.desktop` mit dem Pfad
+dieses Ordners und sichert einen vorhandenen Eintrag als `.bak`. Wird der
+Ordner verschoben, den Befehl einfach noch einmal ausführen.
+
 ## Abhängigkeiten
 
 Beim Start prüft KielMail, welche Programme vorhanden sind.
