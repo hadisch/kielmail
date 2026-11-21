@@ -15,6 +15,9 @@ set env(HOME) $home
 source -encoding utf-8 [file join $root lib settings.tcl]
 source -encoding utf-8 [file join $root lib i18n.tcl]
 i18n::init [file join $root msgs] en
+# toolconf.tcl asks which programs are installed
+source -encoding utf-8 [file join $root lib syscheck.tcl]
+syscheck::run
 source -encoding utf-8 [file join $root lib keyring.tcl]
 source -encoding utf-8 [file join $root lib accounts.tcl]
 source -encoding utf-8 [file join $root lib toolconf.tcl]
