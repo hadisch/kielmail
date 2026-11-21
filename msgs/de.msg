@@ -496,6 +496,12 @@
 
 # --- Preferences and external editor (lib/prefs.tcl, lib/exteditor.tcl) ---
 ::msgcat::mcset de "Preferences" "Einstellungen"
+::msgcat::mcset de "Replies" "Antworten"
+::msgcat::mcset de "Write below the quote" "Unter dem Zitat schreiben"
+::msgcat::mcset de "Write above the quote" "Über dem Zitat schreiben"
+::msgcat::mcset de "Language" "Sprache"
+::msgcat::mcset de "Automatic (from the system)" "Automatisch (vom System)"
+::msgcat::mcset de "A new language takes effect the next time KielMail starts." "Eine neue Sprache gilt ab dem nächsten Start von KielMail."
 ::msgcat::mcset de "External editor" "Externer Editor"
 ::msgcat::mcset de "You normally write in KielMail's own editor. Enter a command only if you also want to use another program. Without a command KielMail never starts one." "Normalerweise schreibst du im eigenen Editor von KielMail. Trage nur dann einen Befehl ein, wenn du zusätzlich ein anderes Programm nutzen möchtest. Ohne Befehl startet KielMail keines."
 ::msgcat::mcset de "Command:" "Befehl:"

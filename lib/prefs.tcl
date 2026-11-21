@@ -1,7 +1,6 @@
 # KielMail - dialog "Preferences" (Ctrl+,, DESIGN.md, sections 8 and 11)
 #
-# For now it holds only the external editor; further settings get their
-# own group in this dialog.
+# Three groups: where a reply is written, the language, the external editor.
 #
 # Usage:
 #   prefs::show
@@ -27,6 +26,11 @@ proc prefs::show {} {
     }
     set form(command) [settings::get general external_editor ""]
     set form(terminal) [expr {[settings::get general external_terminal 1] eq "1"}]
+    set form(reply) [settings::get general reply_position below]
+    if {$form(reply) ni {below above}} {
+        set form(reply) below            ;# edited by hand: back to the default
+    }
+    set form(language) [language_label [settings::get general language]]
 
     toplevel $d -background [theme::color bg]
     wm withdraw $d
@@ -35,6 +39,27 @@ proc prefs::show {} {
     wm protocol $d WM_DELETE_WINDOW prefs::cancel
     ttk::frame $d.f -padding 14
     pack $d.f -fill both -expand 1
+
+    # --- Replies ---
+    set r $d.f.reply
+    ttk::labelframe $r -text [mc "Replies"] -padding 10
+    ttk::radiobutton $r.below -text [mc "Write below the quote"] \
+        -variable ::prefs::form(reply) -value below
+    ttk::radiobutton $r.above -text [mc "Write above the quote"] \
+        -variable ::prefs::form(reply) -value above
+    pack $r.below $r.above -anchor w -pady 1
+    pack $r -fill x -pady {0 10}
+
+    # --- Language ---
+    set l $d.f.language
+    ttk::labelframe $l -text [mc "Language"] -padding 10
+    ttk::combobox $l.choice -state readonly -width 30 \
+        -textvariable ::prefs::form(language) -values [language_labels]
+    ttk::label $l.hint -style Muted.TLabel -wraplength 430 -justify left \
+        -text [mc "A new language takes effect the next time KielMail starts."]
+    pack $l.choice -anchor w
+    pack $l.hint -anchor w -pady {6 0}
+    pack $l -fill x -pady {0 10}
 
     # --- External editor ---
     set e $d.f.editor
@@ -84,12 +109,59 @@ proc prefs::save {} {
     }
     settings::put general external_editor $command
     settings::put general external_terminal [expr {$form(terminal) ? 1 : 0}]
+    settings::put general reply_position $form(reply)
+    settings::put general language [language_code $form(language)]
     if {![settings::save]} {
         return                           ;# settings::save has shown the error
     }
     destroy $d
     compose::external_changed            ;# show or hide the button
     mainwindow::status [mc "The preferences were saved."]
+}
+
+# --- Language ------------------------------------------------------------------------
+
+# The languages there are: English (the language of the code) and one for
+# every file in msgs/. A new .msg file appears here by itself.
+proc prefs::language_codes {} {
+    set codes {en}
+    foreach file [glob -nocomplain -directory [file join $::root msgs] *.msg] {
+        lappend codes [file rootname [file tail $file]]
+    }
+    return [lsort -unique $codes]
+}
+
+# The name of a language in that language; otherwise its code
+proc prefs::language_name {code} {
+    set names {de Deutsch en English}
+    return [expr {[dict exists $names $code] ? [dict get $names $code] : $code}]
+}
+
+# What the list shows for a code; "" = taken from the system
+proc prefs::language_label {code} {
+    if {$code eq "" || $code ni [language_codes]} {
+        return [mc "Automatic (from the system)"]
+    }
+    return [language_name $code]
+}
+
+# All entries of the list
+proc prefs::language_labels {} {
+    set labels [list [mc "Automatic (from the system)"]]
+    foreach code [language_codes] {
+        lappend labels [language_name $code]
+    }
+    return $labels
+}
+
+# The code for an entry of the list; "" = taken from the system
+proc prefs::language_code {label} {
+    foreach code [language_codes] {
+        if {[language_name $code] eq $label} {
+            return $code
+        }
+    }
+    return ""
 }
 
 # Close without saving

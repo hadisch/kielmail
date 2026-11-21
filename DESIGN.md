@@ -417,7 +417,8 @@ Von oben nach unten:
   steht beim Öffnen unter dem Zitat. Unnötige Teile des Zitats
   entfernt der Nutzer selbst.
 - **Einstellung: Antwort über dem Zitat** (wie bei Outlook und den
-  meisten Webmailern). Die Signatur steht dann über dem Zitat.
+  meisten Webmailern), unter Bearbeiten → Einstellungen. Die Signatur
+  steht dann über dem Zitat.
 - Einleitungszeile über dem Zitat: „Am <Datum> schrieb <Name>:“
   (übersetzbar über `msgcat`).
 - **Betreff:** `Re: ` davor. Vorhandene Kürzel (`Re:`, `AW:`) werden
@@ -617,7 +618,8 @@ aufwendig.
 - Übersetzungen liegen im Ordner `msgs/`, eine Datei pro Sprache
   (`de.msg`, später z. B. `nl.msg`), Kodierung UTF-8.
 - Die Sprache wird automatisch aus `LANG` ermittelt. In den
-  Einstellungen kann sie überschrieben werden.
+  Einstellungen kann sie überschrieben werden; das gilt ab dem nächsten
+  Start. Die Liste entsteht aus den Dateien in `msgs/`.
 - Fehlt eine Übersetzung, erscheint der englische Text. Das Programm
   läuft trotzdem.
 - Datumsangaben werden mit `clock format … -locale` passend zur
@@ -1423,7 +1425,9 @@ hinreichend getestet ist.
 - **Icon:** Das Logo ist für ein Menü zu breit. Deshalb gibt es ein eigenes
   quadratisches Icon: das Schiff schräg von vorn auf einer dunkelblauen Kachel,
   die auf hellen und dunklen Leisten gleich wirkt. Quelle `tools/kielmail-icon.svg`,
-  erzeugt mit `rsvg-convert -w 256 -h 256 -o images/kielmail-icon-256.png`.
+  erzeugt mit `rsvg-convert` als `images/kielmail-icon-256.png` und `-48.png`.
+  Es gilt auch für Titel- und Taskleiste; in der Werkzeugleiste und bei
+  „Über KielMail“ bleibt das breite Logo.
 
 ### Courier Prime
 
