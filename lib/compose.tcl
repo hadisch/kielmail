@@ -46,6 +46,8 @@ proc compose::open_window {id {fields {}}} {
     set data($w,draft) ""      ;# reference of the saved draft (lib/drafts.tcl)
     set data($w,auto) 0        ;# 1 = this draft comes from the automatic save
     set data($w,original) ""   ;# {reference bytes}: the draft before that save
+    set data($w,editing) ""    ;# temporary file while the external editor runs
+    set data($w,follow_sig) 0  ;# 1 = find the signature again after every change
 
     toolbar $w
     header $w
@@ -118,8 +120,13 @@ proc compose::toolbar {w} {
         -style Toolbutton -command [list compose::save_draft $w]
     ttk::button $w.tb.template -text [mc "Save as template"] -image img::templates \
         -compound left -style Toolbutton -command [list compose::save_template $w]
+    # On the right, only if an external editor is set (DESIGN.md section 8)
+    ttk::button $w.tb.external -text [mc "External editor"] -image img::compose \
+        -compound left -style Toolbutton -command [list exteditor::edit $w]
+    tooltip::add $w.tb.external [mc "Edit in external editor"]
     pack $w.tb.send $w.tb.attach $w.tb.draft -side left -padx {0 8}
     show_template_button $w
+    show_external_button $w
     pack $w.tb -fill x
     ttk::separator $w.tbline -orient horizontal
     pack $w.tbline -fill x
@@ -264,6 +271,7 @@ proc compose::adopt_signature {w text} {
     set t $w.text
     set signature [string trimright [accounts::signature $data($w,id)] \n]
     set block "\n-- \n$signature"        ;# built as a string, the space must stay
+    set data($w,above) 0
     set start -1
     if {$signature ne ""} {
         set start [string last $block $text]
@@ -296,6 +304,76 @@ proc compose::account_changed {w} {
     show_template_button $w
 }
 
+# The button "External editor": only if a command is set
+proc compose::show_external_button {w} {
+    if {[exteditor::configured]} {
+        pack $w.tb.external -side right
+    } else {
+        pack forget $w.tb.external
+    }
+}
+
+# The preferences were saved: all open windows follow
+proc compose::external_changed {} {
+    foreach w [windows] {
+        show_external_button $w
+    }
+}
+
+# --- While the external editor runs (lib/exteditor.tcl) -----------------------------------
+
+# 1 if this window is waiting for this temporary file
+proc compose::is_editing {w file} {
+    variable data
+    return [expr {[info exists data($w,editing)] && $data($w,editing) eq $file}]
+}
+
+# Lock text, account and buttons, so that no second version can arise
+proc compose::lock_for_editor {w file} {
+    variable data
+    set data($w,editing) $file
+    editfind::hide $w
+    set_locked $w 1
+    ttk::label $w.editing -style Muted.TLabel -padding {12 6} \
+        -text [mc "This text is open in the external editor. Close the editor to continue here."]
+    pack $w.editing -fill x -before $w.f
+}
+
+proc compose::unlock_after_editor {w} {
+    variable data
+    set data($w,editing) ""
+    set_locked $w 0
+    destroy $w.editing
+    focus $w.text
+}
+
+proc compose::set_locked {w on} {
+    set state [expr {$on ? "disabled" : "!disabled"}]
+    foreach b [list $w.tb.send $w.tb.attach $w.tb.draft $w.tb.template $w.tb.external $w.h.from] {
+        $b state $state
+    }
+    $w.text configure -state [expr {$on ? "disabled" : "normal"}]
+}
+
+# Replace the text with the one from the editor, as one step for Ctrl+Z
+proc compose::take_editor_text {w text} {
+    variable data
+    set t $w.text
+    $t configure -autoseparators 0
+    $t edit separator
+    $t delete 1.0 end
+    $t insert 1.0 $text
+    $t edit separator
+    $t configure -autoseparators 1
+    # Replacing everything moves the signature marks: from now on they
+    # are looked up again after every change, also after Ctrl+Z
+    set data($w,follow_sig) 1
+    adopt_signature $w $text
+    recolour $w
+    $t mark set insert 1.0
+    $t see insert
+}
+
 # The button "Save as template": only if the account in "From" has a
 # templates folder (DESIGN.md section 23)
 proc compose::show_template_button {w} {
@@ -312,6 +390,10 @@ proc compose::show_template_button {w} {
 proc compose::modified {w} {
     if {![winfo exists $w.text] || ![$w.text edit modified]} {
         return
+    }
+    variable data
+    if {$data($w,follow_sig)} {
+        adopt_signature $w [$w.text get 1.0 end-1c]
     }
     recolour $w
     # Reset the flag, otherwise <<Modified>> does not come again
@@ -584,6 +666,17 @@ proc compose::close_window {w} {
         raise $w.ask
         focus $w.ask.f.save
         return 0
+    }
+    # The external editor is still open: what is written there would be
+    # lost. On "yes" the window goes on as if the editor had not been used.
+    if {$data($w,editing) ne ""} {
+        set reply [tk_messageBox -parent $w -icon warning -type yesno -default no \
+            -title [mc "Close"] \
+            -message [mc "This text is still open in the external editor. Close this window anyway? Changes in the editor are then lost."]]
+        if {$reply ne "yes"} {
+            return 0
+        }
+        unlock_after_editor $w
     }
     # While it is being sent: drafts stay untouched, send.tcl removes
     # the draft after success, and a failed mail keeps its draft

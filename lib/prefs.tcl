@@ -88,6 +88,7 @@ proc prefs::save {} {
         return                           ;# settings::save has shown the error
     }
     destroy $d
+    compose::external_changed            ;# show or hide the button
     mainwindow::status [mc "The preferences were saved."]
 }
 

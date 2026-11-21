@@ -192,6 +192,9 @@ proc editfind::end_edit {t} {
 proc editfind::replace {w} {
     variable state
     set t $w.text
+    if {[$t cget -state] eq "disabled"} {
+        return                           ;# locked for the external editor
+    }
     set match [current $w]
     if {$match eq ""} {
         $t tag remove found 1.0 end
@@ -221,7 +224,8 @@ proc editfind::replace_all {w} {
     variable state
     set t $w.text
     set needle $state($w,needle)
-    if {$needle eq ""} {
+    # Locked for the external editor: nothing could be changed
+    if {$needle eq "" || [$t cget -state] eq "disabled"} {
         return
     }
     set replacement $state($w,replacement)

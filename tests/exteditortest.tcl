@@ -13,7 +13,7 @@ set env(HOME) $home
 set env(PATH) $bin
 unset -nocomplain env(TERMINAL)
 
-foreach module {settings i18n exteditor} {
+foreach module {settings i18n outgoing exteditor} {
     source -encoding utf-8 [file join $root lib $module.tcl]
 }
 i18n::init [file join $root msgs] de
@@ -53,6 +53,29 @@ expect "empty"       [exteditor::words "  "] ""
 expect "missing quote" [exteditor::words {"micro}] ""
 expect "brackets stay text" [exteditor::words {[exit] $HOME}] {{[exit]} {$HOME}}
 expect "no shell"    [exteditor::words {micro;rm x}] [list "micro;rm" x]
+
+# Words that Tcl's "open |" would read as pipes or redirections
+foreach bad {{micro | rm} {micro > x} {micro < x} {micro 2> x} {micro &} {micro >& x}} {
+    expect "not allowed: $bad" [exteditor::words $bad] ""
+}
+expect "options with = stay" [exteditor::words {ed --a=b -2}] {ed --a=b -2}
+
+# --- Text from the editor ---
+set old "Text\n\n-- \nDieter"
+expect "line break at the end" [exteditor::clean_text $old "Neu\n\n-- \nDieter\n"] "Neu\n\n-- \nDieter"
+expect "space in -- put back" [exteditor::clean_text $old "Neu\n\n--\nDieter\n"] "Neu\n\n-- \nDieter"
+expect "without signature before" [exteditor::clean_text "Text" "a\n--\nb\n"] "a\n--\nb"
+
+# --- The whole call ---
+program micro
+program xfce4-terminal
+settings::put general external_editor "micro --flag"
+settings::put general external_terminal 1
+expect "in a terminal" [exteditor::call "/tmp/a b.txt"] \
+    {xfce4-terminal --disable-server -x micro --flag {/tmp/a b.txt}}
+settings::put general external_terminal 0
+expect "without a terminal" [exteditor::call /tmp/a.txt] {micro --flag /tmp/a.txt}
+file delete [file join $bin micro] [file join $bin xfce4-terminal]
 
 # --- Check of the dialog ---
 expect "empty is fine" [exteditor::problem "" 1] ""

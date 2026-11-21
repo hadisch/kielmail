@@ -338,8 +338,9 @@ Von oben nach unten:
 - Der Dialog „Einstellungen“ prüft beim Speichern, ob der Befehl lesbar
   und vorhanden ist und ob es bei Bedarf ein Terminal gibt. Sonst bleibt
   er mit einer Meldung offen.
-- Erst mit Eintrag erscheint der Knopf **„Im externen Editor
-  bearbeiten“**, den man pro Mail anklickt.
+- Erst mit Eintrag erscheint rechts in der Werkzeugleiste der Knopf
+  **„Externer Editor“** (Tooltip „Im externen Editor bearbeiten“), den
+  man pro Mail anklickt.
 - Bearbeitet wird nur der Mailtext samt Zitat und Signatur, in einer
   privaten temporären Datei, die danach gelöscht wird.
 - Währenddessen sind Text, Senden und Speichern dieses Fensters gesperrt,

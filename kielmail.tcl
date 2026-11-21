@@ -150,5 +150,6 @@ toolconf::write_all
 # run (e.g. after a crash)
 browser::cleanup
 attach::cleanup
+exteditor::cleanup
 # Fetch all accounts once, then every account in its interval
 after idle fetch::start

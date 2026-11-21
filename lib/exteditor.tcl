@@ -13,8 +13,17 @@
 #   exteditor::words <text>        ;# the command as a list ("" if unreadable)
 #   exteditor::terminal            ;# start of the terminal call, "" if none
 #   exteditor::problem <text> <in_terminal>  ;# what is wrong, "" if fine
+#   exteditor::call <file>         ;# the whole call as a list of words
+#   exteditor::edit <w>            ;# edit the text of compose window <w>
+#   exteditor::clean_text <old> <new>  ;# text from the editor, made ready
+#   exteditor::cleanup             ;# delete the temporary files
 
 namespace eval exteditor {
+    variable dir [file join $::env(HOME) .cache kielmail editor]
+    variable count 0           ;# for the names of the temporary files
+    variable output            ;# output(<file>) = what the program printed
+    array set output {}
+
     # Terminals in the order they are tried, with the options that make
     # them wait until the editor ends and take the command that follows.
     # Without the waiting options some would return at once (konsole,
@@ -44,7 +53,14 @@ proc exteditor::words {text} {
     if {$text eq "" || ![string is list $text]} {
         return ""
     }
-    return [lrange $text 0 end]
+    set result [lrange $text 0 end]
+    # Tcl's "open |" would read these as pipes or redirections
+    foreach word $result {
+        if {[regexp {^(\||<|>|&|[0-9]*>)} $word]} {
+            return ""
+        }
+    }
+    return $result
 }
 
 # 1 if a program can be started. Tcl remembers earlier answers, so the
@@ -97,4 +113,132 @@ proc exteditor::problem {text in_terminal} {
         return [mc "No terminal program was found. Please install one or set the variable TERMINAL."]
     }
     return ""
+}
+
+# --- Editing -------------------------------------------------------------------------------
+
+# The whole call: terminal (if wanted), command, file as the last word
+proc exteditor::call {file} {
+    set command [words [settings::get general external_editor ""]]
+    if {[settings::get general external_terminal 1] eq "1"} {
+        set command [concat [terminal] $command]
+    }
+    return [concat $command [list $file]]
+}
+
+# Write the text into a new private file. Returns its path.
+proc exteditor::write_file {text} {
+    variable dir
+    variable count
+    file mkdir $dir
+    file attributes $dir -permissions 0700
+    set path [file join $dir "mail-[pid]-[incr count].txt"]
+    set fd [open $path {WRONLY CREAT TRUNC} 0600]
+    fconfigure $fd -encoding utf-8 -translation lf
+    puts -nonewline $fd $text
+    close $fd
+    return $path
+}
+
+# Read the text back. Any kind of line ending becomes a plain line break.
+proc exteditor::read_file {path} {
+    set fd [open $path r]
+    fconfigure $fd -encoding utf-8 -translation auto
+    set text [read $fd]
+    close $fd
+    return $text
+}
+
+# Make the text from the editor ready. Editors add a line break at the
+# end and often remove the space in "-- ": it is put back if the text had
+# a signature before (DESIGN.md, section 7).
+proc exteditor::clean_text {old new} {
+    set new [string trimright $new \n]
+    if {"-- " in [split $old \n]} {
+        set new [outgoing::fix_signature $new]
+    }
+    return $new
+}
+
+# Button "External editor": start it in the background. KielMail goes
+# on working; on_output notices when the program has ended.
+proc exteditor::edit {w} {
+    set command [settings::get general external_editor ""]
+    set problem [problem $command [expr {[settings::get general external_terminal 1] eq "1"}]]
+    if {$problem eq "" && [string trim $command] eq ""} {
+        return
+    }
+    if {$problem ne ""} {
+        tk_messageBox -parent $w -icon warning -title [mc "External editor"] -message $problem
+        return
+    }
+    set old [$w.text get 1.0 end-1c]
+    if {[catch {
+        set path [write_file $old]
+        # A list of single words, no shell. 2>@1: errors come through the pipe
+        set fd [open |[concat [call $path] [list 2>@1]] r]
+    } err]} {
+        tk_messageBox -parent $w -icon error -title [mc "External editor"] \
+            -message [mc "The external editor could not be started."] -detail $err
+        if {[info exists path]} {
+            file delete $path
+        }
+        return
+    }
+    variable output
+    set output($path) ""
+    compose::lock_for_editor $w $path
+    fconfigure $fd -blocking 0
+    fileevent $fd readable [list exteditor::on_output $fd $w $path $old [clock milliseconds]]
+}
+
+# The program printed something, or ended
+proc exteditor::on_output {fd w path old started} {
+    variable output
+    append output($path) [read $fd]
+    if {![eof $fd]} {
+        return
+    }
+    # A blocking close delivers the exit status
+    fconfigure $fd -blocking 1
+    set failed [catch {close $fd} err options]
+    # Only a real exit code is an error, not a warning on stderr
+    set bad [expr {$failed && [lindex [dict get $options -errorcode] 0] in {CHILDSTATUS CHILDKILLED}}]
+    set message $output($path)
+    unset output($path)
+    finish $w $path $old $bad $message [expr {[clock milliseconds] - $started}]
+}
+
+# The editor has ended: take the text over, delete the file
+proc exteditor::finish {w path old bad message duration} {
+    # The window was closed, or its text was given up meanwhile
+    if {![compose::is_editing $w $path]} {
+        catch {file delete $path}
+        return
+    }
+    compose::unlock_after_editor $w
+    set read_failed [catch {read_file $path} new]
+    catch {file delete $path}
+    if {$bad || $read_failed} {
+        tk_messageBox -parent $w -icon error -title [mc "External editor"] \
+            -message [mc "The external editor ended with an error. The text was not changed."] \
+            -detail [string trim $message]
+        return
+    }
+    set new [clean_text $old $new]
+    if {$new eq [string trimright $old \n]} {
+        # Back at once and nothing changed: probably it does not wait
+        if {$duration < 1500} {
+            mainwindow::status [mc "The external editor ended at once. Does it wait until the file is closed?"] error
+        }
+        return
+    }
+    compose::take_editor_text $w $new
+    mainwindow::status [mc "The text from the external editor was taken over."]
+}
+
+# Delete temporary files (at the start and when quitting)
+proc exteditor::cleanup {} {
+    variable dir
+    catch {file delete -force $dir}
 }

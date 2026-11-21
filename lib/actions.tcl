@@ -29,6 +29,7 @@ proc action::quit {} {
     mainwindow::save_geometry            ;# size and column widths for next time
     browser::cleanup                     ;# files written for the browser
     attach::cleanup                      ;# attachments copied for opening
+    exteditor::cleanup                   ;# files for the external editor
     exit
 }
 

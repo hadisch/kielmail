@@ -232,7 +232,7 @@ proc send::failed {w text} {
 # While msmtp runs: watch cursor, buttons disabled, a note in the title
 proc send::busy {w on} {
     set state [expr {$on ? "disabled" : "!disabled"}]
-    foreach b [list $w.tb.send $w.tb.attach $w.tb.draft $w.tb.template] {
+    foreach b [list $w.tb.send $w.tb.attach $w.tb.draft $w.tb.template $w.tb.external] {
         $b state $state
     }
     $w configure -cursor [expr {$on ? "watch" : ""}]
