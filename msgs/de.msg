@@ -239,6 +239,10 @@
 # --- Change folder (lib/foldertree.tcl) ---
 ::msgcat::mcset de "Change folder" "Ordner wechseln"
 
+# --- Several conversations (lib/convlist.tcl) ---
+::msgcat::mcset de "1 conversation selected" "1 Unterhaltung ausgewählt"
+::msgcat::mcset de "%d conversations selected" "%d Unterhaltungen ausgewählt"
+
 # --- Search (lib/search.tcl) ---
 ::msgcat::mcset de "Building the search index for the first time. This can take a few minutes …" "Der Suchindex wird zum ersten Mal aufgebaut. Das kann einige Minuten dauern …"
 ::msgcat::mcset de "The search index is ready." "Der Suchindex ist fertig."

@@ -169,6 +169,12 @@ proc mainwindow::columns {} {
     # Click selects a conversation; "break": no text selection by dragging
     bind .mid.t <Button-1> {convlist::click %x %y; break}
     bind .mid.t <B1-Motion> {break}
+    # Several conversations: Ctrl+click and Shift+click (also when quick,
+    # otherwise the second click would count as a double click)
+    bind .mid.t <Control-Button-1> {convlist::toggle_mark %x %y; break}
+    bind .mid.t <Control-Double-Button-1> {convlist::toggle_mark %x %y; break}
+    bind .mid.t <Shift-Button-1> {convlist::range_mark %x %y; break}
+    bind .mid.t <Shift-Double-Button-1> {convlist::range_mark %x %y; break}
     # The list is no text to mark: Ctrl+A does nothing here
     bind .mid.t <<SelectAll>> {break}
     bind .mid.t <Double-Button-1> {convlist::open_conv; break}

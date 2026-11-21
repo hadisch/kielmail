@@ -34,9 +34,10 @@ proc action::next_unread {} { convlist::next_unread }   ;# Tab
 proc action::open_conv {}   { convlist::open_conv }     ;# Enter
 proc action::change_folder {} { foldertree::change_folder } ;# c
 proc action::search {}      { search::focus_field }     ;# /
-# Escape: first closes the find bar of the cards, then ends a search
+# Escape: first closes the find bar of the cards, then ends a multiple
+# selection, then ends a search
 proc action::end_search {} {
-    if {![mailfind::hide]} {
+    if {![mailfind::hide] && ![convlist::clear_marks]} {
         search::stop
     }
 }

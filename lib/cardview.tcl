@@ -26,6 +26,7 @@ namespace eval cardview {
     variable files {}          ;# files of the shown conversation, oldest first
     variable subject ""        ;# subject of the conversation (title)
     variable key ""            ;# uid of its first mail ("" = nothing shown)
+    variable note ""           ;# text instead of a conversation (see show_note)
     variable expanded          ;# expanded(<uid>) = 1 if the card is open
     array set expanded {}
     variable cache             ;# cache(<file>) = {header body}, mshow runs once
@@ -52,6 +53,7 @@ proc cardview::show {conversation id folder} {
     variable expanded
     variable cache
     variable subject
+    variable note ""
     set t .right.t
 
     if {$conversation eq ""} {
@@ -89,6 +91,15 @@ proc cardview::show {conversation id folder} {
     if {!$same} {
         mark_read $conversation $id $folder
     }
+}
+
+# Several conversations are selected: only a short text, no mail is shown
+# and none counts as read. Reply and forward find no mail then.
+proc cardview::show_note {text} {
+    variable files {}
+    variable key ""
+    variable note $text
+    render
 }
 
 # The unread mails of a conversation in the shown folder (flag "S" missing)
@@ -140,7 +151,8 @@ proc cardview::render {} {
     array unset attachment
     set width [winfo width $t]
     if {[llength $files] == 0} {
-        $t insert end [mc "Select a conversation to read it."] placeholder
+        variable note
+        $t insert end [expr {$note ne "" ? $note : [mc "Select a conversation to read it."]}] placeholder
         $t configure -state disabled
         return
     }

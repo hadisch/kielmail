@@ -11,6 +11,7 @@
 # Usage:
 #   convlist::show <id> <folder>   ;# show a folder ("" "" = nothing)
 #   convlist::start_search <id> <text> / end_search   ;# search results
+#   convlist::marked_conversations / clear_marks      ;# several selected
 #   convlist::next_conv / prev_conv / next_unread / open_conv   ;# keys
 
 namespace eval convlist {
@@ -28,6 +29,9 @@ namespace eval convlist {
     variable query ""          ;# text of the running search, "" = no search
     variable search_row ""     ;# row of the left column when the search began
     variable search_error ""   ;# message if the search failed
+    variable marked            ;# conversations of a multiple selection:
+    set marked [dict create]   ;#   dict key -> 1 (see convlist::key)
+    variable anchor -1         ;# number of the last clicked conversation
 }
 
 # --- Folder ------------------------------------------------------------------------------
@@ -73,6 +77,8 @@ proc convlist::show {new_id new_folder} {
     variable previews
     variable query
     variable search_error
+    variable marked
+    variable anchor
 
     # Another folder was chosen: that ends a search
     if {$query ne "" && ($new_id ne $id || $new_folder ne $folder)} {
@@ -84,9 +90,11 @@ proc convlist::show {new_id new_folder} {
     set keep ""
     if {$new_id eq $id && $new_folder eq $folder && $selected >= 0} {
         set keep [threads::uid [lindex [dict get [lindex $conversations $selected] files] 0]]
-    } else {
+    } elseif {$new_id ne $id || $new_folder ne $folder} {
         set shown 0
         array unset previews             ;# other folder: start a new cache
+        set marked [dict create]         ;# a selection belongs to one list
+        set anchor -1
     }
     set id $new_id
     set folder $new_folder
@@ -116,6 +124,14 @@ proc convlist::show {new_id new_folder} {
     if {$shown < $page} {
         set shown $page
     }
+    # A multiple selection stays, without conversations that are gone
+    set still [dict create]
+    foreach c $conversations {
+        if {[dict exists $marked [key $c]]} {
+            dict set still [key $c] 1
+        }
+    }
+    set marked $still
     # Find the conversation selected before
     if {$keep ne ""} {
         set i 0
@@ -203,6 +219,8 @@ proc convlist::start_search {new_id text} {
     set query $text
     set selected -1
     set shown 0
+    variable marked [dict create]
+    variable anchor -1
     .mid.bar.l configure -text [mc "Search: %s" $text]
     pack .mid.bar -side top -fill x -before .mid.sb
     show $id $folder
@@ -215,6 +233,8 @@ proc convlist::clear_search {} {
     variable search_error
     set query ""
     set search_error ""
+    variable marked [dict create]
+    variable anchor -1
     pack forget .mid.bar
     .tb.search delete 0 end
 }
@@ -290,9 +310,7 @@ proc convlist::render {} {
         if {$count < [llength $conversations]} {
             $t insert end [mc "Show older conversations"] more
         }
-        if {$selected >= 0} {
-            highlight
-        }
+        highlight
     }
     $t configure -state disabled
     update_cards
@@ -311,7 +329,13 @@ proc convlist::show_cards {} {
     variable folder
     variable conversations
     variable selected
-    if {$selected >= 0 && $selected < [llength $conversations]} {
+    variable marked
+    # Several selected: only their number, so nothing counts as read
+    set number [dict size $marked]
+    if {$number > 0} {
+        cardview::show_note [expr {$number == 1 ? [mc "1 conversation selected"]
+            : [mc "%d conversations selected" $number]}]
+    } elseif {$selected >= 0 && $selected < [llength $conversations]} {
         cardview::show [lindex $conversations $selected] $id $folder
     } else {
         cardview::show "" "" ""
@@ -481,11 +505,15 @@ proc convlist::resized {} {
 
 # --- Selection --------------------------------------------------------------------------------------
 
-# Mark the selected conversation and keep it visible
+# Mark the selected conversation (or several) and keep it visible
 proc convlist::highlight {} {
     variable selected
     set t .mid.t
     $t tag remove selected 1.0 end
+    foreach i [marked_numbers] {
+        set first [expr {3 * $i + 1}]
+        $t tag add selected $first.0 [expr {$first + 3}].0
+    }
     if {$selected < 0} {
         return
     }
@@ -501,14 +529,127 @@ proc convlist::select {i} {
     variable selected
     variable shown
     variable conversations
+    variable marked
+    variable anchor
     set count [expr {min($shown, [llength $conversations])}]
     if {$i < 0 || $i >= $count} {
         return
     }
+    set marked [dict create]             ;# one conversation again
+    set anchor $i
     set selected $i
     highlight
     update_cards
 }
+
+# --- Multiple selection (DESIGN.md, section 17) ---------------------------------------
+
+# A conversation stays the same when its mails are marked as read: its key
+# is the uid of its first mail (as for the selection in convlist::show)
+proc convlist::key {c} {
+    return [threads::uid [lindex [dict get $c files] 0]]
+}
+
+# The numbers of the conversations in the multiple selection, in the list
+proc convlist::marked_numbers {} {
+    variable conversations
+    variable marked
+    variable shown
+    set result {}
+    if {[dict size $marked] == 0} {
+        return $result
+    }
+    set i 0
+    foreach c [lrange $conversations 0 [expr {$shown - 1}]] {
+        if {[dict exists $marked [key $c]]} {
+            lappend result $i
+        }
+        incr i
+    }
+    return $result
+}
+
+# The conversations of the multiple selection (for convops.tcl)
+proc convlist::marked_conversations {} {
+    variable conversations
+    return [lmap i [marked_numbers] {lindex $conversations $i}]
+}
+
+# Number of the conversation at this place of the list, -1 = none
+proc convlist::number_at {x y} {
+    set t .mid.t
+    foreach tag [$t tag names [$t index @$x,$y]] {
+        if {[regexp {^c([0-9]+)$} $tag -> i]} {
+            return $i
+        }
+    }
+    return -1
+}
+
+# Show the new multiple selection. A single selection has ended with it.
+proc convlist::marks_changed {} {
+    variable selected -1
+    highlight
+    update_cards
+}
+
+# Ctrl+click: take one conversation into the selection or out of it.
+# The conversation selected so far is the first one of the selection.
+proc convlist::toggle_mark {x y} {
+    variable conversations
+    variable marked
+    variable selected
+    variable anchor
+    focus .mid.t
+    set i [number_at $x $y]
+    if {$i < 0} {
+        return
+    }
+    if {[dict size $marked] == 0 && $selected >= 0} {
+        dict set marked [key [lindex $conversations $selected]] 1
+    }
+    set k [key [lindex $conversations $i]]
+    if {[dict exists $marked $k]} {
+        dict unset marked $k
+    } else {
+        dict set marked $k 1
+    }
+    set anchor $i
+    marks_changed
+}
+
+# Shift+click: everything between the last clicked conversation and this one
+proc convlist::range_mark {x y} {
+    variable conversations
+    variable marked
+    variable anchor
+    focus .mid.t
+    set i [number_at $x $y]
+    if {$i < 0} {
+        return
+    }
+    if {$anchor < 0} {
+        set anchor $i
+    }
+    set marked [dict create]
+    foreach c [lrange $conversations [expr {min($anchor, $i)}] [expr {max($anchor, $i)}]] {
+        dict set marked [key $c] 1
+    }
+    marks_changed
+}
+
+# End the multiple selection. Returns 1 if there was one (for Escape).
+proc convlist::clear_marks {} {
+    variable marked
+    if {[dict size $marked] == 0} {
+        return 0
+    }
+    set marked [dict create]
+    marks_changed
+    return 1
+}
+
+# --- Mouse and keys ---------------------------------------------------------------------
 
 # Mouse click: select the conversation under the mouse pointer;
 # a click on "Show older conversations" loads the next page
@@ -546,11 +687,24 @@ proc convlist::context_menu {x y rootx rooty} {
     if {$found < 0} {
         return                           ;# not on a conversation
     }
-    select $found
-    set c [lindex $conversations $selected]
     set m .mid.menu
     destroy $m
     menu $m -tearoff 0
+    # On a conversation of a multiple selection: the menu is for all of them
+    if {$found in [marked_numbers]} {
+        set several [marked_conversations]
+        set unread 0
+        set flagged 0
+        foreach one $several {
+            set unread [expr {$unread || [dict get $one unread]}]
+            set flagged [expr {$flagged || [dict get $one flagged]}]
+        }
+        action_entries $m $unread $flagged
+        tk_popup $m $rootx $rooty
+        return
+    }
+    select $found
+    set c [lindex $conversations $selected]
     # In the drafts folder the first entry opens the draft for writing
     set here [dict get $c here]
     if {$convlist::query eq "" && [llength $here] > 0 && [drafts::is_draft [lindex $here end]]} {
@@ -562,28 +716,39 @@ proc convlist::context_menu {x y rootx rooty} {
         $m add command -label [mc "Use as new message"] -command templates::open_selected
         $m add separator
     }
+    action_entries $m [dict get $c unread] [dict get $c flagged]
+    tk_popup $m $rootx $rooty
+}
+
+# The actions of the right-click menu. The labels follow the state.
+proc convlist::action_entries {m unread flagged} {
     $m add command -label [mc "Archive"] -command convops::archive
     $m add command -label [mc "Delete"]  -command convops::delete
     $m add command -label [mc "Move to …"] -command convops::move
     $m add separator
-    $m add command -label [expr {[dict get $c unread] ? [mc "Mark as read"] : [mc "Mark as unread"]}] \
+    $m add command -label [expr {$unread ? [mc "Mark as read"] : [mc "Mark as unread"]}] \
         -command convops::toggle_read
-    $m add command -label [expr {[dict get $c flagged] ? [mc "Remove star"] : [mc "Add star"]}] \
+    $m add command -label [expr {$flagged ? [mc "Remove star"] : [mc "Add star"]}] \
         -command convops::toggle_star
-    tk_popup $m $rootx $rooty
 }
 
 # j / Down: next conversation (the first one if none is selected)
 proc convlist::next_conv {} {
     variable selected
-    select [expr {$selected + 1}]
+    variable marked
+    variable anchor
+    # After a multiple selection: on from the last clicked conversation
+    select [expr {([dict size $marked] > 0 ? $anchor : $selected) + 1}]
 }
 
 # k / Up: previous conversation
 proc convlist::prev_conv {} {
     variable selected
-    if {$selected > 0} {
-        select [expr {$selected - 1}]
+    variable marked
+    variable anchor
+    set from [expr {[dict size $marked] > 0 ? $anchor : $selected}]
+    if {$from > 0} {
+        select [expr {$from - 1}]
     }
 }
 

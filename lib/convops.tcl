@@ -8,6 +8,9 @@
 # mails in "here", in whatever folder they are (DESIGN.md, section 20).
 # The work itself is done by mailops.tcl.
 #
+# With several conversations selected (convlist.tcl) an action covers all
+# of them.
+#
 # Usage:
 #   convops::archive / delete / toggle_read / toggle_star / move
 #   convops::empty_folder <id> <folder> <shown>   ;# trash and spam
@@ -30,14 +33,38 @@ proc convops::current {} {
 # Run an action when mbsync is not busy (mailops::when_free). The files
 # are looked up again then: a fetch may have renamed them meanwhile.
 proc convops::start {action} {
-    set current [current]
-    if {$current eq ""} {
+    set job [job]
+    if {$job eq ""} {
         return
     }
+    mailops::when_free [lindex $job 0] [list convops::run $action {*}$job]
+}
+
+# What an action works on: list {id folder groups unread flagged index}.
+# groups: the files of each conversation. unread, flagged: 1 if that is
+# true for any of them. index: its place in the list, -1 = several
+# conversations. "" if nothing is selected.
+proc convops::job {} {
+    set several [convlist::marked_conversations]
+    if {[llength $several] > 0} {
+        set unread 0
+        set flagged 0
+        set groups {}
+        foreach c $several {
+            lappend groups [dict get $c here]
+            set unread [expr {$unread || [dict get $c unread]}]
+            set flagged [expr {$flagged || [dict get $c flagged]}]
+        }
+        set folder [expr {$convlist::query eq "" ? $convlist::folder : ""}]
+        return [list $convlist::id $folder $groups $unread $flagged -1]
+    }
+    set current [current]
+    if {$current eq ""} {
+        return ""
+    }
     lassign $current id folder conversation index
-    mailops::when_free $id [list convops::run $action $id $folder \
-        [dict get $conversation here] [dict get $conversation unread] \
-        [dict get $conversation flagged] $index]
+    return [list $id $folder [list [dict get $conversation here]] \
+        [dict get $conversation unread] [dict get $conversation flagged] $index]
 }
 
 proc convops::archive {}     { start archive }
@@ -47,26 +74,30 @@ proc convops::toggle_star {} { start toggle_star }
 
 # Move: first choose the folder (dialog), then move like the others
 proc convops::move {} {
-    set current [current]
-    if {$current eq ""} {
+    set job [job]
+    if {$job eq ""} {
         return
     }
-    lassign $current id folder conversation index
+    lassign $job id folder
     set target [folderpick::choose $id $folder [mc "Move to"] [mc "Move"]]
     if {$target eq ""} {
         return
     }
-    mailops::when_free $id [list convops::run move $id $folder \
-        [dict get $conversation here] [dict get $conversation unread] \
-        [dict get $conversation flagged] $index $target]
+    mailops::when_free $id [list convops::run move {*}$job $target]
 }
 
 # Do an action. folder: the shown folder, "" for search results;
-# here: files of the conversation in this folder;
-# unread, flagged: state of the conversation; index: its place in the list;
-# target: folder for "move".
-proc convops::run {action id folder here unread flagged index {target ""}} {
+# groups: for each conversation its files in this folder;
+# unread, flagged: state of the conversations; index: place in the list,
+# -1 = several conversations; target: folder for "move".
+proc convops::run {action id folder groups unread flagged index {target ""}} {
+    set here [concat {*}$groups]
     set files [current_files $here]
+    # The newest mail of each conversation, for "unread" and "star"
+    set newest {}
+    foreach group $groups {
+        lappend newest {*}[lrange [current_files $group] end end]
+    }
     if {[llength $files] == 0} {
         return                           ;# gone meanwhile (e.g. deleted elsewhere)
     }
@@ -113,7 +144,7 @@ proc convops::run {action id folder here unread flagged index {target ""}} {
                 if {$unread} {
                     mailops::flag $files S 1
                 } else {
-                    mailops::flag [list [newest $files]] S 0
+                    mailops::flag $newest S 0
                 }
             }
             toggle_star {
@@ -121,7 +152,7 @@ proc convops::run {action id folder here unread flagged index {target ""}} {
                 if {$flagged} {
                     mailops::flag $files F 0
                 } else {
-                    mailops::flag [list [newest $files]] F 1
+                    mailops::flag $newest F 1
                 }
             }
         }
@@ -134,7 +165,14 @@ proc convops::run {action id folder here unread flagged index {target ""}} {
     }
     # Show the new state; after archive or delete the next conversation.
     # In search results the list stays a search (convlist::folder).
-    if {$folder eq ""} {
+    if {$index < 0} {
+        # Several: after moving them away nothing is selected, so that no
+        # further mail counts as read. Otherwise the selection stays.
+        if {$removed} {
+            set convlist::marked [dict create]
+        }
+        convlist::show $id $convlist::folder
+    } elseif {$folder eq ""} {
         if {$removed} {
             convlist::reload_next $index $here
         } else {
@@ -192,12 +230,6 @@ proc convops::outside_archive {files id archive} {
         }
         set file
     }]
-}
-
-# The newest of some mail files (by the date in the conversation list:
-# the files of "here" are in the order of time, oldest first)
-proc convops::newest {files} {
-    return [lindex $files end]
 }
 
 # The paths of mails now. A file renamed by mbsync or mflag meanwhile is
