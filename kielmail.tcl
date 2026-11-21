@@ -85,6 +85,8 @@ source -encoding utf-8 [file join $root lib reply.tcl]
 source -encoding utf-8 [file join $root lib forward.tcl]
 # Save drafts in the drafts folder of the account
 source -encoding utf-8 [file join $root lib drafts.tcl]
+# Templates for recurring mails
+source -encoding utf-8 [file join $root lib templates.tcl]
 # Window for writing a mail
 source -encoding utf-8 [file join $root lib compose.tcl]
 # Send a mail with msmtp, copy into the sent folder

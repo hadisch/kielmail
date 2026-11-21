@@ -102,7 +102,7 @@ proc compose::open_window {id {fields {}}} {
 
 # --- Parts of the window -----------------------------------------------------------------
 
-# Toolbar: Send, Attach, Save draft (DESIGN.md section 8)
+# Toolbar: Send, Attach, Save draft, Save as template (DESIGN.md section 8)
 proc compose::toolbar {w} {
     ttk::frame $w.tb -style Toolbar.TFrame -padding {8 5}
     ttk::button $w.tb.send -text [mc "Send"] -image img::sent -compound left \
@@ -111,7 +111,10 @@ proc compose::toolbar {w} {
         -style Toolbutton -command [list compose::add_attachment $w]
     ttk::button $w.tb.draft -text [mc "Save draft"] -image img::drafts -compound left \
         -style Toolbutton -command [list compose::save_draft $w]
+    ttk::button $w.tb.template -text [mc "Save as template"] -image img::templates \
+        -compound left -style Toolbutton -command [list compose::save_template $w]
     pack $w.tb.send $w.tb.attach $w.tb.draft -side left -padx {0 8}
+    show_template_button $w
     pack $w.tb -fill x
     ttk::separator $w.tbline -orient horizontal
     pack $w.tbline -fill x
@@ -285,6 +288,18 @@ proc compose::account_changed {w} {
     $t delete sigstart sigend
     insert_signature $w $start
     recolour $w
+    show_template_button $w
+}
+
+# The button "Save as template": only if the account in "From" has a
+# templates folder (DESIGN.md section 23)
+proc compose::show_template_button {w} {
+    variable data
+    if {[templates::has_folder $data($w,id)]} {
+        pack $w.tb.template -side left -padx {0 8} -after $w.tb.draft
+    } else {
+        pack forget $w.tb.template
+    }
 }
 
 # --- Colours ----------------------------------------------------------------------------------
@@ -437,6 +452,19 @@ proc compose::save_draft {w} {
     drafts::refresh $data($w,id) [lindex $result 1]
     mainwindow::status [mc "The draft was saved."]
     return 1
+}
+
+# Button "Save as template": a copy of the content. The window stays
+# open and its draft and unsaved changes stay as they are (section 23).
+proc compose::save_template {w} {
+    variable data
+    if {[catch {templates::store [fields $w]} result]} {
+        tk_messageBox -parent $w -icon error -title [mc "Save as template"] \
+            -message [mc "The template could not be saved."] -detail $result
+        return
+    }
+    drafts::refresh $data($w,id) $result
+    mainwindow::status [mc "The template was saved."]
 }
 
 # --- Automatic save (DESIGN.md section 8) ------------------------------------------------
