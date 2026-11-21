@@ -183,6 +183,12 @@
 ::msgcat::mcset de "Fetching mail failed." "Der Abruf der Mails ist fehlgeschlagen."
 ::msgcat::mcset de "mbsync ended with an error." "mbsync wurde mit einem Fehler beendet."
 
+# --- Search (lib/search.tcl) ---
+::msgcat::mcset de "Building the search index for the first time. This can take a few minutes …" "Der Suchindex wird zum ersten Mal aufgebaut. Das kann einige Minuten dauern …"
+::msgcat::mcset de "The search index is ready." "Der Suchindex ist fertig."
+::msgcat::mcset de "The search index could not be updated (click for details)" "Der Suchindex konnte nicht aktualisiert werden (Klick für Details)"
+::msgcat::mcset de "The search index could not be updated." "Der Suchindex konnte nicht aktualisiert werden."
+
 # --- Left column (lib/foldertree.tcl) ---
 ::msgcat::mcset de "Inbox" "Posteingang"
 

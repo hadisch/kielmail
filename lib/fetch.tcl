@@ -36,6 +36,11 @@ proc fetch::all {} {
     foreach id [accounts::ids] {
         add $id
     }
+    # No account could be fetched: mails already here are still indexed
+    variable running
+    if {$running eq ""} {
+        search::update_index
+    }
 }
 
 # Fetch an account and then call a command (a list, e.g. built with
@@ -89,6 +94,7 @@ proc fetch::next {} {
     if {[llength $queue] == 0} {
         set running ""
         show_result
+        search::update_index             ;# new mails into the search index
         return
     }
     # Take the first account from the queue

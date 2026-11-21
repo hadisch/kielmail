@@ -107,6 +107,8 @@ source -encoding utf-8 [file join $root lib convlist.tcl]
 source -encoding utf-8 [file join $root lib folderops.tcl]
 # Fetch mail with mbsync, in the background
 source -encoding utf-8 [file join $root lib fetch.tcl]
+# Search with notmuch: keeps the search index up to date
+source -encoding utf-8 [file join $root lib search.tcl]
 # Menu bar of the main window
 source -encoding utf-8 [file join $root lib menus.tcl]
 # Main window: toolbar and three columns

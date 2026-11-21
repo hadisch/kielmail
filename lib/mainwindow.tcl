@@ -192,10 +192,10 @@ proc mainwindow::statusbar {} {
     pack .status -side bottom -fill x
     ttk::separator .statusline -orient horizontal
     pack .statusline -side bottom -fill x
-    # A click shows the messages of mbsync, but only after an error
+    # A click shows the details, but only after an error
     bind .status.l <Button-1> {
         if {$mainwindow::status_kind eq "error"} {
-            fetch::show_errors
+            {*}$mainwindow::status_click
         }
     }
 }
@@ -248,9 +248,11 @@ proc mainwindow::save_geometry {} {
     settings::save
 }
 
-# Show a text in the status line. kind: normal, or error (red, clickable)
-proc mainwindow::status {text {kind normal}} {
+# Show a text in the status line. kind: normal, or error (red, clickable).
+# on_click: command that shows the details of the error.
+proc mainwindow::status {text {kind normal} {on_click fetch::show_errors}} {
     variable status_kind $kind
+    variable status_click $on_click
     .status.l configure -text $text
     # Hand cursor shows that the error can be clicked
     .status.l configure -cursor [expr {$kind eq "error" ? "hand2" : ""}]

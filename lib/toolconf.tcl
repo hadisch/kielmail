@@ -18,6 +18,10 @@ namespace eval toolconf {
     # uses its own directory, so the user's settings stay untouched
     # (DESIGN.md, section 17). Set at once, before the first mblaze call.
     set ::env(MBLAZE) [file join $dir mblaze]
+    # The same for notmuch (DESIGN.md, section 20). The other two variables
+    # could point notmuch at the user's own index, so they are removed.
+    set ::env(NOTMUCH_CONFIG) [file join $dir notmuch]
+    unset -nocomplain ::env(NOTMUCH_DATABASE) ::env(NOTMUCH_PROFILE)
 }
 
 proc toolconf::mbsyncrc {} {
@@ -58,7 +62,37 @@ proc toolconf::write_all {} {
     write_file [mbsyncrc] $mbsync
     write_file [msmtprc] $msmtp
     write_mblaze
+    write_notmuch
     return $problems
+}
+
+# Directory of the search index: next to the mails, not inside them,
+# so that it never shows up as a mail folder
+proc toolconf::notmuch_db {} {
+    return [file join [file dirname $accounts::maildir_root] notmuch]
+}
+
+# Configuration of notmuch (DESIGN.md, section 20). One index for all
+# accounts, used only for searching:
+#   tags=               no tags on new mails
+#   ignore=             state files of mbsync are not mails
+#   decrypt=false       encrypted text never lands in the index
+#   synchronize_flags   false: notmuch never renames a mail file
+proc toolconf::write_notmuch {} {
+    # notmuch needs the folder of the mails to exist
+    file mkdir $accounts::maildir_root
+    set s "# Generated automatically by KielMail. Do not edit by hand.\n"
+    append s "\[database\]\n"
+    append s "path=[notmuch_db]\n"
+    append s "mail_root=$accounts::maildir_root\n"
+    append s "\[new\]\n"
+    append s "tags=\n"
+    append s "ignore=.mbsyncstate;.mbsyncstate.new;.mbsyncstate.journal;.mbsyncstate.lock;.uidvalidity\n"
+    append s "\[index\]\n"
+    append s "decrypt=false\n"
+    append s "\[maildir\]\n"
+    append s "synchronize_flags=false\n"
+    write_file $::env(NOTMUCH_CONFIG) $s
 }
 
 # Files in the mblaze directory (DESIGN.md, section 17):
