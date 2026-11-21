@@ -43,7 +43,7 @@ proc forward::block {header} {
 proc forward::fields {file} {
     set header [message::header $file]
     # Two empty lines at the start: the first one is for our own text
-    set body "\n\n[block $header]\n\n[message::body $file]\n"
+    set body "\n\n[block $header]\n\n[message::own_text $file]\n"
     return [dict create id [reply::account_of $file] to "" cc "" \
         subject [subject [dict get $header subject]] body $body]
 }

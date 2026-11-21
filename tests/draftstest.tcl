@@ -12,7 +12,7 @@ file mkdir $home
 set env(HOME) $home
 
 # The modules this test needs, in the same order as in kielmail.tcl
-foreach module {settings i18n keyring accounts syscheck toolconf mime folders message mailops attach outgoing send folderops drafts} {
+foreach module {settings i18n keyring accounts syscheck toolconf mime folders message mailops attach outgoing reply send folderops drafts} {
     source -encoding utf-8 [file join $root lib $module.tcl]
 }
 i18n::init [file join $root msgs] de
@@ -133,6 +133,72 @@ set ::fetch_busy 0
 after 700 {set ::done 1}
 vwait ::done
 expect "deleted after the fetch" [llength [files $verein]] 0
+
+# --- Open again: every field comes back as it was saved ---
+set body "\n\nHallo Jürgen 😀,\n\n> Zitat\n\n-- \nDieter\nKiel"
+set values [fields $privat $body \
+    to {"Müller, Eva" <eva@example.org>, Hans} cc c@example.org bcc geheim@example.org \
+    subject "Prüfung" in_reply_to <a@example.org> \
+    references "<z@example.org> <a@example.org>" attachments [list $path]]
+set r [drafts::store $values ""]
+set file [lindex [drafts::find $r] 0]
+set back [drafts::fields $file $privat Drafts]
+foreach key {to cc bcc subject in_reply_to references body} {
+    expect "back: $key" [dict get $back $key] [dict get $values $key]
+}
+expect "reference of the file" [dict get $back draft] $r
+expect "reference after rename" [drafts::reference $privat Drafts \
+    /x/cur/[lindex $r 2],U=9:2,DS] $r
+expect "has no HTML" [message::has_html $file] 0
+
+# Saved a second time from what came back: nothing changes
+set r2 [drafts::store [dict merge $back [dict create attachments [list $path]]] $r]
+set again [drafts::fields [lindex [drafts::find $r2] 0] $privat Drafts]
+foreach key {to cc bcc subject in_reply_to references body} {
+    expect "second round: $key" [dict get $again $key] [dict get $values $key]
+}
+drafts::remove_now $r2
+
+# A foreign draft with an HTML part is recognized
+set m [file join [folders::path $privat Drafts] cur web:2,DS]
+set fd [open $m w]
+puts -nonewline $fd "From: i@example.org\nSubject: x\nContent-Type: text/html; charset=utf-8\n\n<p>Hallo</p>\n"
+close $fd
+expect "has HTML" [message::has_html $m] 1
+expect "reference of a foreign name" [lindex [drafts::reference $privat Drafts /x/cur/123.M4,S=9:2,DS] 2] 123.M4
+file delete $m
+
+# --- Text attachments are not part of the text ---
+set m [file join [folders::path $privat Drafts] cur teile:2,S]
+set fd [open $m w]
+fconfigure $fd -encoding utf-8 -translation lf
+puts -nonewline $fd "From: a@example.org
+Subject: x
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=\"G\"
+
+--G
+Content-Type: text/plain; charset=utf-8
+
+Erster Teil
+--- 3: text/plain size=6 name=\"falsch.txt\" ---
+bleibt
+--G
+Content-Type: text/plain; name=\"plan.txt\"
+Content-Disposition: attachment; filename=\"plan.txt\"
+
+INHALT DES ANHANGS
+--G
+Content-Type: text/plain; charset=utf-8
+
+Zweiter Teil
+--G--
+"
+close $fd
+expect "only the written text" [message::own_text $m] \
+    "Erster Teil\n--- 3: text/plain size=6 name=\"falsch.txt\" ---\nbleibt\nZweiter Teil"
+expect "reply does not quote it" [string match "*INHALT*" [dict get [reply::fields $m 0] body]] 0
+file delete $m
 
 # Clean up and report
 file delete -force $home

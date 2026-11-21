@@ -12,6 +12,10 @@
 #   drafts::store <fields> <old>   ;# save, replace draft <old>; returns reference
 #   drafts::remove <reference>     ;# delete it (waits for a running fetch)
 #   drafts::refresh <id>           ;# show the change, fetch soon
+#   drafts::fields <file> <id> <folder>  ;# dict for compose::open_window
+#   drafts::is_draft <file>        ;# 1 if it is in the shown account's drafts
+#   drafts::open_file <file>       ;# open it in a compose window
+#   drafts::open_selected          ;# the same for the selected conversation
 
 namespace eval drafts {
     variable counter 0         ;# makes file names of this program run unique
@@ -76,4 +80,113 @@ proc drafts::refresh {id} {
         convlist::show $convlist::id $convlist::folder
     }
     mailops::sync_soon $id
+}
+
+# --- Opening a draft again -----------------------------------------------------------------
+
+# The reference of a draft file: the part of the name before ":" or ","
+proc drafts::reference {id folder file} {
+    regexp {^[^:,]+} [file tail $file] base
+    return [list $id $folder $base]
+}
+
+# The recipients of a header, for the fields of the window. Unlike a
+# reply, an unfinished entry like "Hans" stays: it is the user's own text.
+# Split first, then decode (see the security note in lib/reply.tcl).
+proc drafts::recipients {file header} {
+    set result {}
+    foreach raw [send::split_addresses [reply::raw_header $file $header]] {
+        if {[regexp {^(.*)<([^<>]*)>\s*$} $raw -> name address]
+                && [accounts::valid_address [string trim $address]]} {
+            lappend result [reply::entry [reply::decode $name] [string trim $address]]
+        } else {
+            lappend result [reply::decode $raw]
+        }
+    }
+    return [join $result ", "]
+}
+
+# All fields of a draft for the compose window, without attachments
+proc drafts::fields {file id folder} {
+    set result [dict create id $id draft [reference $id $folder $file] \
+        subject [dict get [message::header $file] subject] \
+        body [message::own_text $file 1]]
+    foreach key {to cc bcc} {
+        dict set result $key [recipients $file $key]
+    }
+    # The thread headers come back as they were saved
+    dict set result in_reply_to [lindex [reply::message_ids [reply::raw_header $file in-reply-to]] 0]
+    dict set result references [join [reply::message_ids [reply::raw_header $file references]] " "]
+    return $result
+}
+
+# 1 if a mail is in the drafts folder of the shown account
+proc drafts::is_draft {file} {
+    set id $convlist::id
+    if {$id eq ""} {
+        return 0
+    }
+    set standard [folders::standard $id]
+    if {![dict exists $standard drafts]} {
+        return 0
+    }
+    set folder [file normalize [folders::path $id [dict get $standard drafts]]]
+    return [expr {[file normalize [file dirname [file dirname $file]]] eq $folder}]
+}
+
+# Open a draft of the shown account. If a window already has it, that
+# window comes to the front instead of a second copy.
+proc drafts::open_file {file} {
+    if {![file exists $file]} {
+        mainwindow::status [mc "This mail is no longer available."] error
+        return
+    }
+    set id $convlist::id
+    set folder [dict get [folders::standard $id] drafts]
+    set open [compose::window_of_draft [reference $id $folder $file]]
+    if {$open ne ""} {
+        wm deiconify $open
+        raise $open
+        focus $open.text
+        return
+    }
+    set values [fields $file $id $folder]
+    if {[catch {forward::copy_attachments $file} copied]} {
+        mainwindow::status [mc "The attachments could not be copied: %s" $copied] error
+        return
+    }
+    lassign $copied temp files failed
+    dict set values attachments $files
+    dict set values temp_folder $temp
+    set w [compose::open_window $id $values]
+    # Say what would get lost, before anything is saved over the draft
+    if {[llength $failed] > 0} {
+        tk_messageBox -parent $w -icon warning -title [mc "Edit draft"] \
+            -message [mc "These attachments could not be copied:"] \
+            -detail [join $failed \n]
+    }
+    if {[message::has_html $file]} {
+        tk_messageBox -parent $w -icon info -title [mc "Edit draft"] \
+            -message [mc "This draft contains HTML. KielMail only writes plain text, so its formatting is lost when you save or send it."]
+    }
+}
+
+# Enter, double click, menu: open the newest draft of the selected
+# conversation. Returns 0 if the shown folder is not the drafts folder.
+proc drafts::open_selected {} {
+    set current [convops::current]
+    if {$current eq ""} {
+        return 0
+    }
+    lassign $current id folder conversation
+    set standard [folders::standard $id]
+    if {![dict exists $standard drafts] || $folder ne [dict get $standard drafts]} {
+        return 0
+    }
+    set files [convops::current_files [dict get $conversation here]]
+    if {[llength $files] == 0} {
+        return 0
+    }
+    open_file [lindex $files end]
+    return 1
 }

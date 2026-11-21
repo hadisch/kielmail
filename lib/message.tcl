@@ -79,6 +79,83 @@ proc message::body {file} {
     return $text
 }
 
+# The start of the marker lines mshow prints for the parts of this mail,
+# as a dict: start -> 1 if the part is an attachment (has a name), else 0.
+# They are built from the list of parts ("mshow -t"), e.g.
+#   "    3: text/plain size=18 name="a.txt""
+#   -> "--- --- 3: text/plain size=18"
+# The rest of a marker differs (charset=, render=), so it is not compared.
+proc message::part_markers {file} {
+    set result {}
+    if {[catch {exec -ignorestderr mshow -t $file} text]} {
+        return $result
+    }
+    foreach line [split $text \n] {
+        if {[regexp {^( +)([0-9]+: \S+ size=[0-9]+)(.*)$} $line -> indent part rest]} {
+            set depth [expr {[string length $indent] / 2}]
+            set start "[string repeat {--- } $depth]$part"
+            dict set result $start [regexp { name="} $rest]
+        }
+    }
+    return $result
+}
+
+# The marker a line belongs to, or "" if it is a normal line of text.
+# A marker has the number, type and size of a real part of this mail and
+# ends with " ---", so a line that merely looks similar stays text.
+proc message::marker_of {line markers} {
+    if {[string range $line end-3 end] ne " ---"} {
+        return ""
+    }
+    dict for {start attachment} $markers {
+        if {[string first "$start " $line] == 0} {
+            return $start
+        }
+    }
+    return ""
+}
+
+# Only the text a person wrote: like message::body, but without the
+# content of attachments, which mshow also prints if they are text.
+# For replies, forwards and drafts.
+# keep_start = 1 keeps empty lines at the start (a draft stays as written).
+proc message::own_text {file {keep_start 0}} {
+    if {[catch {exec -ignorestderr mshow -n -h "" $file} text]} {
+        return ""
+    }
+    set markers [part_markers $file]
+    set lines {}
+    set in_attachment 0
+    foreach line [split $text \n] {
+        set marker [marker_of $line $markers]
+        if {$marker ne ""} {
+            set in_attachment [dict get $markers $marker]
+            continue
+        }
+        if {$in_attachment || $line eq "no filter or default handler"} {
+            continue
+        }
+        lappend lines $line
+    }
+    set text [join $lines \n]
+    if {$keep_start} {
+        # mshow writes one empty line where the header would end
+        regsub {^\n} $text "" text
+    } else {
+        regsub {^\n+} $text "" text
+    }
+    regsub {\n+$} $text "" text
+    return $text
+}
+
+# 1 if a mail has an HTML part (also next to a text part)
+proc message::has_html {file} {
+    if {[catch {exec -ignorestderr mshow -t $file} text]} {
+        return 0
+    }
+    return [regexp {\mtext/html\M} $text]
+}
+
 # Attachments: parts with a file name. mshow -t prints lines like
 #   "    3: application/pdf size=8 name="plan.pdf""
 # Returns a list of dicts with the keys part (number for mshow -O),

@@ -306,6 +306,8 @@
 ::msgcat::mcset de "Please enter at least one recipient." "Bitte mindestens einen Empfänger eingeben."
 ::msgcat::mcset de "The draft could not be saved." "Der Entwurf konnte nicht gespeichert werden."
 ::msgcat::mcset de "The draft was saved." "Der Entwurf wurde gespeichert."
+::msgcat::mcset de "Edit draft" "Entwurf bearbeiten"
+::msgcat::mcset de "This draft contains HTML. KielMail only writes plain text, so its formatting is lost when you save or send it." "Dieser Entwurf enthält HTML. KielMail schreibt nur reinen Text, die Formatierung geht beim Speichern oder Senden verloren."
 ::msgcat::mcset de "This account has no drafts folder." "Dieses Konto hat keinen Entwürfe-Ordner."
 ::msgcat::mcset de "Close" "Schließen"
 ::msgcat::mcset de "Discard this message?" "Diese Nachricht verwerfen?"

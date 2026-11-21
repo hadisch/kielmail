@@ -408,6 +408,12 @@ proc convlist::context_menu {x y rootx rooty} {
     set m .mid.menu
     destroy $m
     menu $m -tearoff 0
+    # In the drafts folder the first entry opens the draft for writing
+    set here [dict get $c here]
+    if {[llength $here] > 0 && [drafts::is_draft [lindex $here end]]} {
+        $m add command -label [mc "Edit draft"] -command drafts::open_selected
+        $m add separator
+    }
     $m add command -label [mc "Archive"] -command convops::archive
     $m add command -label [mc "Delete"]  -command convops::delete
     $m add command -label [mc "Move to …"] -command convops::move
@@ -450,5 +456,8 @@ proc convlist::next_unread {} {
 # Enter, double click: on to the card view, where Space scrolls
 # (the conversation is shown there already, DESIGN.md section 4)
 proc convlist::open_conv {} {
-    focus .right.t
+    # In the drafts folder: open the draft for writing (DESIGN.md section 8)
+    if {![drafts::open_selected]} {
+        focus .right.t
+    }
 }

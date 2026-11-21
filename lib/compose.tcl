@@ -71,6 +71,13 @@ proc compose::open_window {id {fields {}}} {
         $w.text insert 1.0 "$body\n\n"
         insert_signature $w end
         set cursor "sigstart - 1 lines"
+    } elseif {[dict exists $fields draft]} {
+        # A saved draft: its signature is already in the text
+        set data($w,draft) [dict get $fields draft]
+        set body [string range $body 0 end-1]     ;# without the added line break
+        $w.text insert 1.0 $body
+        adopt_signature $w $body
+        set cursor 1.0
     } else {
         $w.text insert 1.0 $body
         insert_signature $w end
@@ -229,6 +236,33 @@ proc compose::insert_signature {w index} {
     }
     # From now on typing next to the signature stays outside of it:
     # text typed at sigstart goes before it, text at sigend after it
+    $t mark gravity sigstart right
+    $t mark gravity sigend left
+}
+
+# A draft already contains its signature: put the marks around it, so
+# that a change of the account replaces it. Only the exact signature of
+# the account counts; a "-- " in forwarded text must never be replaced.
+proc compose::adopt_signature {w text} {
+    variable data
+    set t $w.text
+    set signature [string trimright [accounts::signature $data($w,id)] \n]
+    set block "\n-- \n$signature"        ;# built as a string, the space must stay
+    set start -1
+    if {$signature ne ""} {
+        set start [string last $block $text]
+    }
+    if {$start < 0} {
+        # No known signature: empty range at the end, nothing is added
+        $t mark set sigstart "end-1c"
+        $t mark set sigend "end-1c"
+    } else {
+        set end [expr {$start + [string length $block]}]
+        $t mark set sigstart "1.0 + $start chars"
+        $t mark set sigend "1.0 + $end chars"
+        # Text below the signature: a reply written above the quote
+        set data($w,above) [expr {[string trim [string range $text $end end]] ne ""}]
+    }
     $t mark gravity sigstart right
     $t mark gravity sigend left
 }
@@ -394,6 +428,17 @@ proc compose::save_draft {w} {
     drafts::refresh $data($w,id)
     mainwindow::status [mc "The draft was saved."]
     return 1
+}
+
+# The open window that has this draft, or ""
+proc compose::window_of_draft {reference} {
+    variable data
+    foreach key [array names data *,draft] {
+        if {$data($key) eq $reference} {
+            return [string range $key 0 end-6]   ;# without ",draft"
+        }
+    }
+    return ""
 }
 
 # The reference of the draft of this window ("" = none)

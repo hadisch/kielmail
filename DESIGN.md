@@ -388,7 +388,14 @@ Von oben nach unten:
   ihn. Nach dem Senden und beim Verwerfen wird er gelöscht.
 - **Anhänge** werden im Entwurf mitgespeichert.
 - **Öffnen:** Im Entwürfe-Ordner mit `Enter`, Doppelklick oder über das
-  Rechtsklickmenü. Ein einfacher Klick zeigt den Entwurf nur an.
+  Rechtsklickmenü, auf einer Karte auch über „Mehr“. Ein einfacher Klick
+  zeigt den Entwurf nur an. Ist er schon offen, kommt sein Fenster nach
+  vorn. Er bekommt keine zweite Signatur.
+- Unfertige Empfänger (z. B. `Hans`) bleiben im Entwurf erhalten; geprüft
+  wird erst beim Senden.
+- Entwürfe mit HTML (z. B. aus dem Webmail): KielMail öffnet die
+  Textfassung und weist darauf hin, dass die Formatierung beim Speichern
+  oder Senden verloren geht.
 - msmtp verschickt nur. Die Kopie im Gesendet-Ordner legt KielMail
   selbst im lokalen Maildir an; mbsync lädt sie beim nächsten Abruf
   auf den Server.

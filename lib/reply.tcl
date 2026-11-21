@@ -246,7 +246,7 @@ proc reply::fields {file all} {
     dict set fields subject [subject [dict get $header subject]]
     set fields [dict merge $fields [thread_headers $file]]
     set line [intro [dict get $header date] [sender_name $file]]
-    set quoted [quote [without_signature [message::body $file]]]
+    set quoted [quote [without_signature [message::own_text $file]]]
     dict set fields body "$line\n$quoted\n"
     dict set fields reply 1           ;# the window puts the cursor below the quote
     return $fields

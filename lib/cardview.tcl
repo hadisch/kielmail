@@ -380,6 +380,11 @@ proc cardview::mail_menu {file x y} {
     menu $m -tearoff 0
     set flags ""
     regexp {:2,([A-Za-z]*)$} [file tail $file] -> flags
+    # A draft can be opened for writing (DESIGN.md section 8)
+    if {[drafts::is_draft $file]} {
+        $m add command -label [mc "Edit draft"] -command [list drafts::open_file $file]
+        $m add separator
+    }
     $m add command -label [mc "Archive"]   -command [list convops::mail archive $file]
     $m add command -label [mc "Delete"]    -command [list convops::mail delete $file]
     $m add command -label [mc "Move to …"] -command [list convops::mail move $file]
