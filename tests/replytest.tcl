@@ -148,6 +148,18 @@ if {[syscheck::have w3m]} {
     expect "HTML as text" [lindex [split [dict get [reply::fields $m 0] body] \n] 1] "> Grüße"
 }
 
+# --- Names in To/Cc when sending: the quote must not be encoded ---
+set encoded {=?UTF-8?B?TcO8bGxlciwgRXZh?= <eva@example.org>}
+expect "name with umlaut and comma" \
+    [outgoing::encode_recipients {"Müller, Eva" <eva@example.org>}] $encoded
+expect "ASCII entries stay" \
+    [outgoing::encode_recipients {"Komma, Bob" <bob@example.org>, p@example.org}] \
+    {"Komma, Bob" <bob@example.org>, p@example.org}
+set ::version test
+set built [outgoing::build [dict create id $privat to {"Müller, Eva" <eva@example.org>} \
+    cc "" bcc "" subject Test body Text attachments {}]]
+expect "mmime leaves the encoded name alone" [string match "*To: $encoded*" $built] 1
+
 # Clean up and report
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

@@ -101,11 +101,11 @@ proc outgoing::build {fields} {
     set name [accounts::get $id sender_name]
 
     # --- Header lines. From and Subject are encoded here (mime.tcl);
-    #     names in To/Cc/Bcc are encoded by mmime.
+    #     names in To/Cc/Bcc by encode_recipients.
     set head ""
     append head "From: [mime::address $name $address]\n"
     foreach {key label} {to To cc Cc bcc Bcc} {
-        set value [one_line [dict get $fields $key]]
+        set value [encode_recipients [dict get $fields $key]]
         if {$value ne ""} {
             append head "$label: $value\n"
         }
@@ -179,6 +179,28 @@ proc outgoing::mime_type {path} {
         return application/octet-stream
     }
     return $type
+}
+
+# Recipients for a header line. Names with non-ASCII characters are
+# encoded here and not by mmime, because mmime would put the quote of
+# "Müller, Eva" inside the encoded part (DESIGN.md section 8).
+proc outgoing::encode_recipients {text} {
+    set result {}
+    foreach entry [send::split_addresses [one_line $text]] {
+        # Plain ASCII entries stay exactly as they were typed
+        if {[mime::is_ascii $entry]
+                || ![regexp {^(.*)<([^<>]*)>\s*$} $entry -> name address]} {
+            lappend result $entry
+            continue
+        }
+        set name [string trim $name]
+        # "Name" in quotes: take the text inside, undo the backslashes
+        if {[regexp {^"(.*)"$} $name -> inner]} {
+            regsub -all {\\(.)} $inner {\1} name
+        }
+        lappend result [mime::address $name [string trim $address]]
+    }
+    return [join $result ", "]
 }
 
 # A header value on one line: line breaks typed or pasted become spaces

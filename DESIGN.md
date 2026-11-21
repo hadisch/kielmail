@@ -415,7 +415,9 @@ Von oben nach unten:
 - Zeilen, die mit einem Leerzeichen oder `From ` beginnen, bekommen ein
   Leerzeichen davor (Space-Stuffing, RFC 3676).
 - Betreff und Absendername mit Nicht-ASCII-Zeichen werden nach RFC 2047
-  kodiert (`lib/mime.tcl`), Namen in An/Kopie von `mmime`. Geteilt werden dabei die UTF-8-Bytes, nicht
+  kodiert (`lib/mime.tcl`), ebenso die Namen in An, Kopie und Blindkopie
+  (`outgoing::encode_recipients`), denn `mmime` würde das Anführungszeichen
+  von `"Müller, Eva"` mitkodieren. Geteilt werden dabei die UTF-8-Bytes, nicht
   die Zeichen: Tcl 8.6 hält Emojis intern als zwei Hälften, ein Schnitt
   dazwischen würde sie zerstören.
 
@@ -1305,10 +1307,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Anhänge: ausführbare Typen nur speichern, „Anhänge speichern“ für die ganze Unterhaltung (Abschnitt 4)
 - [x] Menü „Ansicht“: Schrift nur Mailtext, nur „Zitate immer“ wird gemerkt (Abschnitt 4)
 - [x] Weiterleiten: im Text, mit Anhängen; Betreffkürzel; Zielmail beim Antworten (Abschnitt 8)
-- [ ] Namen in An/Kopie: `mmime` kodiert `"Müller, Eva" <e@x.de>` zu
-  `=?UTF-8?Q?"M=C3=BCller,?= Eva" <e@x.de>`, das Anführungszeichen landet
-  also im kodierten Teil. Vorschlag: KielMail kodiert diese Namen selbst
-  mit `mime::address`, statt das `mmime` zu überlassen (Abschnitt 8).
+- [x] Namen in An/Kopie/Blindkopie kodiert KielMail selbst (Abschnitt 8)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
