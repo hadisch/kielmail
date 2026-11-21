@@ -871,6 +871,9 @@ sein (eine zentrale Tabelle im Code, keine verstreuten `bind`-Befehle).
 | `/`              | suchen                                     |
 | `?`              | Übersicht der Tastenkürzel                 |
 
+Einzeltasten zählen **nur ohne `Strg` und `Alt`**. `Strg+A` markiert also
+Text und archiviert nicht, `Strg+C` kopiert und wechselt nicht den Ordner.
+
 Die **Übersicht** (`?`, Hilfe → Tastenkürzel) ist ein kleines Fenster mit
 allen Kürzeln in Gruppen. Die Tasten darin stammen aus der zentralen Tabelle,
 können also nicht von der echten Belegung abweichen. `?`, `Escape` oder

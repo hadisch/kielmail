@@ -94,6 +94,24 @@ proc keys::init {} {
             }
         }
     }
+
+    # A binding for "a" also matches Ctrl+A and Alt+A: copying with Ctrl+C
+    # would change the folder and Ctrl+A would archive. Tk always takes the
+    # most exact binding, so these combinations get one of their own that
+    # does nothing. Without "break" the widget and the menus still get them.
+    foreach {action scope events shown} $table {
+        if {$scope ne "mail"} {
+            continue
+        }
+        foreach ev $events {
+            foreach modifier {Control Alt} {
+                set combination [string map [list <Key- <$modifier-Key-] $ev]
+                if {[bind MailKeys $combination] eq ""} {
+                    bind MailKeys $combination {# not a single key}
+                }
+            }
+        }
+    }
 }
 
 # Tk uses some Ctrl keys in entry and text fields like Emacs does

@@ -534,6 +534,8 @@ proc cardview::colours {} {
     foreach tag {muted q1 q2 q3 q4 sig badge quotelink found} {
         $t tag raise $tag
     }
+    # Marked text must stay visible on the background of the card
+    $t tag raise sel
 }
 
 # Width changed: draw again (short lines, date on the right)

@@ -169,6 +169,8 @@ proc mainwindow::columns {} {
     # Click selects a conversation; "break": no text selection by dragging
     bind .mid.t <Button-1> {convlist::click %x %y; break}
     bind .mid.t <B1-Motion> {break}
+    # The list is no text to mark: Ctrl+A does nothing here
+    bind .mid.t <<SelectAll>> {break}
     bind .mid.t <Double-Button-1> {convlist::open_conv; break}
     # Right click: menu with the actions on the conversation
     bind .mid.t <Button-3> {convlist::context_menu %x %y %X %Y; break}
