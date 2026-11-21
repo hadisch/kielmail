@@ -12,7 +12,11 @@ namespace eval mainwindow {
 
 proc mainwindow::build {} {
     wm title . "KielMail"
-    wm iconphoto . -default img::kielmail-logo-64
+    # The square icon for title bar and task bar, in two sizes: the window
+    # manager takes the one that fits. All other windows get it as well.
+    image create photo img::window-icon-256 -file [file join $::root images kielmail-icon-256.png]
+    image create photo img::window-icon-48 -file [file join $::root images kielmail-icon-48.png]
+    wm iconphoto . -default img::window-icon-48 img::window-icon-256
     # Size of the last session, or 1180x680 the first time
     wm geometry . [saved_size]
     # Closing the window is the same as Ctrl+Q
