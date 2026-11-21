@@ -49,6 +49,7 @@ proc compose::open_window {id {fields {}}} {
     set data($w,editing) ""    ;# temporary file while the external editor runs
     set data($w,follow_sig) 0  ;# 1 = find the signature again after every change
     set data($w,sign) 0        ;# 1 = sign with GnuPG when sending
+    set data($w,encrypt) 0     ;# 1 = encrypt: then no drafts are saved
 
     toolbar $w
     header $w
@@ -129,7 +130,12 @@ proc compose::toolbar {w} {
     # Sign: a toggle, only with gpg (DESIGN.md section 8)
     ttk::checkbutton $w.tb.sign -text [mc "Sign"] -image img::signed -compound left \
         -style Toolbutton -variable ::compose::data($w,sign)
+    # Encrypt: a toggle as well; the rightmost of the two
+    ttk::checkbutton $w.tb.encrypt -text [mc "Encrypt"] -image img::encrypted -compound left \
+        -style Toolbutton -variable ::compose::data($w,encrypt) \
+        -command [list compose::encrypt_changed $w]
     if {[syscheck::have gpg]} {
+        pack $w.tb.encrypt -side right -padx {4 0}
         pack $w.tb.sign -side right -padx {8 0}
     }
     pack $w.tb.send $w.tb.attach $w.tb.draft -side left -padx {0 8}
@@ -330,10 +336,54 @@ proc compose::sign_default {w} {
         set data($w,sign) 0
         $w.tb.sign state disabled
         tooltip::add $w.tb.sign [mc "This account has no GnuPG key. You can choose one under Accounts -> Edit accounts."]
+        tooltip::add $w.tb.encrypt [mc "This account has no GnuPG key. You can choose one under Accounts -> Edit accounts."]
+        # Never switched off silently: sending then says what is missing
+        if {!$data($w,encrypt)} {
+            $w.tb.encrypt state disabled
+        }
     } else {
         set data($w,sign) [expr {[accounts::get $id gpg_sign] eq "1"}]
         $w.tb.sign state !disabled
+        $w.tb.encrypt state !disabled
         tooltip::add $w.tb.sign [mc "Sign this mail with GnuPG"]
+        tooltip::add $w.tb.encrypt [mc "Encrypt this mail with GnuPG. It is then not saved as a draft."]
+    }
+}
+
+# 1 if this mail is to be encrypted when it is sent
+proc compose::wants_encrypting {w} {
+    variable data
+    return [expr {[syscheck::have gpg] && $data($w,encrypt)}]
+}
+
+# The toggle "Encrypt" changed. From now on nothing is saved as a draft. A
+# draft that is there already is not encrypted: offer to delete it.
+proc compose::encrypt_changed {w} {
+    variable data
+    if {!$data($w,encrypt)} {
+        # Without a key the toggle can only be switched off, not on again
+        sign_state_after_encrypt $w
+        return
+    }
+    if {$data($w,draft) eq ""} {
+        return
+    }
+    set reply [tk_messageBox -parent $w -icon question -type yesno -default yes \
+        -title [mc "Encrypt"] \
+        -message [mc "A draft of this mail is already saved without encryption and may be on the server. Delete it?"]]
+    if {$reply eq "yes"} {
+        drafts::remove $data($w,draft)
+        set data($w,draft) ""
+        set data($w,auto) 0
+        set data($w,original) ""
+    }
+}
+
+# Without a key in the account the toggle stays off once it was switched off
+proc compose::sign_state_after_encrypt {w} {
+    variable data
+    if {[accounts::get $data($w,id) gpg_key] eq ""} {
+        $w.tb.encrypt state disabled
     }
 }
 
@@ -569,6 +619,11 @@ proc compose::risky_attachments {w} {
 # the window stays as it is, so nothing is lost. Returns 1 if saved.
 proc compose::save_draft {w} {
     variable data
+    if {$data($w,encrypt)} {
+        tk_messageBox -parent $w -icon info -title [mc "Save draft"] \
+            -message [mc "This mail is to be encrypted, so it is not saved as a draft. Otherwise its text would be on the server without encryption."]
+        return 0
+    }
     set now [fields $w]
     if {[catch {drafts::store $now $data($w,draft)} result]} {
         tk_messageBox -parent $w -icon error -title [mc "Save draft"] \
@@ -589,6 +644,11 @@ proc compose::save_draft {w} {
 # open and its draft and unsaved changes stay as they are (section 23).
 proc compose::save_template {w} {
     variable data
+    if {$data($w,encrypt)} {
+        tk_messageBox -parent $w -icon info -title [mc "Save as template"] \
+            -message [mc "This mail is to be encrypted, so it is not saved as a template. Otherwise its text would be on the server without encryption."]
+        return
+    }
     if {[catch {templates::store [fields $w]} result]} {
         tk_messageBox -parent $w -icon error -title [mc "Save as template"] \
             -message [mc "The template could not be saved."] -detail $result
@@ -644,7 +704,8 @@ proc compose::autosave_all {} {
 # every minute would interrupt the writing.
 proc compose::autosave {w} {
     variable data
-    if {![is_changed $w] || [$w.tb.send instate disabled]} {
+    # A mail to be encrypted is never saved (DESIGN.md, section 8)
+    if {$data($w,encrypt) || ![is_changed $w] || [$w.tb.send instate disabled]} {
         return
     }
     set now [fields $w]
@@ -731,6 +792,19 @@ proc compose::close_window {w} {
     }
     # Nothing new, and no automatic save waiting for a decision
     if {![is_changed $w] && !$data($w,auto)} {
+        discard $w
+        return 1
+    }
+    # To be encrypted: there is no draft to keep it in
+    if {$data($w,encrypt)} {
+        set reply [tk_messageBox -parent $w -icon warning -type yesno -default no \
+            -title [mc "Close"] \
+            -message [mc "This mail is to be encrypted and is not saved as a draft. Close it and lose the text?"]]
+        if {$reply ne "yes"} {
+            focus $w.text
+            return 0
+        }
+        revert_auto $w
         discard $w
         return 1
     }

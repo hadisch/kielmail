@@ -116,6 +116,14 @@ proc send::start {w} {
             return
         }
     }
+    # Encrypted: are all the keys there? Asks if one is not confirmed
+    set plan ""
+    if {[compose::wants_encrypting $w]} {
+        set plan [encryption_plan $w $fields]
+        if {$plan eq ""} {
+            return
+        }
+    }
     # Build the mail (lib/outgoing.tcl); errors come translated
     if {[catch {outgoing::build $fields} mail]} {
         tk_messageBox -parent $w -icon error -title [mc "Send"] -message $mail
@@ -131,6 +139,14 @@ proc send::start {w} {
 
     # The window waits, the program goes on
     busy $w 1
+    if {$plan ne ""} {
+        mainwindow::status [mc "Encrypting the mail …"]
+        lassign [outgoing::split_entity $mail] outer entity
+        set sign_key [expr {[compose::wants_signing $w] ? [accounts::get $id gpg_key] : ""}]
+        gpg::encrypt [string map {\n \r\n} $entity] [dict get $plan recipients] \
+            [dict get $plan hidden] $sign_key [list send::encrypted $w $id $outer]
+        return
+    }
     if {[compose::wants_signing $w]} {
         mainwindow::status [mc "Signing the mail …"]
         lassign [outgoing::split_entity $mail] outer entity
@@ -158,6 +174,85 @@ proc send::signed {w id outer entity result} {
     }
     transmit $w $id [outgoing::wrap_signed $outer $entity \
         [dict get $result signature] [dict get $result micalg]]
+}
+
+# gpg has encrypted the mail (or not). As with signing: if the window was
+# closed in the meantime, nothing is sent.
+proc send::encrypted {w id outer result} {
+    if {![winfo exists $w]} {
+        forget $w
+        return
+    }
+    if {![dict get $result ok]} {
+        forget $w
+        busy $w 0
+        mainwindow::status ""
+        tk_messageBox -parent $w -icon error -title [mc "Send"] \
+            -message [mc "The mail could not be encrypted."] -detail [dict get $result error]
+        return
+    }
+    transmit $w $id [outgoing::wrap_encrypted $outer [dict get $result data]]
+}
+
+# The plain addresses in a field
+proc send::addresses_in {text} {
+    return [lmap entry [split_addresses $text] {address_of $entry}]
+}
+
+# Check the keys before anything is built (DESIGN.md, section 8). Returns a
+# dict with recipients and hidden (fingerprints), "" = do not send.
+proc send::encryption_plan {w fields} {
+    set id [dict get $fields id]
+    set own [accounts::get $id gpg_key]
+    # The own key: without it the copy in "Sent" could not be read
+    if {$own eq "" || ![gpg::can_encrypt $own]} {
+        tk_messageBox -parent $w -icon warning -title [mc "Send"] \
+            -message [mc "The GnuPG key of this account cannot encrypt. Please choose another one under Accounts -> Edit accounts."]
+        return ""
+    }
+    set visible [concat [addresses_in [dict get $fields to]] [addresses_in [dict get $fields cc]]]
+    set blind [addresses_in [dict get $fields bcc]]
+    set found [gpg::find_keys [concat $visible $blind]]
+    if {[llength [dict get $found missing]] > 0} {
+        tk_messageBox -parent $w -icon warning -title [mc "Send"] \
+            -message [mc "The mail was not sent. There is no public key for:"] \
+            -detail [join [lsort -unique [dict get $found missing]] \n]
+        return ""
+    }
+    # Keys nobody has confirmed: ask, the default is "no"
+    set keys [dict get $found keys]
+    set doubtful {}
+    dict for {address entry} $keys {
+        lassign $entry fingerprint confirmed
+        if {!$confirmed} {
+            lappend doubtful "$address\n[gpg::pretty $fingerprint]"
+        }
+    }
+    if {[llength $doubtful] > 0} {
+        set reply [tk_messageBox -parent $w -icon warning -type yesno -default no \
+            -title [mc "Send"] \
+            -message [mc "These keys have not been confirmed. Only encrypt to them if you know that they are genuine. Send anyway?"] \
+            -detail [join $doubtful \n\n]]
+        if {$reply ne "yes"} {
+            return ""
+        }
+    }
+    # The own key always, so that "Sent" stays readable
+    set recipients [list $own]
+    foreach address $visible {
+        set key [lindex [dict get $keys $address] 0]
+        if {$key ni $recipients} {
+            lappend recipients $key
+        }
+    }
+    set hidden {}
+    foreach address $blind {
+        set key [lindex [dict get $keys $address] 0]
+        if {$key ni $recipients && $key ni $hidden} {
+            lappend hidden $key
+        }
+    }
+    return [dict create recipients $recipients hidden $hidden]
 }
 
 # Forget what was noted for a mail that is not sent

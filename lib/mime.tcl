@@ -9,8 +9,47 @@
 #   mime::address <name> <address>      ;# for From, To, Cc
 #   mime::date                          ;# for Date
 #   mime::message_id <address>          ;# for Message-ID
+#   mime::feed <command> <bytes>        ;# run a program on bytes
+#
+# mime::feed only uses pipes. "exec ... << text" would first write the text
+# to a temporary file, and a mail that is to be encrypted must never be there.
 
-namespace eval mime {}
+namespace eval mime {
+    variable failed 0          ;# 1 if the last mime::feed ended with an error
+}
+
+# Run a program, give it the bytes on standard input and return what it
+# writes. Writing and reading take turns in small pieces: a program that
+# already answers while it reads would otherwise wait for us for ever.
+proc mime::feed {command data} {
+    variable failed 0
+    set fd [open |[concat $command [list 2>/dev/null]] r+]
+    fconfigure $fd -translation binary -blocking 0 -buffering full
+    set output ""
+    set size [string length $data]
+    # The program may end early without reading everything
+    catch {
+        for {set position 0} {$position < $size} {incr position 4096} {
+            puts -nonewline $fd [string range $data $position $position+4095]
+            flush $fd
+            while {[chan pending output $fd] > 0} {
+                append output [read $fd]
+                flush $fd
+                if {[chan pending output $fd] > 0} {
+                    after 1
+                }
+            }
+            append output [read $fd]
+        }
+    }
+    fconfigure $fd -blocking 1
+    catch {chan close $fd write}
+    append output [read $fd]
+    if {[catch {close $fd}]} {
+        set failed 1
+    }
+    return $output
+}
 
 # Only printable ASCII characters (and spaces)?
 proc mime::is_ascii {text} {

@@ -486,8 +486,12 @@ Von oben nach unten:
   sie in Gesendet lesbar bleibt. Blindkopien bleiben verborgen.
 - Der **Betreff bleibt lesbar**.
 - **Keine Entwürfe:** Ist „Verschlüsseln“ eingeschaltet, speichert KielMail
-  keinen Entwurf, auch nicht automatisch, damit kein Klartext auf den Server
-  gelangt. Beim Schließen warnt es, dass der Text verloren geht.
+  keinen Entwurf und keine Vorlage, auch nicht automatisch, damit kein Klartext
+  auf den Server gelangt. Beim Schließen warnt es, dass der Text verloren geht.
+  Gibt es schon einen unverschlüsselten Entwurf, bietet es an, ihn zu löschen.
+- Schlägt das Verschlüsseln fehl oder fehlt ein Schlüssel, wird **nichts**
+  gesendet. Der Knopf schaltet sich nie von selbst aus, auch nicht beim
+  Wechsel auf ein Konto ohne Schlüssel.
 
 ### Entwürfe und gesendete Mails
 
@@ -1548,6 +1552,8 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Taste `c`: nur Ordner des aktuellen Kontos, wie beim Verschieben (Abschnitt 15)
 - [x] GnuPG: Abzeichen, Entschlüsseln per Klick, nur PGP/MIME (Abschnitt 4)
 - [x] GnuPG: Rückfrage bei unbestätigten Schlüsseln, keine verschlüsselten Entwürfe (Abschnitt 8)
+- [ ] GnuPG: Externer Editor bei „Verschlüsseln“? Er arbeitet auf einer temporären
+  Datei, der Text liegt dabei unverschlüsselt auf der Platte (Abschnitt 8).
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

@@ -205,11 +205,31 @@ proc outgoing::wrap_signed {outer entity signature micalg} {
     return $mail
 }
 
+# The encrypted mail (PGP/MIME, RFC 3156). The subject stays readable.
+proc outgoing::wrap_encrypted {outer armored} {
+    set boundary kielmail-[format %08x [expr {int(rand() * 0xFFFFFFFF)}]][clock microseconds]
+    set mail "$outer\n"
+    append mail "Content-Type: multipart/encrypted;\n"
+    append mail " protocol=\"application/pgp-encrypted\"; boundary=\"$boundary\"\n\n"
+    append mail "--$boundary\nContent-Type: application/pgp-encrypted\n"
+    append mail "Content-Description: PGP/MIME version identification\n\nVersion: 1\n\n"
+    append mail "--$boundary\n"
+    append mail "Content-Type: application/octet-stream; name=\"encrypted.asc\"\n"
+    append mail "Content-Description: OpenPGP encrypted message\n"
+    append mail "Content-Disposition: inline; filename=\"encrypted.asc\"\n\n"
+    append mail [string trimright $armored] "\n--$boundary--\n"
+    return $mail
+}
+
 proc outgoing::mmime_call {options input} {
-    if {[catch {exec -ignorestderr mmime {*}$options << $input} output]} {
-        error [mc "The mail could not be built: %s" $output]
+    # Through a pipe, never through a file (see mime::feed)
+    set bytes [mime::feed [list mmime {*}$options] [encoding convertto utf-8 $input]]
+    if {$mime::failed || $bytes eq ""} {
+        error [mc "The mail could not be built: %s" mmime]
     }
-    return $output
+    # One line break at the end does not belong to the result
+    regsub {\n$} $bytes "" bytes
+    return [encoding convertfrom utf-8 $bytes]
 }
 
 # MIME type of a file with "file", e.g. "application/pdf"

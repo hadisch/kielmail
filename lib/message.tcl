@@ -69,13 +69,13 @@ proc message::body {file} {
 # The same for a decrypted mail, given as bytes. It goes to mshow through
 # a pipe ("-" = standard input), so it never lands in a file.
 proc message::plain_body {plain} {
-    set bytes [gpg::feed [list mshow -n -N -h "" -] $plain]
+    set bytes [mime::feed [list mshow -n -N -h "" -] $plain]
     return [clean_body [encoding convertfrom utf-8 $bytes]]
 }
 
 # The attachments of a decrypted mail, like message::attachments
 proc message::plain_attachments {plain} {
-    set bytes [gpg::feed [list mshow -t -] $plain]
+    set bytes [mime::feed [list mshow -t -] $plain]
     return [parse_attachments [encoding convertfrom utf-8 $bytes]]
 }
 

@@ -86,7 +86,7 @@ proc attach::write_part {mail part target} {
     # A decrypted mail is only in memory: its part comes through a pipe
     set plain [cardview::plain_of $mail]
     if {$plain ne ""} {
-        set data [gpg::feed [list mshow -O - $part] $plain]
+        set data [mime::feed [list mshow -O - $part] $plain]
     } else {
         set in [open |[list mshow -O $mail $part 2>/dev/null] rb]
         set data [read $in]

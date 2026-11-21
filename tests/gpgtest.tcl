@@ -197,7 +197,7 @@ set with_file "Content-Type: multipart/mixed; boundary=\"I\"\n\n--I\nContent-Typ
 set result [decrypt [encrypted_mail alice@example.org [encrypt $with_file]]]
 set attachments [message::plain_attachments [dict get $result plain]]
 expect "Anhang erkannt" [dict get [lindex $attachments 0] name] plan.pdf
-expect "Anhang entschlüsselt" [gpg::feed [list mshow -O - [dict get [lindex $attachments 0] part]] [dict get $result plain]] "Hallo PDF"
+expect "Anhang entschlüsselt" [mime::feed [list mshow -O - [dict get [lindex $attachments 0] part]] [dict get $result plain]] "Hallo PDF"
 
 set result [decrypt [encrypted_mail "Alice <alice@example.org>" [encrypt $inner_bytes --sign]]]
 expect "signiert und verschlüsselt" [signature_state $result] good
@@ -236,6 +236,14 @@ set result [decrypt [encrypted_mail alice@example.org [join $lines \n]]]
 expect "beschädigt: kein Text" [list [dict get $result ok] [dict get $result plain]] {0 {}}
 set result [decrypt [encrypted_mail alice@example.org [encrypt $inner_bytes] "--E\nContent-Type: text/plain\n\nUntergeschoben\n"]]
 expect "dritter Teil: kein Text" [list [dict get $result ok] [dict get $result plain]] {0 {}}
+
+# --- Finding keys for encrypting ---
+set found [gpg::find_keys {alice@example.org ALICE@example.org bob@example.org niemand@example.org}]
+expect "fehlende Schlüssel" [dict get $found missing] {bob@example.org niemand@example.org}
+expect "bestätigter Schlüssel" [lindex [dict get [dict get $found keys] alice@example.org] 1] 1
+expect "Groß/Klein der Adresse" [lindex [dict get [dict get $found keys] ALICE@example.org] 0] $alice_fpr
+expect "eigener Schlüssel kann verschlüsseln" [gpg::can_encrypt $alice_fpr] 1
+expect "unbekannter Schlüssel nicht" [gpg::can_encrypt ABCDABCDABCDABCDABCDABCDABCDABCDABCDABCD] 0
 
 foreach dir [list $alice $bob $carol] {
     set ::env(GNUPGHOME) $dir

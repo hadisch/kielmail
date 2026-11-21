@@ -1,13 +1,14 @@
 # KielMail - GnuPG (DESIGN.md, section 4, "GnuPG beim Lesen")
 #
-# Check signatures of PGP/MIME mails (RFC 3156), decrypt and sign mails:
+# Check signatures of PGP/MIME mails (RFC 3156), decrypt, sign and encrypt:
 #   gpg --status-fd 1 --verify <signature> -
 #   gpg --status-fd 2 --decrypt <encrypted part>
 #   gpg --status-fd 2 --armor --detach-sign --local-user <key>
+#   gpg --status-fd 2 --armor --encrypt --recipient <key> ...
 # The result is read from the status lines, which are meant for programs.
 #
 # Decrypted text stays in memory. It only ever travels through pipes
-# (gpg::feed), never through a file; "exec ... << text" is not used for it,
+# (mime::feed), never through a file; "exec ... << text" is not used for it,
 # because Tcl would write that text to a temporary file first. The
 # passphrase is asked for by gpg-agent, KielMail never sees it.
 #
@@ -27,28 +28,14 @@
 #       <command> <dict>: ok, plain (bytes), error, signature (dict or "")
 #   gpg::sign <data> <key> <command> ;# in the background; then calls
 #       <command> <dict>: ok, signature, micalg, error
-#   gpg::feed <command> <bytes>     ;# run a program on bytes, through pipes
+#   gpg::find_keys <addresses>      ;# whose public keys are there?
+#   gpg::encrypt <data> <recipients> <hidden> <sign key> <command>
+#       ;# in the background; then calls <command> <dict>: ok, data, error
 
 namespace eval gpg {
     variable jobs              ;# jobs(<n>,...) = state of a running decryption
     array set jobs {}
     variable counter 0
-}
-
-# Run a program, give it the bytes on standard input and return what it
-# writes. Only pipes: nothing is written to a file on the way.
-proc gpg::feed {command data} {
-    set fd [open |[concat $command [list 2>/dev/null]] r+]
-    fconfigure $fd -translation binary
-    # The program may end early without reading everything
-    catch {
-        puts -nonewline $fd $data
-        flush $fd
-    }
-    chan close $fd write
-    set output [read $fd]
-    catch {close $fd}                    ;# the exit status does not matter
-    return $output
 }
 
 # --- Reading the mail ------------------------------------------------------------------
@@ -87,7 +74,7 @@ proc gpg::read_file {file} {
 
 # The boundary of a mail given as bytes
 proc gpg::boundary_of {raw} {
-    set boundary [string trim [feed [list mhdr -h content-type -p boundary -] $raw] " \"\r\n"]
+    set boundary [string trim [mime::feed [list mhdr -h content-type -p boundary -] $raw] " \"\r\n"]
     if {$boundary eq ""} {
         error "no boundary"
     }
@@ -201,7 +188,7 @@ proc gpg::run_verify {signed signature} {
     fconfigure $out -translation binary
     puts -nonewline $out $signature
     close $out
-    set output [feed [list gpg --batch --no-tty --status-fd 1 --disable-dirmngr \
+    set output [mime::feed [list gpg --batch --no-tty --status-fd 1 --disable-dirmngr \
         --no-auto-key-retrieve --verify $sig_file -] $signed]
     file delete $sig_file
     return [split $output \n]
@@ -500,11 +487,11 @@ proc gpg::decrypt_result {status plain file} {
 
 # 1 if the decrypted text is itself a PGP/MIME signed mail
 proc gpg::plain_is_signed {plain} {
-    set type [feed [list mhdr -h content-type -] $plain]
+    set type [mime::feed [list mhdr -h content-type -] $plain]
     if {![regexp -nocase {^\s*multipart/signed\s*;} $type]} {
         return 0
     }
-    set protocol [feed [list mhdr -h content-type -p protocol -] $plain]
+    set protocol [mime::feed [list mhdr -h content-type -p protocol -] $plain]
     return [string equal -nocase [string trim $protocol " \"\r\n"] application/pgp-signature]
 }
 
@@ -564,6 +551,138 @@ proc gpg::signed {done output status} {
         return
     }
     {*}$done [dict create ok 1 signature $output micalg $micalg error ""]
+}
+
+# --- Encrypting ------------------------------------------------------------------------
+
+# All public keys as a list of dicts: fingerprint, created, usable (can
+# encrypt, is not revoked or expired), addresses (dict address -> confirmed).
+# gpg lists all of them and the search happens here, so that no address
+# from a mail ever becomes an argument of gpg.
+proc gpg::public_keys {} {
+    if {[catch {exec gpg --batch --no-tty --disable-dirmngr --with-colons \
+            --list-keys 2>/dev/null} output]} {
+        return {}
+    }
+    set keys {}
+    set key ""
+    foreach line [split $output \n] {
+        set f [split $line :]
+        switch -- [lindex $f 0] {
+            pub {
+                if {$key ne ""} {
+                    lappend keys $key
+                }
+                # Capital E: the key as a whole can encrypt
+                set usable [expr {[lindex $f 1] ni {r e d i n}
+                    && [string first E [lindex $f 11]] >= 0}]
+                set key [dict create fingerprint "" created [lindex $f 5] \
+                    usable $usable addresses [dict create]]
+            }
+            fpr {
+                if {$key ne "" && [dict get $key fingerprint] eq ""} {
+                    dict set key fingerprint [lindex $f 9]
+                }
+            }
+            uid {
+                if {$key eq "" || [lindex $f 1] in {r e}} {
+                    continue
+                }
+                set uid [string map {\\x3a :} [lindex $f 9]]
+                set address ""
+                if {![regexp {<([^<>]+)>\s*$} $uid -> address]
+                        && [accounts::valid_address $uid]} {
+                    set address $uid
+                }
+                if {$address ne ""} {
+                    # f = fully, u = ultimately trusted
+                    dict set key addresses [string tolower $address] \
+                        [expr {[lindex $f 1] in {f u}}]
+                }
+            }
+        }
+    }
+    if {$key ne ""} {
+        lappend keys $key
+    }
+    return $keys
+}
+
+# Which keys belong to these addresses. Returns a dict:
+#   missing   addresses without a usable key
+#   keys      dict address -> {fingerprint confirmed}
+# With several keys for an address: a confirmed one first, then the newest.
+proc gpg::find_keys {addresses} {
+    set all [public_keys]
+    set missing {}
+    set found [dict create]
+    foreach address $addresses {
+        set wanted [string tolower $address]
+        set best ""
+        foreach key $all {
+            if {![dict get $key usable] || ![dict exists $key addresses $wanted]} {
+                continue
+            }
+            set rank [list [dict get $key addresses $wanted] [dict get $key created]]
+            if {$best eq "" || [lindex $rank 0] > [lindex $best 0]
+                    || ([lindex $rank 0] == [lindex $best 0]
+                        && [lindex $rank 1] > [lindex $best 1])} {
+                set best [concat $rank [list [dict get $key fingerprint]]]
+            }
+        }
+        if {$best eq ""} {
+            lappend missing $address
+        } else {
+            dict set found $address [list [lindex $best 2] [lindex $best 0]]
+        }
+    }
+    return [dict create missing $missing keys $found]
+}
+
+# 1 if the key with this fingerprint can be used to encrypt
+proc gpg::can_encrypt {fingerprint} {
+    foreach key [public_keys] {
+        if {[string equal -nocase [dict get $key fingerprint] $fingerprint]} {
+            return [dict get $key usable]
+        }
+    }
+    return 0
+}
+
+# Encrypt in the background. data: with CRLF line ends.
+#   recipients  fingerprints, visible in the mail
+#   hidden      fingerprints of blind copies: not visible in the mail
+#   sign_key    fingerprint to sign with as well, "" = do not sign
+# The keys were looked at before (and asked about), hence "always".
+proc gpg::encrypt {data recipients hidden sign_key done} {
+    set arguments [list --armor --trust-model always --encrypt]
+    if {$sign_key ne ""} {
+        lappend arguments --sign --local-user $sign_key
+    }
+    foreach key $recipients {
+        lappend arguments --recipient $key
+    }
+    foreach key $hidden {
+        lappend arguments --hidden-recipient $key
+    }
+    ask $arguments $data [list gpg::encrypted [expr {$sign_key ne ""}] $done]
+}
+
+# gpg has encrypted (or not)
+proc gpg::encrypted {signing done output status} {
+    set words {}
+    foreach line $status {
+        if {[regexp {^\[GNUPG:\] (\S+)} $line -> word]} {
+            lappend words $word
+        }
+    }
+    if {"END_ENCRYPTION" ni $words || ($signing && "SIG_CREATED" ni $words)
+            || ![string match "-----BEGIN PGP MESSAGE-----*" $output]} {
+        {*}$done [dict create ok 0 data "" \
+            error [failure $status $words [mc "The mail could not be encrypted."]]]
+        return
+    }
+    {*}$done [dict create ok 1 data $output error ""]
 }
 
 # A fingerprint in groups of four, as GnuPG programs show it
