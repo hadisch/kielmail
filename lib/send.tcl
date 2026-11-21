@@ -122,6 +122,9 @@ proc send::start {w} {
         return
     }
     set id [dict get $fields id]
+    # Remember the draft now: the window may be closed while sending
+    variable draft_of
+    set draft_of($w) [compose::draft $w]
 
     # msmtp in the background; the window waits, the program goes on
     busy $w 1
@@ -181,6 +184,14 @@ proc send::sent {w id mail} {
     if {[winfo exists $w]} {
         compose::discard $w
     }
+    # The mail is out, so its draft is no longer needed
+    variable draft_of
+    if {[info exists draft_of($w)]} {
+        if {$draft_of($w) ne ""} {
+            drafts::remove $draft_of($w)
+        }
+        unset draft_of($w)
+    }
     mainwindow::status [mc "The mail was sent."]
     # The copy goes to the server with the next fetch, 5 seconds from now
     foldertree::fill
@@ -197,8 +208,12 @@ proc send::save_copy {id folder mail} {
     incr counter
     set dir [folders::path $id $folder]
     folderops::make_maildir $dir
-    set name "[clock seconds].[pid]_$counter.[info hostname]:2,S"
-    # First into tmp/, then moved: never a half-written mail in cur/
+    write_mail $dir "[clock seconds].[pid]_$counter.[info hostname]:2,S" $mail
+}
+
+# Write a mail into cur/ of a Maildir folder.
+# First into tmp/, then moved: never a half-written mail in cur/
+proc send::write_mail {dir name mail} {
     set tmp [file join $dir tmp $name]
     set fd [open $tmp {WRONLY CREAT TRUNC} 0600]
     fconfigure $fd -translation binary

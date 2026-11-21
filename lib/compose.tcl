@@ -40,6 +40,7 @@ proc compose::open_window {id {fields {}}} {
     set data($w,temp_folder) [expr {[dict exists $fields temp_folder]
         ? [dict get $fields temp_folder] : ""}]
     set data($w,show_bcc) [expr {$data($w,bcc) ne ""}]
+    set data($w,draft) ""      ;# reference of the saved draft (lib/drafts.tcl)
 
     toolbar $w
     header $w
@@ -379,9 +380,26 @@ proc compose::risky_attachments {w} {
     return $result
 }
 
-# Save draft: in a later step
+# Button "Save draft": replaces the draft of this window. On a problem
+# the window stays as it is, so nothing is lost. Returns 1 if saved.
 proc compose::save_draft {w} {
-    mainwindow::status [mc "Saving drafts is not available yet."]
+    variable data
+    if {[catch {drafts::store [fields $w] $data($w,draft)} result]} {
+        tk_messageBox -parent $w -icon error -title [mc "Save draft"] \
+            -message [mc "The draft could not be saved."] -detail $result
+        return 0
+    }
+    set data($w,draft) $result
+    set data($w,changed) 0
+    drafts::refresh $data($w,id)
+    mainwindow::status [mc "The draft was saved."]
+    return 1
+}
+
+# The reference of the draft of this window ("" = none)
+proc compose::draft {w} {
+    variable data
+    return $data($w,draft)
 }
 
 # Close the window; if something was written, ask first
