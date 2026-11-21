@@ -118,7 +118,9 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
 
 - Absender mit Adresse, Empfänger, Kopie, Datum
 - Zeile mit Abzeichen:
-  - GnuPG: „Signatur gültig“ / „Signatur ungültig“ / „verschlüsselt“
+  - GnuPG: „Signatur gültig“ / „gültig, Schlüssel nicht bestätigt“ /
+    „Signatur ungültig“ / „Schlüssel fehlt“ / „verschlüsselt“
+    (siehe „GnuPG beim Lesen“)
   - Anhänge mit Dateiname und Größe
 
 ### Quelltext und Speichern
@@ -187,6 +189,24 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
   zum vorigen, `Escape` schließt die Leiste.
 - Auch **zugeklappte Mails und ausgeblendete Zitate** werden durchsucht.
   Ein Treffer dort klappt die Stelle automatisch auf.
+
+### GnuPG beim Lesen
+
+- Unterstützt wird **PGP/MIME**. Inline-PGP (`-----BEGIN PGP MESSAGE-----`
+  im Text) wird unverändert als Text angezeigt und nicht geprüft, weil sich
+  dort unsignierter Text leicht als signiert ausgeben lässt. Kein S/MIME.
+- **Abzeichen der Signatur:**
+  - **Signatur gültig:** Signatur stimmt, Schlüssel ist bestätigt und enthält
+    die Absenderadresse.
+  - **gültig, Schlüssel nicht bestätigt:** Signatur stimmt, aber der Schlüssel
+    ist nicht bestätigt, abgelaufen oder gehört nicht zur Absenderadresse.
+    Der Tooltip nennt den Grund und den Fingerabdruck.
+  - **Signatur ungültig:** Mail verändert, Schlüssel widerrufen oder Aufbau
+    der Mail nicht eindeutig (z. B. weitere, unsignierte Teile).
+  - **Schlüssel fehlt:** Der öffentliche Schlüssel ist nicht vorhanden.
+- KielMail lädt **nie Schlüssel aus dem Netz**.
+- **Entschlüsseln nur per Klick** auf „Entschlüsseln“ in der Karte. Der
+  Klartext bleibt im Arbeitsspeicher und kommt nicht in den Suchindex.
 
 ### Text markieren und kopieren
 
@@ -440,6 +460,14 @@ Von oben nach unten:
 - Nur möglich, wenn für **alle** Empfänger ein öffentlicher Schlüssel
   vorhanden ist. Fehlt einer, nennt KielMail vor dem Senden die
   betroffenen Empfänger und sendet nicht.
+- Bei einem **nicht bestätigten Schlüssel** fragt KielMail vor dem Senden
+  nach und zeigt Adresse und Fingerabdruck.
+- Die Mail wird immer auch für den eigenen Schlüssel verschlüsselt, damit
+  sie in Gesendet lesbar bleibt. Blindkopien bleiben verborgen.
+- Der **Betreff bleibt lesbar**.
+- **Keine Entwürfe:** Ist „Verschlüsseln“ eingeschaltet, speichert KielMail
+  keinen Entwurf, auch nicht automatisch, damit kein Klartext auf den Server
+  gelangt. Beim Schließen warnt es, dass der Text verloren geht.
 
 ### Entwürfe und gesendete Mails
 
@@ -1496,6 +1524,8 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Adressvervollständigung auch im Feld Blindkopie (Abschnitte 8 und 14)
 - [x] In Nachricht suchen: Treffer klappen Mails und Zitate auf (Abschnitt 4)
 - [x] Taste `c`: nur Ordner des aktuellen Kontos, wie beim Verschieben (Abschnitt 15)
+- [x] GnuPG: Abzeichen, Entschlüsseln per Klick, nur PGP/MIME (Abschnitt 4)
+- [x] GnuPG: Rückfrage bei unbestätigten Schlüsseln, keine verschlüsselten Entwürfe (Abschnitt 8)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
