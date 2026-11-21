@@ -364,8 +364,9 @@ Von oben nach unten:
   ausgetauscht. Ihr Bereich (Leerzeile, `-- `, Text) liegt zwischen den
   Text-Marken `sigstart` und `sigend`; was davor oder dahinter getippt
   wird, gehört nicht dazu.
-- Schließen eines Fensters mit Inhalt fragt „Diese Nachricht verwerfen?“
-  (bis es Entwürfe gibt).
+- Schließen eines Fensters mit ungesendetem Inhalt fragt: „Als Entwurf
+  speichern“, „Verwerfen“ oder „Abbrechen“ (siehe „Entwürfe und gesendete
+  Mails“).
 - Beim Senden prüft KielMail, ob die Trennzeile vor der Signatur genau
   `-- ` lautet, und korrigiert sie notfalls.
 
@@ -377,7 +378,15 @@ Von oben nach unten:
 
 ### Entwürfe und gesendete Mails
 
-- Entwürfe werden jede Minute automatisch im Entwürfe-Ordner gesichert.
+- Entwürfe werden jede Minute automatisch im Entwürfe-Ordner gesichert,
+  aber nur, wenn sich etwas geändert hat. Diese Sicherung ist lokal.
+- **Zum Server** gehen Entwürfe nach „Entwurf speichern“, beim Schließen
+  und mit dem normalen Abruf. Sie liegen dort unverschlüsselt.
+- Ein Fenster hat höchstens **einen** Entwurf: Jedes Speichern ersetzt
+  ihn. Nach dem Senden und beim Verwerfen wird er gelöscht.
+- **Anhänge** werden im Entwurf mitgespeichert.
+- **Öffnen:** Im Entwürfe-Ordner mit `Enter`, Doppelklick oder über das
+  Rechtsklickmenü. Ein einfacher Klick zeigt den Entwurf nur an.
 - msmtp verschickt nur. Die Kopie im Gesendet-Ordner legt KielMail
   selbst im lokalen Maildir an; mbsync lädt sie beim nächsten Abruf
   auf den Server.
@@ -1319,6 +1328,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Menü „Ansicht“: Schrift nur Mailtext, nur „Zitate immer“ wird gemerkt (Abschnitt 4)
 - [x] Weiterleiten: im Text, mit Anhängen; Betreffkürzel; Zielmail beim Antworten (Abschnitt 8)
 - [x] Namen in An/Kopie/Blindkopie kodiert KielMail selbst (Abschnitt 8)
+- [x] Entwürfe: Schließen, Öffnen, Abgleich mit dem Server, Anhänge (Abschnitt 8)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
