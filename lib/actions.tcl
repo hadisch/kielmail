@@ -11,7 +11,7 @@ namespace eval action {}
 # They do nothing yet and will be filled in later steps.
 foreach name {
     find preferences
-    reply reply_all forward
+    forward
     sync_contacts
     shortcuts about
     change_folder
@@ -67,6 +67,10 @@ proc action::compose {} {
     }
     compose::open_window $id
 }
+
+# Ctrl+R, r / Ctrl+Shift+R, g: reply in the shown conversation (lib/reply.tcl)
+proc action::reply {}     { reply::conversation 0 }
+proc action::reply_all {} { reply::conversation 1 }
 
 # All attachments of the shown conversation into a folder (lib/attach.tcl)
 proc action::save_attachments {}   { cardview::save_attachments }

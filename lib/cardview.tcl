@@ -356,15 +356,18 @@ proc cardview::buttons {t file} {
     return $result
 }
 
-# A button of a card was pressed. Writing mails comes in a later step.
+# A button of a card was pressed: it always means exactly this mail
 proc cardview::button {action file button} {
-    if {$action eq "more"} {
-        # The menu below the button
-        mail_menu $file [winfo rootx $button] \
-            [expr {[winfo rooty $button] + [winfo height $button]}]
-        return
+    switch $action {
+        more {
+            # The menu below the button
+            mail_menu $file [winfo rootx $button] \
+                [expr {[winfo rooty $button] + [winfo height $button]}]
+        }
+        reply     { reply::start $file 0 }
+        reply_all { reply::start $file 1 }
+        forward   { mainwindow::status [mc "Forwarding is not available yet."] }
     }
-    mainwindow::status [mc "Writing mails is not available yet."]
 }
 
 # Menu with the actions on one mail: button "More" and right click on the

@@ -13,6 +13,8 @@
 # Usage:
 #   reply::fields <file> <all>    ;# dict for compose::open_window
 #                                 ;# all = 1: "Reply all"
+#   reply::start <file> <all>     ;# open the window for this mail
+#   reply::conversation <all>     ;# the same for the shown conversation
 
 namespace eval reply {}
 
@@ -246,5 +248,39 @@ proc reply::fields {file all} {
     set line [intro [dict get $header date] [sender_name $file]]
     set quoted [quote [without_signature [message::body $file]]]
     dict set fields body "$line\n$quoted\n"
+    dict set fields reply 1           ;# the window puts the cursor below the quote
     return $fields
+}
+
+# --- Opening the window -------------------------------------------------------------------
+
+# The mail to reply to: the newest one from someone else. If all mails
+# are our own, the newest one (DESIGN.md section 8). files: oldest first.
+proc reply::target {files} {
+    foreach file [lreverse $files] {
+        set from [lindex [addresses $file from] 0]
+        if {$from ne "" && ![is_own $from]} {
+            return $file
+        }
+    }
+    return [lindex $files end]
+}
+
+# Open the compose window with a reply to this mail
+proc reply::start {file all} {
+    if {$file eq ""} {
+        return                        ;# no conversation selected
+    }
+    # The mail may have been moved or deleted in the meantime
+    if {![file exists $file]} {
+        mainwindow::status [mc "This mail is no longer available."] error
+        return
+    }
+    set fields [fields $file $all]
+    compose::open_window [dict get $fields id] $fields
+}
+
+# Menu, toolbar and the keys r and g: reply in the shown conversation
+proc reply::conversation {all} {
+    start [target $cardview::files] $all
 }

@@ -50,11 +50,30 @@ proc compose::open_window {id {fields {}}} {
     } elseif {[string index $body end] ne "\n"} {
         append body \n
     }
-    $w.text insert 1.0 $body
-    insert_signature $w end
+    # Replies: below the quote (standard) or above it (DESIGN.md section 8)
+    set is_reply [dict exists $fields reply]
+    set data($w,above) [expr {$is_reply
+        && [settings::get general reply_position below] eq "above"}]
+    if {$data($w,above)} {
+        # Line 1 to write in, then the signature, then the quote
+        $w.text insert 1.0 "\n\n\n$body"
+        insert_signature $w 2.0
+        set cursor 1.0
+    } elseif {$is_reply} {
+        # The quote, an empty line, the line to write in, an empty line
+        # (the first character of the signature block), the signature
+        $w.text insert 1.0 "$body\n\n"
+        insert_signature $w end
+        set cursor "sigstart - 1 lines"
+    } else {
+        $w.text insert 1.0 $body
+        insert_signature $w end
+        set cursor 1.0
+    }
     recolour $w
     $w.text edit modified 0
-    $w.text mark set insert 1.0
+    $w.text mark set insert $cursor
+    $w.text see insert
     # The cursor in "To" when it is empty, otherwise in the text
     focus [expr {$data($w,to) eq "" ? "$w.h.to" : "$w.text"}]
     return $w
@@ -236,14 +255,20 @@ proc compose::modified {w} {
 
 # Colour quotes and signature like in the card view (DESIGN.md section 7)
 proc compose::recolour {w} {
+    variable data
     set t $w.text
     foreach tag {q1 q2 q3 q4 sig} {
         $t tag remove $tag 1.0 end
     }
+    set last_sig [lindex [split [$t index sigend] .] 0]   ;# last line of the signature
     set number 0
     foreach entry [message::lines [$t get 1.0 end-1c]] {
         incr number
         lassign $entry kind level line
+        # Reply above the quote: the quote below the signature keeps its colours
+        if {$data($w,above) && $kind eq "sig" && $number > $last_sig} {
+            lassign [lindex [message::lines $line] 0] kind level line
+        }
         switch $kind {
             quote   { set tag q[expr {($level - 1) % 4 + 1}] }
             sig     { set tag sig }
