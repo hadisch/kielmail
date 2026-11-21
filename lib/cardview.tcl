@@ -49,6 +49,8 @@ namespace eval cardview {
     variable decrypt_round 0   ;# a result from an earlier conversation is dropped
     variable decrypt_file      ;# decrypt_file(<k>) = mail of the link decrypt<k>
     array set decrypt_file {}
+    variable opening           ;# opening(<uid>) = 1 while reply/forward decrypts
+    array set opening {}
     variable expanded          ;# expanded(<uid>) = 1 if the card is open
     array set expanded {}
     variable cache             ;# cache(<file>) = {header body}, mshow runs once
@@ -878,6 +880,53 @@ proc cardview::decrypt_done {round uid result} {
         set decrypt_error($uid) [dict get $result error]
     }
     redraw
+}
+
+# Reply and forward need the text of a mail. Calls <command> <file> <plain>:
+# plain is "" for a normal mail. An encrypted mail is decrypted first, for
+# this one command only; the card stays as it is.
+proc cardview::with_plain {file command} {
+    variable opening
+    # The mail may have been renamed, moved or deleted in the meantime
+    set now [lindex [convops::current_files [list $file]] 0]
+    if {$now eq ""} {
+        mainwindow::status [mc "This mail is no longer available."] error
+        return
+    }
+    if {![gpg::is_encrypted $now]} {
+        {*}$command $now ""
+        return
+    }
+    set plain [plain_of $now]
+    if {$plain ne ""} {
+        {*}$command $now $plain
+        return
+    }
+    if {![syscheck::have gpg]} {
+        tk_messageBox -parent . -icon warning -title "KielMail" \
+            -message [mc "This mail is encrypted, and GnuPG is not installed."]
+        return
+    }
+    # A second click while the passphrase is being asked for
+    set uid [threads::uid $now]
+    if {[info exists opening($uid)]} {
+        return
+    }
+    set opening($uid) 1
+    mainwindow::status [mc "Decrypting the mail …"]
+    gpg::decrypt $now [list cardview::plain_ready $now $uid $command]
+}
+
+# The mail for reply or forward has been decrypted (or not)
+proc cardview::plain_ready {file uid command result} {
+    variable opening
+    unset -nocomplain opening($uid)
+    if {![dict get $result ok]} {
+        mainwindow::status [mc "The mail could not be decrypted: %s" [dict get $result error]]
+        return
+    }
+    mainwindow::status ""
+    {*}$command $file [dict get $result plain]
 }
 
 # The decrypted bytes of a mail, "" if it is not decrypted

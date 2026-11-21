@@ -163,6 +163,12 @@ proc exteditor::clean_text {old new} {
 # Button "External editor": start it in the background. KielMail goes
 # on working; on_output notices when the program has ended.
 proc exteditor::edit {w} {
+    # It works on a plain file, which a mail to be encrypted must not become
+    if {[compose::wants_encrypting $w]} {
+        tk_messageBox -parent $w -icon info -title [mc "External editor"] \
+            -message [mc "This mail is to be encrypted. The external editor would need its text in an unencrypted file, so it is not available here."]
+        return
+    }
     set command [settings::get general external_editor ""]
     set problem [problem $command [expr {[settings::get general external_terminal 1] eq "1"}]]
     if {$problem eq "" && [string trim $command] eq ""} {

@@ -104,10 +104,15 @@ proc message::clean_body {text} {
 #   -> "--- --- 3: text/plain size=18"
 # The rest of a marker differs (charset=, render=), so it is not compared.
 proc message::part_markers {file} {
-    set result {}
     if {[catch {exec -ignorestderr mshow -t $file} text]} {
-        return $result
+        return {}
     }
+    return [markers_of $text]
+}
+
+# The same from the list of parts of "mshow -t"
+proc message::markers_of {text} {
+    set result {}
     foreach line [split $text \n] {
         if {[regexp {^( +)([0-9]+: \S+ size=[0-9]+)(.*)$} $line -> indent part rest]} {
             set depth [expr {[string length $indent] / 2}]
@@ -137,11 +142,17 @@ proc message::marker_of {line markers} {
 # content of attachments, which mshow also prints if they are text.
 # For replies, forwards and drafts.
 # keep_start = 1 keeps empty lines at the start (a draft stays as written).
-proc message::own_text {file {keep_start 0}} {
-    if {[catch {exec -ignorestderr mshow -n -h "" $file} text]} {
-        return ""
+# plain: the bytes of a decrypted mail; they only go through pipes.
+proc message::own_text {file {keep_start 0} {plain ""}} {
+    if {$plain ne ""} {
+        set text [encoding convertfrom utf-8 [mime::feed [list mshow -n -h "" -] $plain]]
+        set markers [markers_of [encoding convertfrom utf-8 [mime::feed [list mshow -t -] $plain]]]
+    } else {
+        if {[catch {exec -ignorestderr mshow -n -h "" $file} text]} {
+            return ""
+        }
+        set markers [part_markers $file]
     }
-    set markers [part_markers $file]
     set lines {}
     set in_attachment 0
     foreach line [split $text \n] {

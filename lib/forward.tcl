@@ -40,12 +40,17 @@ proc forward::block {header} {
 
 # All fields for the compose window, without attachments. No In-Reply-To
 # and no References: a forwarded mail starts a new conversation.
-proc forward::fields {file} {
+proc forward::fields {file {plain ""}} {
     set header [message::header $file]
     # Two empty lines at the start: the first one is for our own text
-    set body "\n\n[block $header]\n\n[message::own_text $file]\n"
-    return [dict create id [reply::account_of $file] to "" cc "" \
+    set body "\n\n[block $header]\n\n[message::own_text $file 0 $plain]\n"
+    set result [dict create id [reply::account_of $file] to "" cc "" \
         subject [subject [dict get $header subject]] body $body]
+    # Forwarding an encrypted mail stays encrypted (DESIGN.md, section 8)
+    if {$plain ne ""} {
+        dict set result encrypt 1
+    }
+    return $result
 }
 
 # A file name from a foreign mail, safe for the attachment line of mmime:
@@ -95,12 +100,28 @@ proc forward::start {file} {
     if {$file eq ""} {
         return                        ;# no conversation selected
     }
-    # The mail may have been moved or deleted in the meantime
-    if {![file exists $file]} {
-        mainwindow::status [mc "This mail is no longer available."] error
+    # An encrypted mail is decrypted first, if that has not happened yet
+    cardview::with_plain $file forward::open_with
+}
+
+# The window for this mail. plain: its decrypted bytes, "" if not encrypted.
+proc forward::open_with {file plain} {
+    set fields [fields $file $plain]
+    # Attachments of an encrypted mail would need a plain copy on the disk,
+    # so they stay behind, and the window says which ones
+    if {$plain ne ""} {
+        set w [compose::open_window [dict get $fields id] $fields]
+        set names {}
+        foreach part [message::plain_attachments $plain] {
+            lappend names [file_name [dict get $part name]]
+        }
+        if {[llength $names] > 0} {
+            tk_messageBox -parent $w -icon info -title [mc "Forward"] \
+                -message [mc "These attachments were not taken over, because KielMail does not write decrypted files to the disk by itself. You can save them from the message and attach them here:"] \
+                -detail [join $names \n]
+        }
         return
     }
-    set fields [fields $file]
     if {[catch {copy_attachments $file} copied]} {
         mainwindow::status [mc "The attachments could not be copied: %s" $copied] error
         return

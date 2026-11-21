@@ -49,7 +49,10 @@ proc compose::open_window {id {fields {}}} {
     set data($w,editing) ""    ;# temporary file while the external editor runs
     set data($w,follow_sig) 0  ;# 1 = find the signature again after every change
     set data($w,sign) 0        ;# 1 = sign with GnuPG when sending
-    set data($w,encrypt) 0     ;# 1 = encrypt: then no drafts are saved
+    # 1 = encrypt: then no drafts are saved. A reply to or forward of an
+    # encrypted mail starts with 1, and contains text that was encrypted.
+    set data($w,encrypt) [expr {[dict exists $fields encrypt] && [dict get $fields encrypt]}]
+    set data($w,from_encrypted) $data($w,encrypt)
 
     toolbar $w
     header $w
@@ -361,6 +364,17 @@ proc compose::wants_encrypting {w} {
 proc compose::encrypt_changed {w} {
     variable data
     if {!$data($w,encrypt)} {
+        # This text came from an encrypted mail: only on purpose without
+        if {$data($w,from_encrypted)} {
+            set reply [tk_messageBox -parent $w -icon warning -type yesno -default no \
+                -title [mc "Encrypt"] \
+                -message [mc "This text comes from an encrypted mail. Really send it without encryption? It can then also be saved as a draft on the server."]]
+            if {$reply ne "yes"} {
+                set data($w,encrypt) 1
+                return
+            }
+            set data($w,from_encrypted) 0
+        }
         # Without a key the toggle can only be switched off, not on again
         sign_state_after_encrypt $w
         return
@@ -382,7 +396,7 @@ proc compose::encrypt_changed {w} {
 # Without a key in the account the toggle stays off once it was switched off
 proc compose::sign_state_after_encrypt {w} {
     variable data
-    if {[accounts::get $data($w,id) gpg_key] eq ""} {
+    if {[accounts::get $data($w,id) gpg_key] eq "" && !$data($w,encrypt)} {
         $w.tb.encrypt state disabled
     }
 }
@@ -439,8 +453,13 @@ proc compose::unlock_after_editor {w} {
 
 proc compose::set_locked {w on} {
     set state [expr {$on ? "disabled" : "!disabled"}]
-    foreach b [list $w.tb.send $w.tb.attach $w.tb.draft $w.tb.template $w.tb.external $w.h.from] {
+    # Encrypt as well: the text is in a plain file while the editor runs
+    foreach b [list $w.tb.send $w.tb.attach $w.tb.draft $w.tb.template $w.tb.external \
+            $w.tb.encrypt $w.h.from] {
         $b state $state
+    }
+    if {!$on} {
+        sign_state_after_encrypt $w
     }
     $w.text configure -state [expr {$on ? "disabled" : "normal"}]
 }

@@ -174,6 +174,12 @@ proc drafts::open_file {file} {
         mainwindow::status [mc "This mail is no longer available."] error
         return
     }
+    # E.g. a draft from another program: saving would destroy its content
+    if {[gpg::is_encrypted $file]} {
+        tk_messageBox -parent . -icon info -title [mc "Edit draft"] \
+            -message [mc "This mail is encrypted and cannot be opened for editing here."]
+        return
+    }
     set id $convlist::id
     set folder [dict get [folders::standard $id] drafts]
     set open [compose::window_of_draft [reference $id $folder $file]]

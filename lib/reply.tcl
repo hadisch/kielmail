@@ -252,16 +252,20 @@ proc reply::account_of {file} {
 }
 
 # All fields for the compose window. all = 1: "Reply all".
-proc reply::fields {file all} {
+proc reply::fields {file all {plain ""}} {
     set header [message::header $file]
     set fields [recipients $file $all]
     dict set fields id [account_of $file]
     dict set fields subject [subject [dict get $header subject]]
     set fields [dict merge $fields [thread_headers $file]]
     set line [intro [dict get $header date] [sender_name $file]]
-    set quoted [quote [without_signature [message::own_text $file]]]
+    set quoted [quote [without_signature [message::own_text $file 0 $plain]]]
     dict set fields body "$line\n$quoted\n"
     dict set fields reply 1           ;# the window puts the cursor below the quote
+    # A reply to an encrypted mail is encrypted as well (DESIGN.md, section 8)
+    if {$plain ne ""} {
+        dict set fields encrypt 1
+    }
     return $fields
 }
 
@@ -284,12 +288,13 @@ proc reply::start {file all} {
     if {$file eq ""} {
         return                        ;# no conversation selected
     }
-    # The mail may have been moved or deleted in the meantime
-    if {![file exists $file]} {
-        mainwindow::status [mc "This mail is no longer available."] error
-        return
-    }
-    set fields [fields $file $all]
+    # An encrypted mail is decrypted first, if that has not happened yet
+    cardview::with_plain $file [list reply::open_with $all]
+}
+
+# The window for this mail. plain: its decrypted bytes, "" if not encrypted.
+proc reply::open_with {all file plain} {
+    set fields [fields $file $all $plain]
     compose::open_window [dict get $fields id] $fields
 }
 

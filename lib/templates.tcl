@@ -120,6 +120,11 @@ proc templates::open_file {file} {
         mainwindow::status [mc "This mail is no longer available."] error
         return
     }
+    if {[gpg::is_encrypted $file]} {
+        tk_messageBox -parent . -icon info -title [mc "Use as new message"] \
+            -message [mc "This mail is encrypted and cannot be opened for editing here."]
+        return
+    }
     set id $convlist::id
     set values [fields $file $id]
     if {[catch {forward::copy_attachments $file} copied]} {

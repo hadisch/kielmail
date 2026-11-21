@@ -489,6 +489,16 @@ Von oben nach unten:
   keinen Entwurf und keine Vorlage, auch nicht automatisch, damit kein Klartext
   auf den Server gelangt. Beim Schließen warnt es, dass der Text verloren geht.
   Gibt es schon einen unverschlüsselten Entwurf, bietet es an, ihn zu löschen.
+- **Antworten und Weiterleiten** einer verschlüsselten Mail: KielMail
+  entschlüsselt sie bei Bedarf zuerst, das Zitat enthält den Klartext, und
+  „Verschlüsseln“ ist eingeschaltet. Ausschalten geht nur nach einer Rückfrage.
+- **Anhänge** einer verschlüsselten Mail werden beim Weiterleiten nicht
+  übernommen, weil dafür Klartext-Dateien nötig wären. Das Fenster nennt sie;
+  man kann sie speichern und selbst anhängen.
+- Verschlüsselte **Entwürfe und Vorlagen** anderer Programme lassen sich nicht
+  zum Bearbeiten öffnen, damit beim Speichern nichts verloren geht.
+- Der **externe Editor** ist gesperrt, solange „Verschlüsseln“ an ist, denn er
+  arbeitet auf einer unverschlüsselten temporären Datei.
 - Schlägt das Verschlüsseln fehl oder fehlt ein Schlüssel, wird **nichts**
   gesendet. Der Knopf schaltet sich nie von selbst aus, auch nicht beim
   Wechsel auf ein Konto ohne Schlüssel.
@@ -1552,8 +1562,9 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Taste `c`: nur Ordner des aktuellen Kontos, wie beim Verschieben (Abschnitt 15)
 - [x] GnuPG: Abzeichen, Entschlüsseln per Klick, nur PGP/MIME (Abschnitt 4)
 - [x] GnuPG: Rückfrage bei unbestätigten Schlüsseln, keine verschlüsselten Entwürfe (Abschnitt 8)
-- [ ] GnuPG: Externer Editor bei „Verschlüsseln“? Er arbeitet auf einer temporären
-  Datei, der Text liegt dabei unverschlüsselt auf der Platte (Abschnitt 8).
+- [x] GnuPG: Externer Editor ist bei „Verschlüsseln“ gesperrt (Abschnitt 8)
+- [ ] Start über `kielmail.desktop`: Es öffnet sich trotzdem ein Terminal. Dieter
+  möchte das später klären (gemeldet am 21.11.2026).
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
