@@ -188,6 +188,13 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
 - Auch **zugeklappte Mails und ausgeblendete Zitate** werden durchsucht.
   Ein Treffer dort klappt die Stelle automatisch auf.
 
+### Links
+
+- `http://`, `https://` und `mailto:` im Mailtext werden unterstrichen, ein
+  Tooltip zeigt das Ziel. Ein **einfacher Klick** öffnet sie, Webadressen im
+  Browser, `mailto:` im Schreibfenster. Beim Ziehen zum Markieren öffnet sich
+  nichts. Andere Linkarten werden nie geöffnet.
+
 ## 5. Darstellung von Mails
 
 - Hat eine Mail einen Textteil, wird **der Textteil** angezeigt.
@@ -969,6 +976,24 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
   linken Spalte, Unterordner als `Vereine/Segeln`; der aktuelle Ordner
   fehlt. Tippen filtert (ohne Groß-/Kleinschreibung, ä = a),
   Pfeiltasten wählen, `Enter` verschiebt, `Esc` bricht ab.
+
+### Mehrfachauswahl
+
+- **`Strg+Klick`** nimmt eine Unterhaltung in die Auswahl auf oder heraus,
+  **`Umschalt+Klick`** wählt alle zwischen dem letzten Klick und diesem.
+  Ein normaler Klick, `j`/`k` oder `Escape` beenden die Mehrfachauswahl.
+- Rechts steht dann nur, wie viele Unterhaltungen ausgewählt sind. Dadurch
+  wird **nichts als gelesen markiert**.
+- Archivieren, Löschen, Verschieben, Gelesen und Stern wirken auf alle
+  ausgewählten, nach denselben Regeln wie bei einer einzelnen. Antworten und
+  Weiterleiten sind währenddessen gesperrt.
+- **Gelesen / Stern:** Ist in der Auswahl etwas ungelesen (bzw. mit Stern),
+  werden alle gelesen (bzw. verlieren den Stern). Sonst wird in jeder
+  Unterhaltung die neueste Mail ungelesen (bzw. bekommt einen Stern). Die
+  Auswahl bleibt danach bestehen.
+- Nach Archivieren, Löschen oder Verschieben ist **nichts ausgewählt**, damit
+  nicht versehentlich eine weitere Mail als gelesen gilt.
+- Rechtsklick auf eine ausgewählte Unterhaltung: Menü für die ganze Auswahl.
 
 ### Umsetzung
 
