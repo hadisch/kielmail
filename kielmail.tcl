@@ -95,6 +95,8 @@ source -encoding utf-8 [file join $root lib contacts.tcl]
 source -encoding utf-8 [file join $root lib carddav.tcl]
 # Address completion with Tab in the fields To, Cc and Bcc
 source -encoding utf-8 [file join $root lib completion.tcl]
+# Overview of the keyboard shortcuts
+source -encoding utf-8 [file join $root lib shortcuts.tcl]
 # Dialog "About KielMail"
 source -encoding utf-8 [file join $root lib about.tcl]
 # Dialog "Preferences"

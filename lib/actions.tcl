@@ -6,15 +6,6 @@
 
 namespace eval action {}
 
-# --- Not yet implemented --------------------------------------------------------
-# These actions exist already, so that menus and keys can use them.
-# They do nothing yet and will be filled in later steps.
-foreach name {
-    shortcuts
-} {
-    proc action::$name {} {}
-}
-
 # --- Program ----------------------------------------------------------------------
 
 # Quit KielMail (Ctrl+Q, menu, closing the window)
@@ -178,6 +169,9 @@ proc action::send_event {event} {
 
 # Accounts -> Sync contacts (lib/carddav.tcl)
 proc action::sync_contacts {} { carddav::sync_all }
+
+# ?, Help -> Keyboard shortcuts (lib/shortcuts.tcl)
+proc action::shortcuts {} { shortcuts::show }
 
 # Help -> About KielMail (lib/about.tcl)
 proc action::about {} { about::show }

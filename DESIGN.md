@@ -871,6 +871,11 @@ sein (eine zentrale Tabelle im Code, keine verstreuten `bind`-Befehle).
 | `/`              | suchen                                     |
 | `?`              | Übersicht der Tastenkürzel                 |
 
+Die **Übersicht** (`?`, Hilfe → Tastenkürzel) ist ein kleines Fenster mit
+allen Kürzeln in Gruppen. Die Tasten darin stammen aus der zentralen Tabelle,
+können also nicht von der echten Belegung abweichen. `?`, `Escape` oder
+`Enter` schließen es.
+
 Bewusst **nicht** belegt: `q` zum Beenden. In einem Fenster mit
 Maus reicht ein versehentlicher Tastendruck sonst, um das Programm zu
 schließen. Beenden nur mit `Strg+Q` oder über das Menü.
@@ -1447,8 +1452,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Suche: Aktionen auf Unterhaltungen lassen Entwürfe und Vorlagen unberührt (Abschnitt 20)
 - [x] Adressvervollständigung auch im Feld Blindkopie (Abschnitte 8 und 14)
 - [x] In Nachricht suchen: Treffer klappen Mails und Zitate auf (Abschnitt 4)
-- [ ] Taste `c`: Auch Ordner anderer Konten anbieten? Vorerst nur das aktuelle
-  Konto, wie beim Verschieben (Abschnitt 15).
+- [x] Taste `c`: nur Ordner des aktuellen Kontos, wie beim Verschieben (Abschnitt 15)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

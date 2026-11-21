@@ -7,6 +7,7 @@
 #   keys::init              ;# once at start: bind the global keys
 #   keys::attach <widget>   ;# single keys (j, k, r, ...) for this widget
 #   keys::label <action>    ;# text for menus and tooltips, e.g. "Ctrl+N"
+#   keys::texts <action>    ;# all keys of an action, for the overview
 
 namespace eval keys {
     # One line per entry:
@@ -130,4 +131,41 @@ proc keys::label {action} {
         }
     }
     return ""
+}
+
+# All keys of an action as readable texts, e.g. {Strg+N m}. Ctrl keys come
+# from the column "shown", single keys from their events.
+proc keys::texts {action} {
+    variable table
+    set result {}
+    foreach {name scope events shown} $table {
+        if {$name ne $action} {
+            continue
+        }
+        if {$scope eq "mail"} {
+            foreach ev $events {
+                lappend result [single_key $ev]
+            }
+        } elseif {$shown ne ""} {
+            lappend result [string map [list Ctrl [mc "Ctrl"] Shift [mc "Shift"] Del [mc "Del"]] $shown]
+        }
+    }
+    return $result
+}
+
+# Readable name of a single key, e.g. <Key-Down> -> the arrow
+proc keys::single_key {ev} {
+    regexp {^<Key-(.+)>$} $ev -> key
+    switch $key {
+        Down     { return "↓" }
+        Up       { return "↑" }
+        Return   { return [mc "Enter"] }
+        space    { return [mc "Space"] }
+        Tab      { return "Tab" }
+        Delete   { return [mc "Del"] }
+        Escape   { return "Esc" }
+        slash    { return "/" }
+        question { return "?" }
+        default  { return $key }
+    }
 }
