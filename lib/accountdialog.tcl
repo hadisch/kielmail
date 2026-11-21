@@ -717,6 +717,7 @@ proc accdlg::save {} {
     settings::save
     toolconf::write_all
     foldertree::fill                     ;# show the accounts in the main window
+    carddav::sync_changed                ;# new or removed CardDAV address
     close_dialog
 }
 

@@ -91,6 +91,8 @@ source -encoding utf-8 [file join $root lib templates.tcl]
 source -encoding utf-8 [file join $root lib exteditor.tcl]
 # Collected addresses of recipients
 source -encoding utf-8 [file join $root lib contacts.tcl]
+# Sync contacts with vdirsyncer, in the background
+source -encoding utf-8 [file join $root lib carddav.tcl]
 # Address completion with Tab in the fields To, Cc and Bcc
 source -encoding utf-8 [file join $root lib completion.tcl]
 # Dialog "About KielMail"
@@ -161,3 +163,5 @@ attach::cleanup
 exteditor::cleanup
 # Fetch all accounts once, then every account in its interval
 after idle fetch::start
+# Contacts: changed addresses at once, then every account in its interval
+after 3000 carddav::start

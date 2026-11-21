@@ -10,7 +10,6 @@ namespace eval action {}
 # These actions exist already, so that menus and keys can use them.
 # They do nothing yet and will be filled in later steps.
 foreach name {
-    sync_contacts
     shortcuts
     change_folder
 } {
@@ -171,6 +170,9 @@ proc action::send_event {event} {
         event generate $w $event
     }
 }
+
+# Accounts -> Sync contacts (lib/carddav.tcl)
+proc action::sync_contacts {} { carddav::sync_all }
 
 # Help -> About KielMail (lib/about.tcl)
 proc action::about {} { about::show }

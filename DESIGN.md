@@ -816,6 +816,21 @@ Das Passwort holt vdirsyncer per Befehl aus dem Schlüsselbund
 (`password.fetch = ["command", "secret-tool", "lookup", …]`).
 Vorhandene Konfigurationen des Nutzers werden nicht angefasst.
 
+### Abgleich
+
+- Pro Konto mit CardDAV-Adresse läuft im Hintergrund `vdirsyncer discover`
+  und danach `vdirsyncer sync`: beim Start, im eingestellten Intervall,
+  nach einer geänderten Adresse und über Konten → Kontakte abgleichen.
+- **Der Server wird nur gelesen** (`read_only = true`). Alle Adressbücher
+  des Servers landen als Kopie in `~/.local/share/kielmail/kontakte/<kürzel>/`.
+- Wird ein Adressbuch auf dem Server geleert, folgt die Kopie
+  (`--force-delete` wirkt wegen `read_only` nur auf die Kopie).
+- Ändert sich die Adresse oder wird sie entfernt, löscht KielMail die alte
+  Kopie. Das gilt auch beim Entfernen des Kontos.
+- Fehlt ein eigener CardDAV-Benutzer, gilt der IMAP-Benutzer.
+- Fehler erscheinen rot in der Statuszeile, ein Klick zeigt die Details.
+  Ein erfolgreicher Abgleich meldet sich nur, wenn er von Hand gestartet wurde.
+
 ## 15. Tastaturbedienung
 
 Wie bei Mutt. Einzeltasten wirken **nur**, wenn der Fokus in der Liste

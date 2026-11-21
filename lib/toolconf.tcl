@@ -63,7 +63,85 @@ proc toolconf::write_all {} {
     write_file [msmtprc] $msmtp
     write_mblaze
     write_notmuch
+    write_vdirsyncer
+    write_khard
     return $problems
+}
+
+proc toolconf::vdirsyncer_conf {} {
+    variable dir
+    return [file join $dir vdirsyncer]
+}
+
+proc toolconf::khard_conf {} {
+    variable dir
+    return [file join $dir khard.conf]
+}
+
+# A text as JSON string: the values in the vdirsyncer file are JSON
+proc toolconf::json {text} {
+    return "\"[string map {\\ \\\\ \" \\\"} $text]\""
+}
+
+# Configuration of vdirsyncer (DESIGN.md, section 14): one pair per account.
+#   a = the server, read_only: KielMail never changes the address book
+#   b = the local copy
+#   collections "from a": all address books found on the server
+# The password is fetched from the keyring by vdirsyncer itself.
+proc toolconf::write_vdirsyncer {} {
+    set status $accounts::carddav_status
+    set s "# Generated automatically by KielMail. Do not edit by hand.\n"
+    append s "\[general\]\n"
+    append s "status_path = [json $status/]\n"
+    foreach id [accounts::ids] {
+        if {[accounts::get $id carddav_url] eq "" || ![accounts::carddav_ok $id]} {
+            continue
+        }
+        set key carddav:[accounts::get $id address]
+        append s "\n\[pair $id\]\n"
+        append s "a = [json ${id}_remote]\n"
+        append s "b = [json ${id}_local]\n"
+        append s "collections = \[\"from a\"\]\n"
+        append s "conflict_resolution = \"a wins\"\n"
+        append s "partial_sync = \"revert\"\n"
+        append s "\n\[storage ${id}_remote\]\n"
+        append s "type = \"carddav\"\n"
+        append s "url = [json [accounts::get $id carddav_url]]\n"
+        append s "username = [json [accounts::carddav_user $id]]\n"
+        append s "password.fetch = \[\"command\", \"secret-tool\", \"lookup\", "
+        append s "\"service\", \"kielmail\", \"account\", [json $key]\]\n"
+        append s "read_only = true\n"
+        append s "\n\[storage ${id}_local\]\n"
+        append s "type = \"filesystem\"\n"
+        append s "path = [json [accounts::contacts_dir $id]/]\n"
+        append s "fileext = \".vcf\"\n"
+    }
+    write_file [vdirsyncer_conf] $s
+}
+
+# Configuration of khard: every address book found in the local copy.
+# khard refuses a file without address books, so then there is no file.
+proc toolconf::write_khard {} {
+    set s "# Generated automatically by KielMail. Do not edit by hand.\n"
+    append s "\[addressbooks\]\n"
+    set count 0
+    foreach id [accounts::ids] {
+        foreach book [lsort [glob -nocomplain -types d -directory [accounts::contacts_dir $id] *]] {
+            # The folder name comes from the server: nothing that could
+            # end the quoted value
+            if {[regexp {["[:cntrl:]]} $book]} {
+                continue
+            }
+            incr count
+            append s "\[\[book$count\]\]\n"
+            append s "path = \"$book\"\n"
+        }
+    }
+    if {$count == 0} {
+        file delete [khard_conf]
+    } else {
+        write_file [khard_conf] $s
+    }
 }
 
 # Directory of the search index: next to the mails, not inside them,

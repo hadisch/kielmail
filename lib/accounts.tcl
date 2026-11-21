@@ -46,10 +46,14 @@ namespace eval accounts {
         carddav_user    ""
         carddav_minutes 60
         addresses_collected 0
+        carddav_synced_url ""
     }
     # Folders below the home directory
     variable maildir_root   [file join $::env(HOME) .local share kielmail mail]
     variable signature_dir  [file join $::env(HOME) .config kielmail signatures]
+    # Local copy of the CardDAV address books and the state of vdirsyncer
+    variable contacts_root  [file join $::env(HOME) .local share kielmail kontakte]
+    variable carddav_status [file join $::env(HOME) .local share kielmail vdirsyncer]
 }
 
 # Ids of all accounts, in the order of the settings file
@@ -106,6 +110,7 @@ proc accounts::remove {id delete_mail} {
     set address [get $id address]
     keyring::delete $address                 ;# mail password
     keyring::delete carddav:$address         ;# CardDAV password, if any
+    forget_contacts $id                      ;# only the local copy
     file delete [signature_file $id]
     if {$delete_mail && [regexp {^[a-z0-9-]+$} $id]} {
         # The id is checked above, so this can only ever delete
@@ -113,6 +118,38 @@ proc accounts::remove {id delete_mail} {
         file delete -force [file join $maildir_root $id]
     }
     settings::remove_section "account $id"
+}
+
+# Folder with the local copy of the address books of this account
+proc accounts::contacts_dir {id} {
+    variable contacts_root
+    return [file join $contacts_root $id]
+}
+
+# Delete the local copy of the address books and the state of vdirsyncer.
+# The address book on the server is not touched.
+proc accounts::forget_contacts {id} {
+    variable carddav_status
+    # The id is checked, so this stays inside the folders of KielMail
+    if {![regexp {^[a-z0-9-]+$} $id]} {
+        return
+    }
+    file delete -force [contacts_dir $id]
+    file delete -force [file join $carddav_status $id]
+    file delete -force [file join $carddav_status $id.collections]
+}
+
+# User for CardDAV: the one entered, otherwise the user of the mail account
+proc accounts::carddav_user {id} {
+    set user [get $id carddav_user]
+    return [expr {$user ne "" ? $user : [get $id imap_user]}]
+}
+
+# 1 if the CardDAV values of an account may go into the configuration
+proc accounts::carddav_ok {id} {
+    return [expr {[regexp {^https?://[^\s"\\[:cntrl:]]+$} [get $id carddav_url]]
+        && [valid_user [carddav_user $id]]
+        && [valid_address [get $id address]]}]
 }
 
 # Folder with the mails of this account (Maildir)

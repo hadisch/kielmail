@@ -186,6 +186,15 @@
 # --- Collected addresses (lib/contacts.tcl) ---
 ::msgcat::mcset de "The mail was sent, but its recipients could not be remembered." "Die Mail wurde gesendet, aber die Empfänger konnten nicht gemerkt werden."
 
+# --- Sync contacts (lib/carddav.tcl) ---
+::msgcat::mcset de "No CardDAV address is set up. You can enter one under Accounts -> Edit accounts, tab \"Contacts\"." "Es ist keine CardDAV-Adresse eingerichtet. Du kannst sie unter Konten -> Konten bearbeiten im Reiter „Kontakte“ eintragen."
+::msgcat::mcset de "Syncing contacts: %s …" "Gleiche Kontakte ab: %s …"
+::msgcat::mcset de "The CardDAV address or user is not valid." "Die CardDAV-Adresse oder der Benutzer ist ungültig."
+::msgcat::mcset de "vdirsyncer ended with an error." "vdirsyncer wurde mit einem Fehler beendet."
+::msgcat::mcset de "Syncing contacts failed: %s (click for details)" "Abgleich der Kontakte fehlgeschlagen: %s (Klick für Details)"
+::msgcat::mcset de "Contacts synced at %s" "Kontakte abgeglichen um %s"
+::msgcat::mcset de "Syncing contacts failed." "Der Abgleich der Kontakte ist fehlgeschlagen."
+
 # --- About (lib/about.tcl) ---
 ::msgcat::mcset de "About KielMail" "Über KielMail"
 ::msgcat::mcset de "Version %s" "Version %s"
