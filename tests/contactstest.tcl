@@ -100,6 +100,49 @@ folderops::make_maildir [folders::path $other INBOX]
 contacts::collect_once $other
 expect "ohne Gesendet-Ordner: später noch einmal" [accounts::get $other addresses_collected] 0
 
+# --- Address book (only with khard installed) ---
+if {[syscheck::have khard]} {
+    set book [file join [accounts::contacts_dir $id] buch]
+    file mkdir $book
+    proc card {key name mails {extra ""}} {
+        set text "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:$key\r\nFN:$name\r\nN:$name;;;;\r\n"
+        foreach mail $mails {
+            append text "EMAIL:$mail\r\n"
+        }
+        append text $extra "END:VCARD\r\n"
+        set fd [open [file join $::book $key.vcf] w]
+        fconfigure $fd -translation binary
+        puts -nonewline $fd [encoding convertto utf-8 $text]
+        close $fd
+    }
+    card a "Anna Buch" {anna@example.org anna.zwei@example.org} "NOTE:Kassenwart\r\n"
+    card b "Bernd Buch" bernd@example.org
+    card c "Müller" mueller@example.org
+    set fd [open [file join $book kaputt.vcf] w]
+    puts -nonewline $fd "BEGIN:VCARD\r\nKAPUTT\r\n"
+    close $fd
+    toolconf::write_khard
+    contacts::forget_book
+    file delete $contacts::file $contacts::recent_file
+    contacts::save [list "Anna Gesammelt <anna@example.org>" "anne@example.org"]
+
+    expect "kaputte Karte versteckt die anderen nicht" [llength [contacts::book]] 4
+    expect "Adressbuch vor Gesammelten, nichts doppelt" [contacts::search ann] \
+        {{Anna Buch <anna@example.org>} {Anna Buch <anna.zwei@example.org>} anne@example.org}
+    expect "Umlaut und Großschreibung" [contacts::search MÜLLER] {{Müller <mueller@example.org>}}
+    expect "nur Name und Adresse, keine Notiz" [contacts::search Kassenwart] {}
+    expect "Eingabe wird nie zum Befehl" [contacts::search "|exit"] {}
+
+    contacts::remember [fields "Bernd Buch <bernd@example.org>" "neu@example.org"]
+    expect "Adressbuch wird nicht mitgesammelt" [lmap e [contacts::all] {send::address_of $e}] \
+        {neu@example.org anna@example.org anne@example.org}
+    contacts::remember [fields "anna.zwei@example.org"]
+    expect "Adressbuch: zuletzt verwendet zuerst" [lindex [contacts::search buch] 0] \
+        {Anna Buch <anna.zwei@example.org>}
+    expect "dahinter die vorher verwendete" [lindex [contacts::search buch] 1] \
+        {Bernd Buch <bernd@example.org>}
+}
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]

@@ -74,19 +74,6 @@ proc completion::part {text cursor} {
     return [list $start $end]
 }
 
-# All collected entries that contain the search text, in their order
-# (most recently used first). Taken literally, without regard to case.
-proc completion::matches {term} {
-    set term [string tolower $term]
-    set result {}
-    foreach entry [contacts::all] {
-        if {[string first $term [string tolower $entry]] >= 0} {
-            lappend result $entry
-        }
-    }
-    return $result
-}
-
 # The text with the part replaced by an entry: list {new_text cursor}.
 # At the end of the field ", " follows, ready for the next recipient.
 proc completion::replaced {text start end entry} {
@@ -123,7 +110,7 @@ proc completion::on_tab {e} {
     if {$term eq "" || [string first < $term] >= 0} {
         return 0
     }
-    set found [matches $term]
+    set found [contacts::search $term]
     if {[llength $found] == 0} {
         return 0
     }

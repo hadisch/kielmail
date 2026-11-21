@@ -93,6 +93,7 @@ proc carddav::sync_changed {} {
     }
     if {$changed} {
         toolconf::write_khard
+        contacts::forget_book
     }
 }
 
@@ -119,6 +120,7 @@ proc carddav::next {} {
     if {[llength $queue] == 0} {
         set running ""
         toolconf::write_khard            ;# the address books may have changed
+        contacts::forget_book            ;# completion reads them anew
         show_result
         set by_hand 0
         return

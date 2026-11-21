@@ -778,8 +778,9 @@ nur eine Vervollständigung bei der Eingabe von Adressen, wie bei Mutt.
 
 1. **CardDAV-Adressbuch** (falls im Reiter „Kontakte“ eingerichtet):
    vdirsyncer gleicht es mit lokalen vCard-Dateien ab. Gesucht wird in
-   dieser lokalen Kopie mit `khard email --parsable <suchbegriff>`,
-   nicht live auf dem Server (schnell, funktioniert auch offline).
+   dieser lokalen Kopie, nicht live auf dem Server (schnell, funktioniert
+   auch offline): `khard email --parsable` liefert alle Adressen, KielMail
+   filtert selbst. Die Eingabe wird so nie zum Argument eines Befehls.
 2. **Gesammelte Adressen:** Bei **jedem Versand** trägt KielMail die
    Empfänger aus An und Kopie in eine Textdatei ein
    (`~/.local/share/kielmail/adressen.txt`, eine Zeile `Name <adresse>`),
@@ -803,7 +804,9 @@ nur eine Vervollständigung bei der Eingabe von Adressen, wie bei Mutt.
   springt wie gewohnt ins nächste Feld.
 - Nach dem Einsetzen am Feldende folgt `, ` für den nächsten Empfänger.
 - Reihenfolge: zuerst Treffer aus dem Adressbuch, dann gesammelte
-  Adressen, jeweils die zuletzt verwendeten zuerst.
+  Adressen, jeweils die zuletzt verwendeten zuerst. Dafür merkt sich
+  `~/.local/share/kielmail/zuletzt.txt` die zuletzt angeschriebenen
+  Adressen (An und Kopie), auch die aus dem Adressbuch.
 - Suche ohne Unterscheidung von Groß- und Kleinschreibung, in Name
   und Adresse.
 
