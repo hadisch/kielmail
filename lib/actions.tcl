@@ -78,6 +78,9 @@ proc action::reply_all {} { reply::conversation 1 }
 # Ctrl+L, f: forward the newest mail of the conversation (lib/forward.tcl)
 proc action::forward {}   { forward::conversation }
 
+# Menu "Message": a new mail from the selected template (lib/templates.tcl)
+proc action::use_template {} { templates::open_selected }
+
 # All attachments of the shown conversation into a folder (lib/attach.tcl)
 proc action::save_attachments {}   { cardview::save_attachments }
 

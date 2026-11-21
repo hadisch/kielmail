@@ -19,6 +19,12 @@ proc menus::cascade {name text} {
     return .mb.$name
 }
 
+# Menu "Message" opens: "Use as new message" only for a selected template
+proc menus::update_message {menu index} {
+    $menu entryconfigure $index \
+        -state [expr {[templates::in_folder] ? "normal" : "disabled"}]
+}
+
 proc menus::build {} {
     menu .mb -tearoff 0
     . configure -menu .mb
@@ -80,6 +86,10 @@ proc menus::build {} {
     item $m "Mo&ve to …"           move
     item $m "Arc&hive"             archive
     item $m "&Delete"              delete
+    item $m "&Use as new message"  use_template
+    # Greyed out outside the templates folder (DESIGN.md section 23):
+    # the state is set each time the menu opens
+    $m configure -postcommand [list menus::update_message $m [$m index end]]
 
     # --- Accounts ---
     set m [cascade accounts "&Accounts"]

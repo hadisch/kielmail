@@ -414,6 +414,11 @@ proc convlist::context_menu {x y rootx rooty} {
         $m add command -label [mc "Edit draft"] -command drafts::open_selected
         $m add separator
     }
+    # In the templates folder: a new mail from the template
+    if {[llength $here] > 0 && [templates::is_template [lindex $here end]]} {
+        $m add command -label [mc "Use as new message"] -command templates::open_selected
+        $m add separator
+    }
     $m add command -label [mc "Archive"] -command convops::archive
     $m add command -label [mc "Delete"]  -command convops::delete
     $m add command -label [mc "Move to …"] -command convops::move
@@ -456,8 +461,9 @@ proc convlist::next_unread {} {
 # Enter, double click: on to the card view, where Space scrolls
 # (the conversation is shown there already, DESIGN.md section 4)
 proc convlist::open_conv {} {
-    # In the drafts folder: open the draft for writing (DESIGN.md section 8)
-    if {![drafts::open_selected]} {
+    # In the drafts folder: open the draft for writing (DESIGN.md section 8).
+    # In the templates folder: a new mail from the template (section 23).
+    if {![drafts::open_selected] && ![templates::open_selected]} {
         focus .right.t
     }
 }

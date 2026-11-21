@@ -76,9 +76,12 @@ proc compose::open_window {id {fields {}}} {
         $w.text insert 1.0 "$body\n\n"
         insert_signature $w end
         set cursor "sigstart - 1 lines"
-    } elseif {[dict exists $fields draft]} {
-        # A saved draft: its signature is already in the text
-        set data($w,draft) [dict get $fields draft]
+    } elseif {[dict exists $fields draft] || [dict exists $fields own_signature]} {
+        # A saved draft, or a template with its own signature:
+        # the signature is already in the text
+        if {[dict exists $fields draft]} {
+            set data($w,draft) [dict get $fields draft]
+        }
         set body [string range $body 0 end-1]     ;# without the added line break
         $w.text insert 1.0 $body
         adopt_signature $w $body

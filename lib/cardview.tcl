@@ -385,6 +385,11 @@ proc cardview::mail_menu {file x y} {
         $m add command -label [mc "Edit draft"] -command [list drafts::open_file $file]
         $m add separator
     }
+    # A template gives a new mail (DESIGN.md section 23)
+    if {[templates::is_template $file]} {
+        $m add command -label [mc "Use as new message"] -command [list templates::open_file $file]
+        $m add separator
+    }
     $m add command -label [mc "Archive"]   -command [list convops::mail archive $file]
     $m add command -label [mc "Delete"]    -command [list convops::mail delete $file]
     $m add command -label [mc "Move to …"] -command [list convops::mail move $file]

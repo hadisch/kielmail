@@ -12,7 +12,7 @@ file mkdir $home
 set env(HOME) $home
 
 # The modules this test needs, in the same order as in kielmail.tcl
-foreach module {settings i18n keyring accounts syscheck toolconf mime folders message attach outgoing send folderops templates} {
+foreach module {settings i18n keyring accounts syscheck toolconf mime folders message attach outgoing reply send folderops drafts templates} {
     source -encoding utf-8 [file join $root lib $module.tcl]
 }
 i18n::init [file join $root msgs] de
@@ -102,6 +102,31 @@ set before [llength [files $privat Vorlagen]]
 expect "missing attachment" [catch {templates::store [fields $privat Text \
     attachments [list $home/fehlt.pdf]]}] 1
 expect "nothing written" [llength [files $privat Vorlagen]] $before
+
+# --- New mail from a template ---
+set f [templates::fields $file $privat]
+expect "new: To"       [dict get $f to] {"Müller, Eva" <eva@example.org>}
+expect "new: Cc"       [dict get $f cc] c@example.org
+expect "new: Bcc"      [dict get $f bcc] geheim@example.org
+expect "new: Subject"  [dict get $f subject] Munitionsbestellung
+expect "new: text"     [dict get $f body] "Bestellung Müller"
+expect "new: no thread" [dict exists $f in_reply_to] 0
+expect "new: not a draft" [dict exists $f draft] 0
+expect "new: adds the signature" [dict exists $f own_signature] 0
+
+# A template with its own signature keeps it, no second one is added
+foreach old [files $privat Vorlagen] { file delete $old }
+templates::store [fields $privat "Text\n\n-- \nVorstand"]
+set own [lindex [files $privat Vorlagen] 0]
+set f [templates::fields $own $privat]
+expect "own signature kept" [dict get $f body] "Text\n\n-- \nVorstand"
+expect "own signature noticed" [dict exists $f own_signature] 1
+
+# Reading does not change the template
+set fd [open $own rb]; set before_bytes [read $fd]; close $fd
+templates::fields $own $privat
+set fd [open $own rb]; set after_bytes [read $fd]; close $fd
+expect "template unchanged" [expr {$before_bytes eq $after_bytes}] 1
 
 # Clean up and report
 file delete -force $home

@@ -1285,7 +1285,10 @@ Mailkontos an neue Vorstandsmitglieder).
   `-- `, fügt KielMail keine weitere Signatur ein. Sonst wird die
   Signatur des Kontos wie gewohnt angehängt.
 - Menü Nachricht: „Als neue Nachricht verwenden“ ist außerhalb des
-  Vorlagen-Ordners ausgegraut.
+  Vorlagen-Ordners ausgegraut. Auf einer Karte steht derselbe Punkt
+  unter „Mehr“.
+- Jedes Öffnen ergibt ein neues Fenster. Bleibt die Kopie unverändert,
+  schließt es ohne Rückfrage.
 
 ### Vorlage anlegen
 
