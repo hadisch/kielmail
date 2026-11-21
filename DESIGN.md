@@ -1260,6 +1260,8 @@ und schwer an unsere Farben anzupassen, kaum noch gepflegt).
 | `trough`  | Rinne (Bildlauf)                 | `#E6E3DB` | `#2E2E2E` |
 | `thumb`   | Schieber (Bildlauf)              | `#CFCABF` | `#4A4A4A` |
 | `error`   | Fehlermeldungen (Statuszeile)    | `#B03A3A` | `#EC8A8A` |
+| `good`    | Abzeichen „Signatur gültig“      | `#2E7D4F` | `#7CC79A` |
+| `warn`    | Abzeichen „nicht bestätigt“, „Schlüssel fehlt“ | `#B07A12` | `#E8C060` |
 
 Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
 

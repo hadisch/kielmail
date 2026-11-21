@@ -209,6 +209,10 @@ proc mainwindow::columns {} {
     .right.t tag bind link <Enter> {cardview::link_motion %x %y}
     .right.t tag bind link <Motion> {cardview::link_motion %x %y}
     .right.t tag bind link <Leave> {cardview::link_leave}
+    # Badge of a signature: reason and fingerprint as a tooltip
+    .right.t tag bind gpgbadge <Enter> {cardview::badge_motion %x %y}
+    .right.t tag bind gpgbadge <Motion> {cardview::badge_motion %x %y}
+    .right.t tag bind gpgbadge <Leave> {cardview::badge_leave}
     bind .right.t <Configure> {after idle cardview::resized}
     # Right click on the head of a card: menu with the actions on this mail
     bind .right.t <Button-3> {cardview::context_menu %x %y %X %Y}

@@ -111,6 +111,8 @@ source -encoding utf-8 [file join $root lib compose.tcl]
 source -encoding utf-8 [file join $root lib send.tcl]
 # Source of a mail, save a mail as .eml
 source -encoding utf-8 [file join $root lib mailfile.tcl]
+# GnuPG: check signatures
+source -encoding utf-8 [file join $root lib gpg.tcl]
 # Links in the text of a mail
 source -encoding utf-8 [file join $root lib links.tcl]
 # Find in the shown conversation (Ctrl+F)

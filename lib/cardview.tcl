@@ -32,6 +32,13 @@ namespace eval cardview {
     variable pressed ""        ;# {k x y} of a mouse press on a link
     variable hovered ""        ;# k of the link under the mouse pointer
     variable last_open 0       ;# time of the last opened link (milliseconds)
+    variable verdict           ;# verdict(<uid>) = result of gpg::verify
+    array set verdict {}
+    variable badge             ;# badge(<k>) = {file tags} of the badge gpg<k>
+    array set badge {}
+    variable checks {}         ;# badges still to be checked
+    variable check_round 0     ;# counts the drawings; an old check stops
+    variable hovered_badge ""  ;# k of the badge under the mouse pointer
     variable expanded          ;# expanded(<uid>) = 1 if the card is open
     array set expanded {}
     variable cache             ;# cache(<file>) = {header body}, mshow runs once
@@ -84,6 +91,9 @@ proc cardview::show {conversation id folder} {
         array unset expanded
         array unset cache
         array unset quote_open
+        # Checked anew when a conversation is chosen: a key may have changed
+        variable verdict
+        array unset verdict
         set unread [unread_files $conversation]
         foreach file $new_files {
             set expanded([threads::uid $file]) [expr {$file in $unread}]
@@ -170,6 +180,12 @@ proc cardview::render {} {
     array unset link
     variable pressed ""
     variable hovered ""
+    variable badge
+    array unset badge
+    variable checks {}
+    variable check_round
+    incr check_round
+    variable hovered_badge ""
     tooltip::hide
     set width [winfo width $t]
     if {[llength $files] == 0} {
@@ -188,6 +204,10 @@ proc cardview::render {} {
         draw_card $t $file
     }
     $t configure -state disabled
+    # The signatures are checked one by one, so the window stays usable
+    if {[llength $checks] > 0} {
+        after idle [list cardview::check_next $check_round]
+    }
 }
 
 # Header and text of a mail, from the cache or with message.tcl
@@ -196,7 +216,8 @@ proc cardview::content {file} {
     if {![info exists cache($file)]} {
         set cache($file) [dict create header [message::header $file] \
             body [message::body $file] attachments [message::attachments $file] \
-            html_only [message::html_only $file]]
+            html_only [message::html_only $file] \
+            signed [expr {[syscheck::have gpg] && [gpg::is_signed $file]}]]
     }
     return $cache($file)
 }
@@ -261,6 +282,10 @@ proc cardview::draw_card {t file} {
         if {[dict get $header cc] ne ""} {
             $t insert end [mc "Cc: %s" [dict get $header cc]] [concat $full meta] \n [concat $full meta]
         }
+    }
+    # Signature (GnuPG): a badge; the result follows (check_next)
+    if {[dict get $content signed]} {
+        draw_badge $t $file $uid [concat $full meta]
     }
     # Attachments as badges: clip, file name and size
     set attachments [dict get $content attachments]
@@ -592,10 +617,16 @@ proc cardview::colours {} {
     $t tag configure placeholder -foreground [theme::color muted] -font TkDefaultFont
     # Links in the mail text (lib/links.tcl)
     $t tag configure link -foreground [theme::color accent] -underline 1
+    # Badges of a signature; "Checking" stays in the colour of the line
+    $t tag configure gpgbadge -background [theme::color hover]
+    $t tag configure gpg_good -foreground [theme::color good]
+    $t tag configure gpg_unconfirmed -foreground [theme::color warn]
+    $t tag configure gpg_nokey -foreground [theme::color warn]
+    $t tag configure gpg_bad -foreground [theme::color error]
     # A match of Ctrl+F (lib/mailfind.tcl)
     $t tag configure found -background [theme::color selbg] -foreground [theme::color selfg]
     # Colours of quotes and signature win over the other tags
-    foreach tag {muted q1 q2 q3 q4 sig badge quotelink link found} {
+    foreach tag {muted q1 q2 q3 q4 sig badge quotelink link gpgbadge gpg_good gpg_unconfirmed gpg_nokey gpg_bad found} {
         $t tag raise $tag
     }
     # Marked text must stay visible on the background of the card
@@ -689,6 +720,114 @@ proc cardview::text_menu {rootx rooty} {
     $m add separator
     $m add command -label [mc "Select all"] -command action::select_all
     tk_popup $m $rootx $rooty
+}
+
+# --- Signatures (lib/gpg.tcl) ------------------------------------------------------------
+
+# The line with the badge of a signature. Known result: shown at once,
+# otherwise "Checking" and a place in the queue, open cards first.
+proc cardview::draw_badge {t file uid tags} {
+    variable count
+    variable badge
+    variable verdict
+    variable checks
+    variable expanded
+    incr count
+    set k $count
+    set badge($k) [list $file $tags]
+    if {[info exists verdict($uid)]} {
+        set state [dict get $verdict($uid) state]
+        $t insert end " [badge_text $state] " [concat $tags gpgbadge gpg$k gpg_$state]
+    } else {
+        $t insert end " [mc "Checking signature …"] " [concat $tags gpgbadge gpg$k]
+        if {[info exists expanded($uid)] && $expanded($uid)} {
+            set checks [linsert $checks 0 $k]
+        } else {
+            lappend checks $k
+        }
+    }
+    $t insert end \n $tags
+}
+
+# Text of a badge
+proc cardview::badge_text {state} {
+    switch -- $state {
+        good        { return [mc "Signature valid"] }
+        unconfirmed { return [mc "Valid, key not confirmed"] }
+        nokey       { return [mc "Key missing"] }
+    }
+    return [mc "Signature invalid"]
+}
+
+# Check one signature and go on with the next. round: if the cards have
+# been drawn anew in the meantime, this chain of checks ends here.
+proc cardview::check_next {round} {
+    variable check_round
+    variable checks
+    variable badge
+    variable verdict
+    if {$round != $check_round || [llength $checks] == 0} {
+        return
+    }
+    set k [lindex $checks 0]
+    set checks [lrange $checks 1 end]
+    lassign $badge($k) file tags
+    set uid [threads::uid $file]
+    if {![info exists verdict($uid)]} {
+        set verdict($uid) [gpg::verify $file]
+    }
+    set state [dict get $verdict($uid) state]
+    # Replace the text of the badge; marked text elsewhere stays marked
+    set t .right.t
+    lassign [$t tag ranges gpg$k] first last
+    $t configure -state normal
+    $t delete $first $last
+    $t insert $first " [badge_text $state] " [concat $tags gpgbadge gpg$k gpg_$state]
+    $t configure -state disabled
+    after 1 [list cardview::check_next $round]
+}
+
+# Number of the badge at this place of the text, "" = none
+proc cardview::badge_number {index} {
+    foreach tag [.right.t tag names $index] {
+        if {[regexp {^gpg([0-9]+)$} $tag -> k]} {
+            return $k
+        }
+    }
+    return ""
+}
+
+# Mouse over a badge: the reason and the fingerprint as a tooltip
+proc cardview::badge_motion {x y} {
+    variable hovered_badge
+    variable badge
+    variable verdict
+    set t .right.t
+    set k [badge_number [$t index @$x,$y]]
+    if {$k eq $hovered_badge} {
+        return
+    }
+    set hovered_badge $k
+    tooltip::hide
+    if {$k eq "" || ![info exists badge($k)]} {
+        return
+    }
+    set uid [threads::uid [lindex $badge($k) 0]]
+    if {![info exists verdict($uid)]} {
+        return
+    }
+    set text [dict get $verdict($uid) reason]
+    set fingerprint [dict get $verdict($uid) fingerprint]
+    if {$fingerprint ne ""} {
+        append text \n [mc "Fingerprint: %s" [gpg::pretty $fingerprint]]
+    }
+    tooltip::schedule $t $text pointer
+}
+
+# The mouse left a badge
+proc cardview::badge_leave {} {
+    variable hovered_badge ""
+    tooltip::hide
 }
 
 # --- Links (lib/links.tcl) ---------------------------------------------------------------

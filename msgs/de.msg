@@ -243,6 +243,23 @@
 ::msgcat::mcset de "1 conversation selected" "1 Unterhaltung ausgewählt"
 ::msgcat::mcset de "%d conversations selected" "%d Unterhaltungen ausgewählt"
 
+# --- GnuPG (lib/gpg.tcl) ---
+::msgcat::mcset de "Checking signature …" "Signatur wird geprüft …"
+::msgcat::mcset de "Signature valid" "Signatur gültig"
+::msgcat::mcset de "Valid, key not confirmed" "gültig, Schlüssel nicht bestätigt"
+::msgcat::mcset de "Signature invalid" "Signatur ungültig"
+::msgcat::mcset de "Key missing" "Schlüssel fehlt"
+::msgcat::mcset de "Fingerprint: %s" "Fingerabdruck: %s"
+::msgcat::mcset de "The mail was changed after it was signed." "Die Mail wurde nach dem Signieren verändert."
+::msgcat::mcset de "The key that signed this mail has been revoked." "Der Schlüssel dieser Signatur wurde widerrufen."
+::msgcat::mcset de "The public key of the sender is not available." "Der öffentliche Schlüssel des Absenders ist nicht vorhanden."
+::msgcat::mcset de "The signature could not be checked." "Die Signatur konnte nicht geprüft werden."
+::msgcat::mcset de "The key or the signature has expired." "Der Schlüssel oder die Signatur ist abgelaufen."
+::msgcat::mcset de "The key does not contain the address of the sender." "Der Schlüssel enthält die Adresse des Absenders nicht."
+::msgcat::mcset de "The key has not been confirmed." "Der Schlüssel wurde nicht bestätigt."
+::msgcat::mcset de "The key is confirmed and belongs to the sender." "Der Schlüssel ist bestätigt und gehört zum Absender."
+::msgcat::mcset de "The mail is not built like a signed mail. Parts of it may not be signed." "Die Mail ist nicht wie eine signierte Mail aufgebaut. Teile davon sind vielleicht nicht signiert."
+
 # --- Links (lib/links.tcl) ---
 ::msgcat::mcset de "No program for opening links (xdg-open) is installed." "Es ist kein Programm zum Öffnen von Links (xdg-open) installiert."
 ::msgcat::mcset de "The link could not be opened: %s" "Der Link konnte nicht geöffnet werden: %s"
