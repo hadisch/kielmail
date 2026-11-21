@@ -301,7 +301,8 @@ Verworfen: Antwortfeld unten in der Unterhaltung wie bei Geary
 
 Von oben nach unten:
 
-1. **Werkzeugleiste:** Senden, Anhang, Entwurf speichern; rechts
+1. **Werkzeugleiste:** Senden, Anhang, Entwurf speichern, Als Vorlage
+   speichern (Abschnitt 23); rechts
    Signieren und Verschlüsseln (Umschaltknöpfe, nur wenn `gpg`
    installiert ist) und „Im externen Editor bearbeiten“.
 2. **Kopffelder:**
@@ -512,6 +513,8 @@ deutsche Text, in Klammern der englische Originaltext im Code.
 - Verschieben nach … (Move to …)
 - Archivieren (Archive)
 - Löschen (Delete) – `Entf`
+- Als neue Nachricht verwenden (Use as new message) – nur im
+  Vorlagen-Ordner, siehe Abschnitt 23
 
 **Konten** (Accounts)
 - Konten bearbeiten … (Edit accounts …)
@@ -645,7 +648,7 @@ Aufruf: Menü Konten → Konten bearbeiten …
 |-----------|--------|
 | Allgemein | Kontoname, Absendername, E-Mail-Adresse, automatischer Abruf (Intervall in Minuten oder nur von Hand) |
 | Server    | IMAP: Server, Port, Sicherheit (SSL/TLS oder STARTTLS), Benutzer. SMTP: dasselbe. Ein gemeinsames Passwort (im Schlüsselbund). Benutzer ist mit der E-Mail-Adresse vorbelegt. |
-| Ordner    | Zuordnung der Serverordner zu Gesendet, Entwürfe, Papierkorb, Archiv, Spam. Auswahllisten mit den Ordnern vom Server; KielMail schlägt eine Zuordnung anhand der Namen vor. |
+| Ordner    | Zuordnung der Serverordner zu Gesendet, Entwürfe, Vorlagen, Papierkorb, Archiv, Spam. Auswahllisten mit den Ordnern vom Server; KielMail schlägt eine Zuordnung anhand der Namen vor. |
 | Signatur  | Textfeld, eine Signatur pro Konto. Den Trenner `-- ` fügt KielMail selbst ein; er steht nicht im Textfeld. |
 | GnuPG     | Schlüssel für dieses Konto, „Standardmäßig signieren“. Reiter nur sichtbar, wenn `gpg` installiert ist. |
 | Kontakte  | CardDAV-Adresse, Benutzer, Passwort (im Schlüsselbund, vorbelegt mit dem Passwort des Mailkontos), Abgleich-Intervall. Leer = kein CardDAV. Siehe Abschnitt 14. |
@@ -923,7 +926,7 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
   eine Zeile im `ttk::treeview` kann nur eine Schrift), einklappbar. Zugeklappt steht neben dem Kontonamen die Zahl der
   ungelesenen Mails im Posteingang.
 - **Standardordner zuerst**, immer in dieser Reihenfolge:
-  Posteingang, Entwürfe, Gesendet, Archiv, Spam, Papierkorb.
+  Posteingang, Entwürfe, Vorlagen, Gesendet, Archiv, Spam, Papierkorb.
   Angezeigt werden die übersetzten Namen (`msgcat`), unabhängig vom
   Namen auf dem Server (z. B. `INBOX.Archives` → „Archiv“).
 - **Archiv** ist einklappbar, darunter die Jahresordner, neuestes
@@ -954,7 +957,7 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 |-------------------------------|-------------------------------------|
 | Posteingang, Spam, eigene     | ungelesene Mails, fett (nur wenn > 0) |
 | Entwürfe                      | Gesamtzahl, normale Schrift         |
-| Gesendet, Archiv, Papierkorb  | keiner                              |
+| Vorlagen, Gesendet, Archiv, Papierkorb | keiner                     |
 
 - Ordnername fett, solange er ungelesene Mails enthält.
 - Gezählt wird mit mblaze; aktualisiert nach jedem Abruf und jeder Aktion.
@@ -1023,6 +1026,7 @@ aber nicht umbenennen):
 |---------------------|-----------------|-----------|-----------|
 | Posteingang         | `inbox`         | `#1F5FA8` | `#7FB2E8` |
 | Entwürfe            | `file-pencil`   | `#B07A12` | `#E8C060` |
+| Vorlagen            | `files`         | `#B07A12` | `#E8C060` |
 | Gesendet            | `send`          | `#2E7D4F` | `#7CC79A` |
 | Archiv, Jahresordner| `archive`, `folder` | `#A0522D` | `#E0A070` |
 | Spam                | `alert-octagon` | `#B03A3A` | `#EC8A8A` |
@@ -1214,7 +1218,54 @@ vorhanden sind.
   Debian-Paket `libsecret-tools`) und werden beim Schreiben **geprüft**,
   nicht aus dem Gedächtnis übernommen.
 
-## 23. Offene Punkte
+## 23. Vorlagen
+
+Für wiederkehrende Mails (z. B. Munitionsbestellung, Zuweisung eines
+Mailkontos an neue Vorstandsmitglieder).
+
+### Ordner
+
+- **Vorlagen** ist ein Standardordner. Er wird im Reiter „Ordner“ des
+  Kontos zugeordnet (Abschnitt 13), da er je nach Anbieter „Templates“
+  oder „Vorlagen“ heißt. KielMail schlägt die Zuordnung anhand des
+  Namens vor.
+- Linke Spalte: nach den Entwürfen, Symbol Tabler `files` in der
+  Farbe der Entwürfe, kein Zähler (Abschnitt 18).
+- Ist kein Vorlagen-Ordner zugeordnet, sind die Funktionen dieses
+  Abschnitts für das Konto ausgeblendet.
+
+### Neue Mail aus einer Vorlage
+
+- Im Vorlagen-Ordner: **`Enter`** oder **Doppelklick** auf eine
+  Vorlage, außerdem Menü Nachricht → „Als neue Nachricht verwenden“
+  und dasselbe im Rechtsklickmenü der Liste.
+- Öffnet das Schreibfenster (Abschnitt 8) mit einer **Kopie** der
+  Vorlage: An, Kopie, Blindkopie, Betreff, Text und Anhänge.
+- Absender ist das Konto des Vorlagen-Ordners (unter „Von“ änderbar).
+- **Die Vorlage selbst bleibt unverändert.** Message-ID und Datum
+  werden wie bei jeder neuen Mail erst beim Senden erzeugt.
+- **Signatur:** Enthält die Vorlage bereits einen Signaturtrenner
+  `-- `, fügt KielMail keine weitere Signatur ein. Sonst wird die
+  Signatur des Kontos wie gewohnt angehängt.
+
+### Vorlage anlegen
+
+- Im Schreibfenster: Knopf **„Als Vorlage speichern“** neben „Entwurf
+  speichern“. Gespeichert wird der aktuelle Inhalt (Empfänger, Betreff,
+  Text, Anhänge) im Vorlagen-Ordner des unter „Von“ gewählten Kontos.
+  mbsync überträgt ihn beim nächsten Abruf auf den Server.
+- Das Schreibfenster bleibt danach offen; man kann die Mail also als
+  Vorlage sichern und anschließend trotzdem senden.
+- Technisch wie das Speichern eines Entwurfs (lokales Maildir), nur in
+  einem anderen Ordner.
+
+### Vorlage ändern
+
+- Bewusst einfach: Vorlage als neue Nachricht öffnen, ändern, „Als
+  Vorlage speichern“, die alte Vorlage löschen. Kein eigener
+  Bearbeitungsmodus.
+
+## 24. Offene Punkte
 
 - [x] Inhalt der Menüs (Abschnitt 11)
 - [x] Ablage der Passwörter (Abschnitt 12: Schlüsselbund)
