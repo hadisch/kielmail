@@ -55,9 +55,10 @@ proc threads::load {id folder} {
 #   list      the mail files, one per line
 #   dir       path of the shown folder; "" = search, no folder is shown
 #   in_sent   1 when the sent folder itself is shown
-#   sent_dir  only for search: path of the sent folder. "here" is then
-#             every mail outside of it (DESIGN.md, section 20).
-proc threads::build {cmd list dir in_sent sent_dir} {
+#   keep_dirs only for search: paths of the folders whose mails actions
+#             leave alone (sent, drafts, templates). "here" is then every
+#             mail outside of them (DESIGN.md, section 20).
+proc threads::build {cmd list dir in_sent keep_dirs} {
     if {[catch {exec -ignorestderr {*}$cmd << $list} threaded] || $threaded eq ""} {
         return {}
     }
@@ -99,7 +100,7 @@ proc threads::build {cmd list dir in_sent sent_dir} {
         }
         # Folder of the mail: the file lies in <folder>/cur or <folder>/new
         set home [file dirname [file dirname $file]]
-        set here [expr {$dir ne "" ? $home eq $dir : $home ne $sent_dir}]
+        set here [expr {$dir ne "" ? $home eq $dir : $home ni $keep_dirs}]
         lappend mails [dict create time $time file $file \
             flags [string trim $flags] from $from subject $subject here $here]
     }
@@ -124,7 +125,7 @@ proc threads::build {cmd list dir in_sent sent_dir} {
     set result {}
     foreach mails $threads {
         set conversation [summary $mails $in_sent $kinds]
-        # Search: a conversation that lies only in the sent folder
+        # Search: a conversation that lies only in those folders
         # is acted on there (DESIGN.md, section 20)
         if {$dir eq "" && [llength [dict get $conversation here]] == 0} {
             dict set conversation here [dict get $conversation files]

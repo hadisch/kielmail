@@ -4,6 +4,8 @@
 # from the keys,
 # the menu "Message" and the toolbar. Only the mails of the conversation
 # in the shown folder are affected; own replies stay in the sent folder.
+# In search results no folder is shown (folder ""): the actions affect the
+# mails in "here", in whatever folder they are (DESIGN.md, section 20).
 # The work itself is done by mailops.tcl.
 #
 # Usage:
@@ -25,22 +27,9 @@ proc convops::current {} {
         [lindex $convlist::conversations $index] $index]
 }
 
-# Actions on whole conversations are not ready for search results yet.
-# Returns 1 and says so while a search is shown.
-proc convops::blocked_by_search {} {
-    if {$convlist::query eq ""} {
-        return 0
-    }
-    mainwindow::status [mc "This action is not available in search results yet."]
-    return 1
-}
-
 # Run an action when mbsync is not busy (mailops::when_free). The files
 # are looked up again then: a fetch may have renamed them meanwhile.
 proc convops::start {action} {
-    if {[blocked_by_search]} {
-        return
-    }
     set current [current]
     if {$current eq ""} {
         return
@@ -58,9 +47,6 @@ proc convops::toggle_star {} { start toggle_star }
 
 # Move: first choose the folder (dialog), then move like the others
 proc convops::move {} {
-    if {[blocked_by_search]} {
-        return
-    }
     set current [current]
     if {$current eq ""} {
         return
@@ -75,7 +61,8 @@ proc convops::move {} {
         [dict get $conversation flagged] $index $target]
 }
 
-# Do an action. here: files of the conversation in this folder;
+# Do an action. folder: the shown folder, "" for search results;
+# here: files of the conversation in this folder;
 # unread, flagged: state of the conversation; index: its place in the list;
 # target: folder for "move".
 proc convops::run {action id folder here unread flagged index {target ""}} {
@@ -91,8 +78,13 @@ proc convops::run {action id folder here unread flagged index {target ""}} {
         switch $action {
             archive {
                 set archive [expr {[dict exists $standard archive] ? [dict get $standard archive] : ""}]
+                # Search: mails already in the archive stay where they are
+                if {$folder eq "" && $archive ne ""} {
+                    set files [outside_archive $files $id $archive]
+                }
                 # Already in the archive (or one of its years): nothing to do
-                if {$archive ne "" && ($folder eq $archive || [string match $archive/* $folder])} {
+                if {$archive ne "" && ([llength $files] == 0
+                        || $folder eq $archive || [string match $archive/* $folder])} {
                     mainwindow::status [mc "The conversation is already in the archive."]
                     return
                 }
@@ -107,6 +99,12 @@ proc convops::run {action id folder here unread flagged index {target ""}} {
                 set removed [delete_files $files $id $folder $standard]
             }
             move {
+                # Search: mails already in the target folder stay there
+                set files [outside_folder $files [folders::path $id $target]]
+                if {[llength $files] == 0} {
+                    mainwindow::status [mc "The conversation is already in this folder."]
+                    return
+                }
                 mailops::move $files $id $target
                 set removed 1
             }
@@ -134,8 +132,15 @@ proc convops::run {action id folder here unread flagged index {target ""}} {
     } elseif {$code == 2} {
         return
     }
-    # Show the new state; after archive or delete the next conversation
-    if {$removed} {
+    # Show the new state; after archive or delete the next conversation.
+    # In search results the list stays a search (convlist::folder).
+    if {$folder eq ""} {
+        if {$removed} {
+            convlist::reload_next $index $here
+        } else {
+            convlist::show $id $convlist::folder
+        }
+    } elseif {$removed} {
         convlist::reload_select $index
     } else {
         convlist::show $id $folder
@@ -165,6 +170,28 @@ proc convops::delete_files {files id folder standard} {
         mailops::move $files $id $trash
     }
     return 1
+}
+
+# The files that are not directly in the given folder (full path)
+proc convops::outside_folder {files dir} {
+    return [lmap file $files {
+        if {[file dirname [file dirname $file]] eq $dir} {
+            continue
+        }
+        set file
+    }]
+}
+
+# The files that are neither in the archive folder nor below it
+proc convops::outside_archive {files id archive} {
+    set top [folders::path $id $archive]
+    return [lmap file $files {
+        set dir [file dirname [file dirname $file]]
+        if {$dir eq $top || [search::starts_with $dir $top/]} {
+            continue
+        }
+        set file
+    }]
 }
 
 # The newest of some mail files (by the date in the conversation list:

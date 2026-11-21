@@ -193,7 +193,7 @@
 ::msgcat::mcset de "No mails found." "Keine Mails gefunden."
 ::msgcat::mcset de "Search: %s" "Suche: %s"
 ::msgcat::mcset de "End search" "Suche beenden"
-::msgcat::mcset de "This action is not available in search results yet." "Diese Aktion ist in den Suchtreffern noch nicht verfügbar."
+::msgcat::mcset de "The conversation is already in this folder." "Die Unterhaltung liegt schon in diesem Ordner."
 
 # --- Left column (lib/foldertree.tcl) ---
 ::msgcat::mcset de "Inbox" "Posteingang"

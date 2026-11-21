@@ -153,11 +153,13 @@ proc search::find {id text} {
 
     # 3. Group them. Nothing is "shown" as a folder: dir is empty.
     set standard [folders::standard $id]
-    set sent_dir ""
-    if {[dict exists $standard sent]} {
-        set sent_dir [folders::path $id [dict get $standard sent]]
+    set keep_dirs {}
+    foreach role {sent drafts templates} {
+        if {[dict exists $standard $role]} {
+            lappend keep_dirs [folders::path $id [dict get $standard $role]]
+        }
     }
-    set conversations [threads::build [list mthread -r] [join $files \n] "" 0 $sent_dir]
+    set conversations [threads::build [list mthread -r] [join $files \n] "" 0 $keep_dirs]
 
     # 4. Note where the hits lie. mthread may group a little differently
     #    than notmuch: a part without any hit is left out.

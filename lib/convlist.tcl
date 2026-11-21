@@ -149,6 +149,40 @@ proc convlist::reload_select {index} {
     select $index
 }
 
+# After an action in the search results: load again and select the next
+# conversation. An archived or moved conversation can still be a hit and
+# stay at its place; then the one below it is next (at the end: above it).
+# old_files: the mails of the conversation before the action.
+proc convlist::reload_next {index old_files} {
+    variable id
+    variable folder
+    variable shown
+    variable conversations
+    show $id $folder
+    set count [expr {min($shown, [llength $conversations])}]
+    if {$count == 0} {
+        return
+    }
+    if {$index >= $count} {
+        set index [expr {$count - 1}]
+    }
+    # Is the conversation at this place still the same one?
+    set old_uids [lmap file $old_files {threads::uid $file}]
+    set same 0
+    foreach file [dict get [lindex $conversations $index] files] {
+        if {[threads::uid $file] in $old_uids} {
+            set same 1
+            break
+        }
+    }
+    if {$same && $index + 1 < $count} {
+        incr index
+    } elseif {$same && $index > 0} {
+        incr index -1
+    }
+    select $index
+}
+
 # --- Search (DESIGN.md, section 20) -------------------------------------------------
 
 # Show the results of a search instead of the folder. No conversation is
