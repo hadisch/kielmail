@@ -669,11 +669,12 @@ proc cardview::colours {} {
     $t tag configure gpg_good -foreground [theme::color good]
     $t tag configure gpg_unconfirmed -foreground [theme::color warn]
     $t tag configure gpg_nokey -foreground [theme::color warn]
+    $t tag configure gpg_unchecked -foreground [theme::color warn]
     $t tag configure gpg_bad -foreground [theme::color error]
     # A match of Ctrl+F (lib/mailfind.tcl)
     $t tag configure found -background [theme::color selbg] -foreground [theme::color selfg]
     # Colours of quotes and signature win over the other tags
-    foreach tag {muted q1 q2 q3 q4 sig badge quotelink link gpgbadge gpg_good gpg_unconfirmed gpg_nokey gpg_bad found} {
+    foreach tag {muted q1 q2 q3 q4 sig badge quotelink link gpgbadge gpg_good gpg_unconfirmed gpg_nokey gpg_unchecked gpg_bad found} {
         $t tag raise $tag
     }
     # Marked text must stay visible on the background of the card
@@ -844,6 +845,12 @@ proc cardview::start_decrypt {file} {
     variable decrypt_error
     variable decrypt_round
     set uid [threads::uid $file]
+    # The mail may have been renamed since it was drawn (marked as read)
+    set file [lindex [convops::current_files [list $file]] 0]
+    if {$file eq ""} {
+        mainwindow::status [mc "This mail is no longer available."] error
+        return
+    }
     set decrypting($uid) 1
     unset -nocomplain decrypt_error($uid)
     redraw
@@ -902,6 +909,7 @@ proc cardview::badge_text {state} {
         good        { return [mc "Signature valid"] }
         unconfirmed { return [mc "Valid, key not confirmed"] }
         nokey       { return [mc "Key missing"] }
+        unchecked   { return [mc "Signature not checked"] }
     }
     return [mc "Signature invalid"]
 }
@@ -921,7 +929,15 @@ proc cardview::check_next {round} {
     lassign $badge($k) file tags
     set uid [threads::uid $file]
     if {![info exists verdict($uid)]} {
-        set verdict($uid) [gpg::verify $file]
+        # Showing an unread mail marks it as read, and that renames it: look
+        # up its name now. If it cannot be read, that says nothing about the
+        # signature, so the badge must not claim it is invalid.
+        set now [lindex [convops::current_files [list $file]] 0]
+        if {$now eq "" || [catch {gpg::verify $now} result]} {
+            set result [dict create state unchecked fingerprint "" \
+                reason [mc "The mail could not be read for the check."]]
+        }
+        set verdict($uid) $result
     }
     set state [dict get $verdict($uid) state]
     # Replace the text of the badge; marked text elsewhere stays marked

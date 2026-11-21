@@ -249,6 +249,8 @@
 ::msgcat::mcset de "Valid, key not confirmed" "gültig, Schlüssel nicht bestätigt"
 ::msgcat::mcset de "Signature invalid" "Signatur ungültig"
 ::msgcat::mcset de "Key missing" "Schlüssel fehlt"
+::msgcat::mcset de "Signature not checked" "Signatur nicht geprüft"
+::msgcat::mcset de "The mail could not be read for the check." "Die Mail konnte für die Prüfung nicht gelesen werden."
 ::msgcat::mcset de "Fingerprint: %s" "Fingerabdruck: %s"
 ::msgcat::mcset de "The mail was changed after it was signed." "Die Mail wurde nach dem Signieren verändert."
 ::msgcat::mcset de "The key that signed this mail has been revoked." "Der Schlüssel dieser Signatur wurde widerrufen."
