@@ -209,6 +209,10 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
   Klartext bleibt im Arbeitsspeicher und kommt nicht in den Suchindex. Er
   wird beim Wechsel der Unterhaltung vergessen; `gpg-agent` merkt sich die
   Passphrase eine Weile selbst.
+- **Passphrase:** KielMail gibt `gpg` zunächst kein Terminal, damit
+  `pinentry` ein eigenes Fenster öffnet und nicht im Startterminal hinter
+  KielMail fragt. Nur wenn kein Fenster möglich ist, wird das Startterminal
+  genutzt, mit einem Hinweis in der Statuszeile.
 - **Anhänge entschlüsselter Mails** werden nicht geöffnet, denn dafür wäre
   eine Kopie auf der Platte nötig. Ein Klick fragt, wohin sie gespeichert
   werden sollen.

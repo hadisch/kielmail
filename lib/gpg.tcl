@@ -328,7 +328,12 @@ proc gpg::judge {status file} {
 # Start decrypting. gpg runs in the background, because the window of
 # pinentry may stay open for a long time. Only the encrypted part goes into
 # a temporary file; the plain text comes back through a pipe.
-proc gpg::decrypt {file done} {
+#
+# Which window asks for the passphrase: gpg tells pinentry the terminal on
+# its standard input, and pinentry may then ask there, behind KielMail.
+# So gpg first gets no terminal (</dev/null). Only if pinentry cannot open a
+# window, the same is tried again with the terminal (use_tty = 1).
+proc gpg::decrypt {file done {use_tty 0}} {
     variable jobs
     variable counter
     if {[catch {
@@ -347,8 +352,9 @@ proc gpg::decrypt {file done} {
     set n [incr counter]
     # Standard output: the plain text. Standard error: the status lines.
     lassign [chan pipe] err_read err_write
+    set input [expr {$use_tty ? {} : {</dev/null}}]
     set command [list gpg --batch --no-tty --status-fd 2 --disable-dirmngr \
-        --no-auto-key-retrieve --decrypt $data_file 2>@ $err_write]
+        --no-auto-key-retrieve --decrypt $data_file {*}$input 2>@ $err_write]
     if {[catch {open |$command r} fd]} {
         close $err_read
         close $err_write
@@ -360,6 +366,7 @@ proc gpg::decrypt {file done} {
     close $err_write                     ;# gpg has its own copy now
     set jobs($n,done) $done
     set jobs($n,file) $file
+    set jobs($n,use_tty) $use_tty
     set jobs($n,temp) $data_file
     set jobs($n,plain) ""
     set jobs($n,status) ""
@@ -392,10 +399,34 @@ proc gpg::finished {n} {
     set done $jobs($n,done)
     set file $jobs($n,file)
     set plain $jobs($n,plain)
+    set use_tty $jobs($n,use_tty)
     set status [split [encoding convertfrom utf-8 $jobs($n,status)] \n]
     file delete $jobs($n,temp)
     array unset jobs $n,*
+    # pinentry found no window: try again in the terminal, if there is one
+    if {!$use_tty && [no_window $status] && [has_terminal]} {
+        mainwindow::status [mc "GnuPG asks for the passphrase in the terminal KielMail was started from."]
+        decrypt $file $done 1
+        return
+    }
     {*}$done [decrypt_result $status $plain $file]
+}
+
+# 1 if the status lines say that pinentry had neither window nor terminal
+# (error ENOTTY: the low 16 bits are 0x8066)
+proc gpg::no_window {status} {
+    foreach line $status {
+        if {[regexp {^\[GNUPG:\] ERROR \S+ ([0-9]+)} $line -> code]
+                && ($code & 0xFFFF) == 0x8066} {
+            return 1
+        }
+    }
+    return 0
+}
+
+# 1 if KielMail was started from a terminal. Only terminals have "-mode".
+proc gpg::has_terminal {} {
+    return [expr {![catch {chan configure stdin -mode}]}]
 }
 
 # The result of a decryption. The text only counts if gpg says that all of
@@ -446,6 +477,7 @@ proc gpg::failure {status words} {
             switch -- [expr {$code & 0xFFFF}] {
                 99 { return [mc "Decrypting was cancelled."] }
                 11 { return [mc "The passphrase was wrong."] }
+                32870 { return [mc "GnuPG could not ask for the passphrase. Please set up a graphical pinentry program."] }
             }
         }
     }

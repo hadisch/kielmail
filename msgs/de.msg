@@ -267,6 +267,8 @@
 ::msgcat::mcset de "The mail is not built like an encrypted mail." "Die Mail ist nicht wie eine verschlüsselte Mail aufgebaut."
 ::msgcat::mcset de "Decrypting was cancelled." "Das Entschlüsseln wurde abgebrochen."
 ::msgcat::mcset de "The passphrase was wrong." "Die Passphrase war falsch."
+::msgcat::mcset de "GnuPG asks for the passphrase in the terminal KielMail was started from." "GnuPG fragt die Passphrase in dem Terminal ab, aus dem KielMail gestartet wurde."
+::msgcat::mcset de "GnuPG could not ask for the passphrase. Please set up a graphical pinentry program." "GnuPG konnte nicht nach der Passphrase fragen. Bitte ein grafisches pinentry-Programm einrichten."
 ::msgcat::mcset de "You do not have the secret key for this mail." "Du hast den geheimen Schlüssel für diese Mail nicht."
 ::msgcat::mcset de "The mail could not be decrypted." "Die Mail konnte nicht entschlüsselt werden."
 ::msgcat::mcset de "The mail could not be decrypted. It may be damaged." "Die Mail konnte nicht entschlüsselt werden. Vielleicht ist sie beschädigt."
