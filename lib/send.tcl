@@ -19,16 +19,36 @@ namespace eval send {
 # --- Checking the recipients ------------------------------------------------------------
 
 # Split "Jürgen <j@x.de>, "Müller, Anna" <a@x.de>" at the commas, but not
-# at commas inside quotes. Returns the single entries, trimmed.
+# at commas inside quotes or (comments). A backslash protects the next
+# character there. This matters for replies: the text comes from a
+# foreign mail and must not smuggle in an extra recipient.
+# Returns the single entries, trimmed.
 proc send::split_addresses {text} {
     set result {}
     set current ""
-    set quoted 0
+    set quoted 0               ;# 1 = inside "…"
+    set depth 0                ;# how many ( … ) are open
+    set escaped 0              ;# 1 = the character before was a backslash
     foreach char [split $text ""] {
-        if {$char eq "\""} {
-            set quoted [expr {!$quoted}]
+        # A protected character is plain text, whatever it is
+        if {$escaped} {
+            append current $char
+            set escaped 0
+            continue
         }
-        if {($char eq "," || $char eq ";") && !$quoted} {
+        if {$char eq "\\" && ($quoted || $depth > 0)} {
+            append current $char
+            set escaped 1
+            continue
+        }
+        if {$char eq "\"" && $depth == 0} {
+            set quoted [expr {!$quoted}]
+        } elseif {$char eq "(" && !$quoted} {
+            incr depth
+        } elseif {$char eq ")" && !$quoted && $depth > 0} {
+            incr depth -1
+        }
+        if {($char eq "," || $char eq ";") && !$quoted && $depth == 0} {
             lappend result [string trim $current]
             set current ""
         } else {

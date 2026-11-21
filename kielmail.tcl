@@ -79,6 +79,8 @@ source -encoding utf-8 [file join $root lib browser.tcl]
 source -encoding utf-8 [file join $root lib attach.tcl]
 # Build outgoing mails: format=flowed, mmime
 source -encoding utf-8 [file join $root lib outgoing.tcl]
+# Prepare replies: recipients, subject, thread headers, quote
+source -encoding utf-8 [file join $root lib reply.tcl]
 # Window for writing a mail
 source -encoding utf-8 [file join $root lib compose.tcl]
 # Send a mail with msmtp, copy into the sent folder

@@ -319,3 +319,7 @@
 ::msgcat::mcset de "The mail was sent. This account has no sent folder, so no copy was kept." "Die Mail wurde gesendet. Das Konto hat keinen Gesendet-Ordner, daher wurde keine Kopie behalten."
 ::msgcat::mcset de "The mail was sent." "Die Mail wurde gesendet."
 ::msgcat::mcset de "Sending the mail …" "Die Mail wird gesendet …"
+
+# --- Replies (lib/reply.tcl) ---
+::msgcat::mcset de "%Y-%m-%d at %H:%M" "%d.%m.%Y um %H:%M"
+::msgcat::mcset de "On %s, %s wrote:" "Am %s schrieb %s:"

@@ -1305,6 +1305,10 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Anhänge: ausführbare Typen nur speichern, „Anhänge speichern“ für die ganze Unterhaltung (Abschnitt 4)
 - [x] Menü „Ansicht“: Schrift nur Mailtext, nur „Zitate immer“ wird gemerkt (Abschnitt 4)
 - [x] Weiterleiten: im Text, mit Anhängen; Betreffkürzel; Zielmail beim Antworten (Abschnitt 8)
+- [ ] Namen in An/Kopie: `mmime` kodiert `"Müller, Eva" <e@x.de>` zu
+  `=?UTF-8?Q?"M=C3=BCller,?= Eva" <e@x.de>`, das Anführungszeichen landet
+  also im kodierten Teil. Vorschlag: KielMail kodiert diese Namen selbst
+  mit `mime::address`, statt das `mmime` zu überlassen (Abschnitt 8).
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
