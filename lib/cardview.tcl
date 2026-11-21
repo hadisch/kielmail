@@ -684,6 +684,9 @@ proc cardview::text_menu {rootx rooty} {
     menu $m -tearoff 0
     set state [expr {[llength [$t tag ranges sel]] > 0 ? "normal" : "disabled"}]
     $m add command -label [mc "Copy"] -state $state -command action::copy
+    # A received mail cannot be changed, so "Cut" stays greyed out
+    $m add command -label [mc "Cut"] -state disabled
+    $m add separator
     $m add command -label [mc "Select all"] -command action::select_all
     tk_popup $m $rootx $rooty
 }

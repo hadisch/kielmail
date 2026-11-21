@@ -103,6 +103,8 @@ source -encoding utf-8 [file join $root lib about.tcl]
 source -encoding utf-8 [file join $root lib prefs.tcl]
 # Find and replace in the window for writing a mail
 source -encoding utf-8 [file join $root lib editfind.tcl]
+# Right-click menu on marked text: copy and cut
+source -encoding utf-8 [file join $root lib editmenu.tcl]
 # Window for writing a mail
 source -encoding utf-8 [file join $root lib compose.tcl]
 # Send a mail with msmtp, copy into the sent folder

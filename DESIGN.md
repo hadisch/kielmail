@@ -192,7 +192,10 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
 
 - Text wird mit der Maus markiert und mit `Strg+C`, über Bearbeiten →
   Kopieren oder per **Rechtsklick → Kopieren** kopiert. Das Menü im Text
-  bietet außerdem „Alles markieren“.
+  bietet außerdem „Alles markieren“. „Ausschneiden“ steht dort ausgegraut,
+  denn eine empfangene Mail wird nicht verändert.
+- Im **Schreibfenster** (Text, An, Kopie, Blindkopie, Betreff) bietet ein
+  Rechtsklick auf markierten Text Kopieren und Ausschneiden.
 - Lädt KielMail die Liste neu (z. B. nach einem Abruf), bleibt die
   Markierung erhalten.
 

@@ -149,12 +149,14 @@ proc compose::header {w} {
     ttk::label $h.lto -text [mc "To:"]
     ttk::entry $h.to -textvariable ::compose::data($w,to)
     completion::attach $h.to             ;# Tab completes addresses
+    editmenu::attach $h.to               ;# right click on marked text
     grid $h.lto $h.to - -sticky ew -pady 2
 
     # Cc, with a button on the right to show Bcc
     ttk::label $h.lcc -text [mc "Cc:"]
     ttk::entry $h.cc -textvariable ::compose::data($w,cc)
     completion::attach $h.cc
+    editmenu::attach $h.cc
     ttk::button $h.showbcc -text [mc "Bcc"] -style Toolbutton \
         -command [list compose::toggle_bcc $w]
     tooltip::add $h.showbcc [mc "Show or hide blind copy"]
@@ -164,10 +166,12 @@ proc compose::header {w} {
     ttk::label $h.lbcc -text [mc "Bcc:"]
     ttk::entry $h.bcc -textvariable ::compose::data($w,bcc)
     completion::attach $h.bcc
+    editmenu::attach $h.bcc
     grid $h.lbcc $h.bcc - -sticky ew -pady 2
 
     ttk::label $h.lsubject -text [mc "Subject:"]
     ttk::entry $h.subject -textvariable ::compose::data($w,subject)
+    editmenu::attach $h.subject
     grid $h.lsubject $h.subject - -sticky ew -pady 2
     # The title of the window follows the subject
     trace add variable ::compose::data($w,subject) write [list compose::title_trace $w]
@@ -199,6 +203,7 @@ proc compose::editor {w} {
     # After every change (typing, pasting) colour the whole text anew
     # (DESIGN.md section 7: fast enough for mails, and simple)
     bind $w.text <<Modified>> [list compose::modified $w]
+    editmenu::attach $w.text             ;# right click on marked text
 }
 
 # "From" shows the accounts like this
