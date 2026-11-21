@@ -76,6 +76,7 @@ proc foldertree::title {role} {
     set titles [dict create \
         inbox   [mc "Inbox"] \
         drafts  [mc "Drafts"] \
+        templates [mc "Templates"] \
         sent    [mc "Sent mail"] \
         archive [mc "Archive folder"] \
         spam    [mc "Spam"] \
@@ -149,14 +150,14 @@ proc foldertree::fill_account {id} {
 # --- Counters (DESIGN.md, section 18) ---------------------------------------------
 #   Inbox, Spam, own folders:   unread mails, row in bold (only if > 0)
 #   Drafts:                     all mails, normal font
-#   Sent, Archive (with years), Trash: no counter
+#   Templates, Sent, Archive (with years), Trash: no counter
 proc foldertree::show_counts {id standard} {
     variable inbox_unread
     set tv .left.tv
     set counts [folders::counts $id]
     # Folders without a counter
     set silent {}
-    foreach role {sent archive trash} {
+    foreach role {templates sent archive trash} {
         if {[dict exists $standard $role]} {
             lappend silent [dict get $standard $role]
         }

@@ -155,6 +155,7 @@
 ::msgcat::mcset de "Send test mail to me" "Testmail an mich senden"
 ::msgcat::mcset de "Sent mail" "Gesendet"
 ::msgcat::mcset de "Drafts" "Entwürfe"
+::msgcat::mcset de "Templates" "Vorlagen"
 ::msgcat::mcset de "Trash" "Papierkorb"
 ::msgcat::mcset de "Archive folder" "Archiv"
 ::msgcat::mcset de "Spam" "Spam"

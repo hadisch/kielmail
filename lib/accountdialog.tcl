@@ -37,7 +37,7 @@ namespace eval accdlg {
         imap_server imap_port imap_security imap_user
         smtp_server smtp_port smtp_security smtp_user
         gpg_sign carddav_url carddav_user carddav_minutes
-        folder_sent folder_drafts folder_trash folder_archive folder_spam
+        folder_sent folder_drafts folder_templates folder_trash folder_archive folder_spam
     }
     # Default ports for SSL/TLS and STARTTLS
     variable ports {imap,ssl 993 imap,starttls 143 smtp,ssl 465 smtp,starttls 587}
@@ -314,6 +314,7 @@ proc accdlg::tab_folders {t} {
     foreach {key text} [list \
         folder_sent    [mc "Sent mail"] \
         folder_drafts  [mc "Drafts"] \
+        folder_templates [mc "Templates"] \
         folder_trash   [mc "Trash"] \
         folder_archive [mc "Archive folder"] \
         folder_spam    [mc "Spam"]] {

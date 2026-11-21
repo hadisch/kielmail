@@ -16,6 +16,7 @@ os.makedirs(out, exist_ok=True)
 ICONS = {
     "inbox":      ("inbox",            16, "#1F5FA8", "#7FB2E8"),
     "drafts":     ("file-pencil",      16, "#B07A12", "#E8C060"),
+    "templates":  ("files",            16, "#B07A12", "#E8C060"),
     "sent":       ("send",             16, "#2E7D4F", "#7CC79A"),
     "archive":    ("archive",          16, "#A0522D", "#E0A070"),
     "year":       ("folder",           16, "#A0522D", "#E0A070"),
@@ -49,7 +50,7 @@ def render_icon(svgname, size, colour, target):
 
 # Folder icons of the left column: 4 transparent pixels on the right as
 # space before the name (ttk::treeview in Tk 8.6 has no option for it)
-FOLDER_ICONS = {"inbox", "drafts", "sent", "archive", "year", "spam", "trash", "folder"}
+FOLDER_ICONS = {"inbox", "drafts", "templates", "sent", "archive", "year", "spam", "trash", "folder"}
 # Icons of the list stand side by side: 4 pixels of space on the left
 LIST_ICONS = {"star", "attach", "signed", "encrypted"}
 

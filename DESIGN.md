@@ -1284,6 +1284,8 @@ Mailkontos an neue Vorstandsmitglieder).
 - **Signatur:** Enthält die Vorlage bereits einen Signaturtrenner
   `-- `, fügt KielMail keine weitere Signatur ein. Sonst wird die
   Signatur des Kontos wie gewohnt angehängt.
+- Menü Nachricht: „Als neue Nachricht verwenden“ ist außerhalb des
+  Vorlagen-Ordners ausgegraut.
 
 ### Vorlage anlegen
 
@@ -1292,7 +1294,14 @@ Mailkontos an neue Vorstandsmitglieder).
   Text, Anhänge) im Vorlagen-Ordner des unter „Von“ gewählten Kontos.
   mbsync überträgt ihn beim nächsten Abruf auf den Server.
 - Das Schreibfenster bleibt danach offen; man kann die Mail also als
-  Vorlage sichern und anschließend trotzdem senden.
+  Vorlage sichern und anschließend trotzdem senden. Ein Entwurf des
+  Fensters bleibt davon unberührt.
+- Die **Signatur des gewählten Kontos** wird beim Speichern entfernt,
+  damit jede neue Mail die aktuelle Signatur bekommt. Eine von Hand
+  geschriebene, abweichende Signatur bleibt in der Vorlage.
+- Eine Vorlage speichert kein `In-Reply-To` und keine `References`.
+- Der Knopf ist nur sichtbar, wenn das unter „Von“ gewählte Konto einen
+  Vorlagen-Ordner hat.
 - Technisch wie das Speichern eines Entwurfs (lokales Maildir), nur in
   einem anderen Ordner.
 

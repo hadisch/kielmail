@@ -13,7 +13,7 @@
 
 namespace eval folders {
     # Order of the standard folders in the left column
-    variable roles {inbox drafts sent archive spam trash}
+    variable roles {inbox drafts templates sent archive spam trash}
 
     # Folder names that suggest a role, in lower case. Compared with the
     # last part of the folder name ("INBOX.Sent" -> "sent").
@@ -22,6 +22,7 @@ namespace eval folders {
         folder_sent    {sent "sent items" "sent messages" "sent mail"
                         gesendet "gesendete elemente" "gesendete objekte"}
         folder_drafts  {drafts draft entwürfe}
+        folder_templates {templates template vorlagen vorlage}
         folder_trash   {trash papierkorb "deleted items" "deleted messages"
                         gelöscht "gelöschte elemente" bin}
         folder_archive {archive archives archiv}

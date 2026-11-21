@@ -36,6 +36,7 @@ namespace eval accounts {
         smtp_user       ""
         folder_sent     ""
         folder_drafts   ""
+        folder_templates ""
         folder_trash    ""
         folder_archive  ""
         folder_spam     ""
