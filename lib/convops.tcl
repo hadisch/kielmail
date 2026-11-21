@@ -19,13 +19,28 @@ proc convops::current {} {
     if {$index < 0 || $convlist::id eq ""} {
         return ""
     }
-    return [list $convlist::id $convlist::folder \
+    # Search results come from several folders: no folder counts as shown
+    set folder [expr {$convlist::query eq "" ? $convlist::folder : ""}]
+    return [list $convlist::id $folder \
         [lindex $convlist::conversations $index] $index]
+}
+
+# Actions on whole conversations are not ready for search results yet.
+# Returns 1 and says so while a search is shown.
+proc convops::blocked_by_search {} {
+    if {$convlist::query eq ""} {
+        return 0
+    }
+    mainwindow::status [mc "This action is not available in search results yet."]
+    return 1
 }
 
 # Run an action when mbsync is not busy (mailops::when_free). The files
 # are looked up again then: a fetch may have renamed them meanwhile.
 proc convops::start {action} {
+    if {[blocked_by_search]} {
+        return
+    }
     set current [current]
     if {$current eq ""} {
         return
@@ -43,6 +58,9 @@ proc convops::toggle_star {} { start toggle_star }
 
 # Move: first choose the folder (dialog), then move like the others
 proc convops::move {} {
+    if {[blocked_by_search]} {
+        return
+    }
     set current [current]
     if {$current eq ""} {
         return

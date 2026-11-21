@@ -14,6 +14,9 @@
 #   search::show_error      ;# click on the error in the status line
 #   search::find <id> <text> ;# conversations with a hit, newest first;
 #                            ;# raises an error if the search fails
+#   search::focus_field     ;# key /: into the search field
+#   search::submit          ;# Enter in the search field
+#   search::stop            ;# Escape, button: end the search
 # A conversation is a dict as in threads.tcl, with one more key:
 #   found   the folders in which the hits lie
 
@@ -264,4 +267,82 @@ proc search::folder_name {id file} {
     set dir [file dirname [file dirname $file]]
     set top [accounts::maildir $id]/
     return [string range $dir [string length $top] end]
+}
+
+# Names of folders as in the left column, e.g. "Posteingang, Archiv/2026"
+proc search::folder_titles {id names} {
+    set standard [folders::standard $id]
+    set titles {}
+    foreach name $names {
+        lappend titles [folder_title $standard $name]
+    }
+    return [join $titles ", "]
+}
+
+# Name of one folder. standard: dict role -> folder (folders::standard)
+proc search::folder_title {standard name} {
+    dict for {role folder} $standard {
+        if {$name eq $folder} {
+            return [foldertree::title $role]
+        }
+        # A year or another folder below the archive
+        if {$role eq "archive" && [starts_with $name $folder/]} {
+            set rest [string range $name [string length $folder/] end]
+            return "[foldertree::title archive]/$rest"
+        }
+    }
+    # Own folders are shown without "INBOX/"
+    if {[starts_with $name INBOX/]} {
+        return [string range $name 6 end]
+    }
+    return $name
+}
+
+# --- Operation -----------------------------------------------------------------------
+
+# Key /: into the search field, the old text selected (not without notmuch)
+proc search::focus_field {} {
+    if {[.tb.search instate disabled]} {
+        return
+    }
+    focus .tb.search
+    .tb.search selection range 0 end
+    .tb.search icursor end
+}
+
+# Enter in the search field. An empty field ends the search.
+proc search::submit {} {
+    set text [string trim [.tb.search get]]
+    if {$text eq ""} {
+        stop
+        return
+    }
+    set id [account]
+    if {$id ne ""} {
+        convlist::start_search $id $text
+    }
+}
+
+# Escape or button: end the search. Without a search, Escape in the
+# field just goes back to the list.
+proc search::stop {} {
+    if {$convlist::query ne ""} {
+        convlist::end_search
+    } elseif {[focus] eq ".tb.search"} {
+        .tb.search delete 0 end
+        focus .mid.t
+    }
+}
+
+# The account to search: of the shown folder, of the selected account
+# row, or the first one
+proc search::account {} {
+    if {$convlist::id ne ""} {
+        return $convlist::id
+    }
+    set row [lindex [.left.tv selection] 0]
+    if {[regexp {^account:(.+)$} $row -> id]} {
+        return $id
+    }
+    return [lindex [accounts::ids] 0]
 }

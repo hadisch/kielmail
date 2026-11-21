@@ -189,6 +189,11 @@
 ::msgcat::mcset de "The search index could not be updated (click for details)" "Der Suchindex konnte nicht aktualisiert werden (Klick für Details)"
 ::msgcat::mcset de "The search index could not be updated." "Der Suchindex konnte nicht aktualisiert werden."
 ::msgcat::mcset de "The search index is not ready yet." "Der Suchindex ist noch nicht fertig."
+::msgcat::mcset de "The search failed: %s" "Die Suche ist fehlgeschlagen: %s"
+::msgcat::mcset de "No mails found." "Keine Mails gefunden."
+::msgcat::mcset de "Search: %s" "Suche: %s"
+::msgcat::mcset de "End search" "Suche beenden"
+::msgcat::mcset de "This action is not available in search results yet." "Diese Aktion ist in den Suchtreffern noch nicht verfügbar."
 
 # --- Left column (lib/foldertree.tcl) ---
 ::msgcat::mcset de "Inbox" "Posteingang"

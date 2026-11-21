@@ -57,6 +57,10 @@ proc mainwindow::toolbar {} {
         .tb.search state disabled
     }
     tooltip::add .tb.search [mc "Search"]
+    # Enter searches, Escape ends the search (DESIGN.md, section 20)
+    bind .tb.search <Key-Return> search::submit
+    bind .tb.search <Key-KP_Enter> search::submit
+    bind .tb.search <Key-Escape> search::stop
 
     # Above the conversation: reply, reply all, forward
     ttk::separator .tb.s2 -orient vertical
@@ -119,6 +123,11 @@ proc mainwindow::columns {} {
     pack .left.tv -fill both -expand 1
     # Account names in bold (DESIGN.md, section 18)
     font create boldfont {*}[font actual TkDefaultFont] -weight bold
+    # A little smaller, for the folder of a search result. The size can
+    # be negative (pixels), so one step towards zero in both cases.
+    set size [font actual TkDefaultFont -size]
+    font create smallfont {*}[font actual TkDefaultFont] \
+        -size [expr {$size < 0 ? $size + 1 : $size - 1}]
     .left.tv tag configure account -font boldfont
     # Folders with unread mails in bold as well
     .left.tv tag configure unread -font boldfont
@@ -137,6 +146,13 @@ proc mainwindow::columns {} {
 
     # Middle: list of conversations (text widget, DESIGN.md section 17)
     ttk::frame .mid
+    # Bar above the list while a search is shown (lib/convlist.tcl)
+    ttk::frame .mid.bar -style Toolbar.TFrame -padding {8 2}
+    ttk::button .mid.bar.end -text [mc "End search"] -style Toolbutton \
+        -command search::stop
+    ttk::label .mid.bar.l -style Toolbar.TLabel
+    pack .mid.bar.end -side right
+    pack .mid.bar.l -side left -fill x -expand 1
     # -wrap none: every line of an entry stays one line (lib/convlist.tcl)
     text .mid.t -wrap none -width 40 -cursor arrow -padx 12 -pady 12 \
         -font TkDefaultFont
@@ -160,6 +176,8 @@ proc mainwindow::columns {} {
     bind .mid.t <Configure> {after idle convlist::resized}
     # Folder chosen in the left column: show its conversations
     bind .left.tv <<TreeviewSelect>> convlist::plan_folder_selected
+    # A click on the folder already selected ends a search
+    bind .left.tv <ButtonRelease-1> {convlist::tree_clicked %x %y}
     .pw add .mid -weight 0
 
     # Right: conversation as cards (text widget, DESIGN.md section 4)

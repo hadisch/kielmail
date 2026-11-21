@@ -57,6 +57,7 @@ namespace eval keys {
         toggle_star    mail   {<Key-F>}                         ""
         toggle_headers mail   {<Key-h>}                         ""
         search         mail   {<Key-slash>}                     ""
+        end_search     mail   {<Key-Escape>}                    ""
         shortcuts      mail   {<Key-question>}                  ""
     }
 }

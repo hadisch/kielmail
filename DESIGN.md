@@ -1193,7 +1193,11 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
   `Escape` beendet die Suche.
 - Die mittlere Spalte zeigt die Treffer als Unterhaltungen
   (Abschnitt 17). Oben eine Zeile „Suche: <begriff>“ mit Knopf zum
-  Beenden. Bei jedem Treffer steht klein der Ordner, in dem er liegt.
+  Beenden. Bei jedem Treffer steht klein der Ordner, in dem er liegt
+  (dritte Zeile, rechts).
+- Ein Klick auf einen Ordner in der linken Spalte beendet die Suche.
+- Nach der Suche ist keine Unterhaltung ausgewählt, denn das Auswählen
+  würde sie als gelesen markieren.
 - Einfache Eingabe: Wörter, gesucht wird in Betreff, Absender und Text.
 - Gezielte Suche mit notmuch-Syntax möglich, z. B. `from:kassenwart`,
   `subject:Belege`, `date:2025`.
@@ -1397,6 +1401,8 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Entwürfe: Schließen, Öffnen, Abgleich mit dem Server, Anhänge (Abschnitt 8)
 - [x] Eigener Editor als Normalfall, externer nur wenn eingestellt (Abschnitt 8)
 - [x] Suche: Aktionen auf Unterhaltungen aus mehreren Ordnern (Abschnitt 20)
+- [ ] Suche: Einfache Wörter finden bei notmuch auch Empfänger (An, Kopie).
+  Abschnitt 20 nennt nur Betreff, Absender und Text. So lassen oder einschränken?
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

@@ -10,6 +10,7 @@
 #
 # Usage:
 #   convlist::show <id> <folder>   ;# show a folder ("" "" = nothing)
+#   convlist::start_search <id> <text> / end_search   ;# search results
 #   convlist::next_conv / prev_conv / next_unread / open_conv   ;# keys
 
 namespace eval convlist {
@@ -24,6 +25,9 @@ namespace eval convlist {
     variable width 0           ;# width the list was drawn for
     variable pending ""        ;# "after" id of a planned folder change
     variable pending_cards ""  ;# "after" id of a planned card view update
+    variable query ""          ;# text of the running search, "" = no search
+    variable search_row ""     ;# row of the left column when the search began
+    variable search_error ""   ;# message if the search failed
 }
 
 # --- Folder ------------------------------------------------------------------------------
@@ -32,8 +36,15 @@ namespace eval convlist {
 # several changes at once (e.g. when the tree is rebuilt) load only once.
 proc convlist::folder_selected {} {
     variable pending
+    variable query
+    variable search_row
     set pending ""
     set row [lindex [.left.tv selection] 0]
+    # The tree was only rebuilt (e.g. after a fetch): the search goes on
+    if {$query ne "" && $row eq $search_row} {
+        show $convlist::id $convlist::folder
+        return
+    }
     # Only real folders: "f:<account>:<folder>" with a subfolder cur
     if {[regexp {^f:([^:]+):(.*)$} $row -> id folder]
             && [file isdirectory [file join [folders::path $id $folder] cur]]} {
@@ -60,6 +71,13 @@ proc convlist::show {new_id new_folder} {
     variable page
     variable selected
     variable previews
+    variable query
+    variable search_error
+
+    # Another folder was chosen: that ends a search
+    if {$query ne "" && ($new_id ne $id || $new_folder ne $folder)} {
+        clear_search
+    }
 
     # Remember the selected conversation by its first mail. Its uid,
     # not the file name: marking it as read renames the file.
@@ -83,7 +101,15 @@ proc convlist::show {new_id new_folder} {
     # Loading a big folder takes a moment: watch cursor
     . configure -cursor watch
     update idletasks
-    set conversations [threads::load $id $folder]
+    if {$query eq ""} {
+        set conversations [threads::load $id $folder]
+    } elseif {[catch {search::find $id $query} conversations]} {
+        # The message goes into the empty list (see render)
+        set search_error [mc "The search failed: %s" $conversations]
+        set conversations {}
+    } else {
+        set search_error ""
+    }
     . configure -cursor ""
 
     # At least one page; as many as before when the folder stays the same
@@ -123,6 +149,71 @@ proc convlist::reload_select {index} {
     select $index
 }
 
+# --- Search (DESIGN.md, section 20) -------------------------------------------------
+
+# Show the results of a search instead of the folder. No conversation is
+# selected: selecting one would mark it as read.
+proc convlist::start_search {new_id text} {
+    variable id
+    variable folder
+    variable query
+    variable selected
+    variable shown
+    variable search_row
+    set search_row [lindex [.left.tv selection] 0]
+    # An account row is selected: no folder, only the account
+    if {$id ne $new_id} {
+        set id $new_id
+        set folder ""
+    }
+    set query $text
+    set selected -1
+    set shown 0
+    .mid.bar.l configure -text [mc "Search: %s" $text]
+    pack .mid.bar -side top -fill x -before .mid.sb
+    show $id $folder
+    focus .mid.t
+}
+
+# Forget the search and hide its bar. Does not load anything.
+proc convlist::clear_search {} {
+    variable query
+    variable search_error
+    set query ""
+    set search_error ""
+    pack forget .mid.bar
+    .tb.search delete 0 end
+}
+
+# End the search: back to the folder selected in the left column
+proc convlist::end_search {} {
+    variable query
+    variable shown
+    if {$query eq ""} {
+        return
+    }
+    clear_search
+    set shown 0
+    folder_selected
+    focus .mid.t
+}
+
+# Click in the left column. Another folder ends the search by itself
+# (selection changes); the row already selected does not report anything.
+proc convlist::tree_clicked {x y} {
+    variable query
+    variable search_row
+    if {$query eq ""} {
+        return
+    }
+    set row [.left.tv identify item $x $y]
+    # The small triangle only opens or closes the row
+    if {$row eq $search_row && $row ne ""
+            && ![string match *indicator [.left.tv identify element $x $y]]} {
+        end_search
+    }
+}
+
 # Click on "Show older conversations": the next page
 proc convlist::more {} {
     variable shown
@@ -140,12 +231,17 @@ proc convlist::render {} {
     variable shown
     variable selected
     variable width
+    variable query
+    variable search_error
     set t .mid.t
     $t configure -state normal
     $t delete 1.0 end
 
     if {$id eq ""} {
         $t insert end [mc "The conversations of the selected folder will appear here."] placeholder
+    } elseif {[llength $conversations] == 0 && $query ne ""} {
+        set note [expr {$search_error ne "" ? $search_error : [mc "No mails found."]}]
+        $t insert end $note placeholder
     } elseif {[llength $conversations] == 0} {
         $t insert end [mc "This folder is empty."] placeholder
     } else {
@@ -195,6 +291,7 @@ proc convlist::indent {} {
 
 # One conversation: three lines, all with the tag "c<number>"
 proc convlist::draw_entry {t i c room} {
+    variable id
     set unread [dict get $c unread]
     set font [expr {$unread ? "boldfont" : "TkDefaultFont"}]
     set weight [expr {$unread ? "unread" : "read"}]
@@ -239,9 +336,20 @@ proc convlist::draw_entry {t i c room} {
     $t tag add c$i $line.0 $line.end
     $t tag add line2 $line.0 $line.end
 
-    # Line 3: beginning of the newest mail
-    $t insert end [fit [preview [dict get $c last]] TkDefaultFont $room] \
-        [list c$i line3 indent preview] \n [list c$i line3 indent]
+    # Line 3: beginning of the newest mail. Search results also show,
+    # small and on the right, the folders of the hits.
+    set where ""
+    set text_room $room
+    if {[dict exists $c found]} {
+        set where [fit [search::folder_titles $id [dict get $c found]] smallfont [expr {$room / 2}]]
+        set text_room [expr {$room - [font measure smallfont $where] - 12}]
+    }
+    $t insert end [fit [preview [dict get $c last]] TkDefaultFont $text_room] \
+        [list c$i line3 indent preview]
+    if {$where ne ""} {
+        $t insert end "\t" [list c$i line3 indent] $where [list c$i line3 indent found]
+    }
+    $t insert end \n [list c$i line3 indent]
 
     # Read conversations have no dot: indent line 1 instead
     if {!$unread} {
@@ -309,7 +417,8 @@ proc convlist::colours {} {
     }
     $t tag configure line1 -spacing1 8 -tabs [list $right right]
     $t tag configure line2 -tabs [list $right right]
-    $t tag configure line3 -spacing3 8
+    $t tag configure line3 -spacing3 8 -tabs [list $right right]
+    $t tag configure found -font smallfont -foreground [theme::color muted]
     $t tag configure indent -lmargin1 $indent
     $t tag configure unread -font boldfont
     $t tag configure read -font TkDefaultFont
@@ -410,12 +519,12 @@ proc convlist::context_menu {x y rootx rooty} {
     menu $m -tearoff 0
     # In the drafts folder the first entry opens the draft for writing
     set here [dict get $c here]
-    if {[llength $here] > 0 && [drafts::is_draft [lindex $here end]]} {
+    if {$convlist::query eq "" && [llength $here] > 0 && [drafts::is_draft [lindex $here end]]} {
         $m add command -label [mc "Edit draft"] -command drafts::open_selected
         $m add separator
     }
     # In the templates folder: a new mail from the template
-    if {[llength $here] > 0 && [templates::is_template [lindex $here end]]} {
+    if {$convlist::query eq "" && [llength $here] > 0 && [templates::is_template [lindex $here end]]} {
         $m add command -label [mc "Use as new message"] -command templates::open_selected
         $m add separator
     }

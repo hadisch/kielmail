@@ -13,7 +13,6 @@ foreach name {
     sync_contacts
     shortcuts about
     change_folder
-    search
 } {
     proc action::$name {} {}
 }
@@ -44,6 +43,8 @@ proc action::next_conv {}   { convlist::next_conv }     ;# j, Down
 proc action::prev_conv {}   { convlist::prev_conv }     ;# k, Up
 proc action::next_unread {} { convlist::next_unread }   ;# Tab
 proc action::open_conv {}   { convlist::open_conv }     ;# Enter
+proc action::search {}      { search::focus_field }     ;# /
+proc action::end_search {}  { search::stop }            ;# Escape
 proc action::page_down {}   { cardview::page_down }     ;# Space
 
 # --- Actions on the selected conversation (lib/convops.tcl) -----------------------
