@@ -327,6 +327,23 @@ Von oben nach unten:
   meisten Webmailern). Die Signatur steht dann über dem Zitat.
 - Einleitungszeile über dem Zitat: „Am <Datum> schrieb <Name>:“
   (übersetzbar über `msgcat`).
+- **Betreff:** `Re: ` davor. Vorhandene Kürzel (`Re:`, `AW:`) werden
+  nicht verdoppelt.
+- **Welche Mail:** Die Knöpfe einer Karte gelten für genau diese Karte.
+  Menü, Werkzeugleiste und die Tasten `r` und `g` antworten auf die
+  neueste **fremde** Mail der Unterhaltung.
+
+### Weiterleiten
+
+- **Im Text, nicht als `.eml`-Anhang:** Der Originaltext steht unzitiert
+  unter der Zeile „Weitergeleitete Nachricht“ und einem Block mit Von,
+  Datum, Betreff und An. Er lässt sich vor dem Senden bearbeiten.
+- **Anhänge** der Originalmail werden mitgenommen und stehen in der
+  Anhangzeile, wo sie einzeln entfernt werden können.
+- **Betreff:** `Fwd: ` davor. Vorhandene Kürzel (`Fwd:`, `WG:`) werden
+  nicht verdoppelt.
+- Menü, Werkzeugleiste und die Taste `f` nehmen die neueste Mail der
+  Unterhaltung, die Knöpfe einer Karte genau diese Karte.
 
 ### Signatur
 
@@ -1236,6 +1253,7 @@ vorhanden sind.
 - [x] Im Browser öffnen: fremde Inhalte gesperrt oder „mit Bildern“, Hinweis bei reinen HTML-Mails (Abschnitt 5)
 - [x] Anhänge: ausführbare Typen nur speichern, „Anhänge speichern“ für die ganze Unterhaltung (Abschnitt 4)
 - [x] Menü „Ansicht“: Schrift nur Mailtext, nur „Zitate immer“ wird gemerkt (Abschnitt 4)
+- [x] Weiterleiten: im Text, mit Anhängen; Betreffkürzel; Zielmail beim Antworten (Abschnitt 8)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
