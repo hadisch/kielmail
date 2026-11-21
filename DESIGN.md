@@ -206,7 +206,12 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
   - **Schlüssel fehlt:** Der öffentliche Schlüssel ist nicht vorhanden.
 - KielMail lädt **nie Schlüssel aus dem Netz**.
 - **Entschlüsseln nur per Klick** auf „Entschlüsseln“ in der Karte. Der
-  Klartext bleibt im Arbeitsspeicher und kommt nicht in den Suchindex.
+  Klartext bleibt im Arbeitsspeicher und kommt nicht in den Suchindex. Er
+  wird beim Wechsel der Unterhaltung vergessen; `gpg-agent` merkt sich die
+  Passphrase eine Weile selbst.
+- **Anhänge entschlüsselter Mails** werden nicht geöffnet, denn dafür wäre
+  eine Kopie auf der Platte nötig. Ein Klick fragt, wohin sie gespeichert
+  werden sollen.
 
 ### Text markieren und kopieren
 

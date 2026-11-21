@@ -260,6 +260,17 @@
 ::msgcat::mcset de "The key is confirmed and belongs to the sender." "Der Schlüssel ist bestätigt und gehört zum Absender."
 ::msgcat::mcset de "The mail is not built like a signed mail. Parts of it may not be signed." "Die Mail ist nicht wie eine signierte Mail aufgebaut. Teile davon sind vielleicht nicht signiert."
 
+::msgcat::mcset de "encrypted" "verschlüsselt"
+::msgcat::mcset de "Decrypt" "Entschlüsseln"
+::msgcat::mcset de "Decrypting …" "Wird entschlüsselt …"
+::msgcat::mcset de "This message is encrypted." "Diese Nachricht ist verschlüsselt."
+::msgcat::mcset de "The mail is not built like an encrypted mail." "Die Mail ist nicht wie eine verschlüsselte Mail aufgebaut."
+::msgcat::mcset de "Decrypting was cancelled." "Das Entschlüsseln wurde abgebrochen."
+::msgcat::mcset de "The passphrase was wrong." "Die Passphrase war falsch."
+::msgcat::mcset de "You do not have the secret key for this mail." "Du hast den geheimen Schlüssel für diese Mail nicht."
+::msgcat::mcset de "The mail could not be decrypted." "Die Mail konnte nicht entschlüsselt werden."
+::msgcat::mcset de "The mail could not be decrypted. It may be damaged." "Die Mail konnte nicht entschlüsselt werden. Vielleicht ist sie beschädigt."
+
 # --- Links (lib/links.tcl) ---
 ::msgcat::mcset de "No program for opening links (xdg-open) is installed." "Es ist kein Programm zum Öffnen von Links (xdg-open) installiert."
 ::msgcat::mcset de "The link could not be opened: %s" "Der Link konnte nicht geöffnet werden: %s"

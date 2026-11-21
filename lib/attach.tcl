@@ -83,9 +83,15 @@ proc attach::unique {folder name} {
 # Write one part of a mail into a file. The part is read as bytes and
 # written as bytes: nothing is changed on the way.
 proc attach::write_part {mail part target} {
-    set in [open |[list mshow -O $mail $part 2>/dev/null] rb]
-    set data [read $in]
-    close $in
+    # A decrypted mail is only in memory: its part comes through a pipe
+    set plain [cardview::plain_of $mail]
+    if {$plain ne ""} {
+        set data [gpg::feed [list mshow -O - $part] $plain]
+    } else {
+        set in [open |[list mshow -O $mail $part 2>/dev/null] rb]
+        set data [read $in]
+        close $in
+    }
     set out [open $target {WRONLY CREAT TRUNC} 0600]
     fconfigure $out -translation binary
     puts -nonewline $out $data
@@ -96,6 +102,12 @@ proc attach::write_part {mail part target} {
 proc attach::open_part {mail part name} {
     variable dir
     set name [safe_name $name]           ;# checked and shown as it will be saved
+    # Opening would need a copy on the disk. A decrypted attachment only
+    # lands in a file where the user decides to save it.
+    if {[cardview::plain_of $mail] ne ""} {
+        save_part $mail $part $name
+        return
+    }
     if {[is_risky $name]} {
         tk_messageBox -parent . -icon warning -title "KielMail" \
             -message [mc "\"%s\" could start a program. For safety it is not opened. Please save it and check it first." $name]
@@ -141,7 +153,7 @@ proc attach::save_all {mails} {
     # Collect first, so that nothing is asked when there is nothing
     set list {}
     foreach mail $mails {
-        foreach attachment [message::attachments $mail] {
+        foreach attachment [cardview::attachments_of $mail] {
             lappend list [list $mail [dict get $attachment part] [dict get $attachment name]]
         }
     }

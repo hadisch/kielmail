@@ -12,7 +12,7 @@ file mkdir $home
 set env(HOME) $home
 
 # The modules this test needs, in the same order as in kielmail.tcl
-foreach module {settings i18n keyring accounts syscheck toolconf mime message attach outgoing reply send forward} {
+foreach module {settings i18n keyring accounts syscheck toolconf mime message threads gpg cardview attach outgoing reply send forward} {
     source -encoding utf-8 [file join $root lib $module.tcl]
 }
 i18n::init [file join $root msgs] de

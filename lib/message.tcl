@@ -63,6 +63,24 @@ proc message::body {file} {
     if {[catch {exec -ignorestderr mshow -n -N -h "" $file} text]} {
         return ""
     }
+    return [clean_body $text]
+}
+
+# The same for a decrypted mail, given as bytes. It goes to mshow through
+# a pipe ("-" = standard input), so it never lands in a file.
+proc message::plain_body {plain} {
+    set bytes [gpg::feed [list mshow -n -N -h "" -] $plain]
+    return [clean_body [encoding convertfrom utf-8 $bytes]]
+}
+
+# The attachments of a decrypted mail, like message::attachments
+proc message::plain_attachments {plain} {
+    set bytes [gpg::feed [list mshow -t -] $plain]
+    return [parse_attachments [encoding convertfrom utf-8 $bytes]]
+}
+
+# The text from mshow without its notes
+proc message::clean_body {text} {
     set lines {}
     foreach line [split $text \n] {
         # mshow writes this for parts it cannot show as text
@@ -161,10 +179,15 @@ proc message::has_html {file} {
 # Returns a list of dicts with the keys part (number for mshow -O),
 # type, size (bytes) and name.
 proc message::attachments {file} {
-    set result {}
     if {[catch {exec -ignorestderr mshow -t $file} text]} {
-        return $result
+        return {}
     }
+    return [parse_attachments $text]
+}
+
+# The attachments from the list of parts of "mshow -t"
+proc message::parse_attachments {text} {
+    set result {}
     foreach line [split $text \n] {
         if {[regexp {^\s*([0-9]+): (\S+) size=([0-9]+) name="(.*)"$} $line \
                 -> part type size name] && $name ne ""} {

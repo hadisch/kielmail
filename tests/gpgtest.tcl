@@ -8,7 +8,7 @@ set root [file dirname [file dirname [file normalize [info script]]]]
 set home [file join [pwd] gt[pid]]
 file mkdir $home
 set env(HOME) $home
-foreach module {settings i18n keyring accounts syscheck toolconf mime reply send gpg} {
+foreach module {settings i18n keyring accounts syscheck toolconf mime reply send message gpg} {
     source -encoding utf-8 [file join $root lib $module.tcl]
 }
 i18n::init [file join $root msgs] de
@@ -30,6 +30,12 @@ proc expect {what result expected} {
     }
 }
 
+# Fingerprint of the first secret key in the current GnuPG folder
+proc first_fingerprint {} {
+    set output [exec gpg --batch --with-colons --list-secret-keys 2>/dev/null]
+    return [lindex [split [lsearch -inline -regexp [split $output \n] {^fpr}] :] 9]
+}
+
 # A key in its own GnuPG folder. Returns the folder.
 proc make_key {name address} {
     set dir [file join $::home $name]
@@ -41,6 +47,9 @@ proc make_key {name address} {
     return $dir
 }
 set alice [make_key alice alice@example.org]
+# Alice can also receive encrypted mail
+set alice_fpr [first_fingerprint]
+exec gpg --batch --quiet --passphrase "" --quick-add-key $alice_fpr cv25519 encrypt never 2>/dev/null
 set bob   [make_key bob bob@example.org]
 set carol [make_key carol carol@example.org]
 # Alice knows Bob's key, but has not confirmed it; Carol's she does not have
@@ -132,6 +141,101 @@ expect "widerrufen" [dict get [gpg::evaluate [st "REVKEYSIG 1 x" $valid] a@examp
 expect "abgelaufen" [dict get [gpg::evaluate [st "EXPKEYSIG 1 x" $valid TRUST_ULTIMATE] a@example.org a@example.org] state] unconfirmed
 expect "keine Antwort" [dict get [gpg::evaluate {} a@example.org a@example.org] state] bad
 expect "GOODSIG ohne VALIDSIG" [dict get [gpg::evaluate [st "GOODSIG 1 x" TRUST_ULTIMATE] a@example.org a@example.org] state] bad
+
+# --- Decrypting ---
+
+# Encrypt for Alice. options: e.g. --sign. Returns armored text.
+proc encrypt {text {options {}}} {
+    set in [file join $::home in]
+    set fd [open $in wb]
+    puts -nonewline $fd $text
+    close $fd
+    set out [file join $::home out]
+    file delete $out
+    exec gpg --batch --armor --trust-model always {*}$options \
+        --recipient alice@example.org --encrypt --output $out $in 2>/dev/null
+    set fd [open $out rb]
+    set data [read $fd]
+    close $fd
+    return $data
+}
+# An encrypted mail. after: added behind the encrypted part.
+proc encrypted_mail {from data {after ""}} {
+    append text "From: $from\nTo: alice@example.org\nSubject: Geheim\nMIME-Version: 1.0\n"
+    append text "Content-Type: multipart/encrypted;\n protocol=\"application/pgp-encrypted\"; boundary=\"E\"\n\n"
+    append text "--E\nContent-Type: application/pgp-encrypted\n\nVersion: 1\n"
+    append text "--E\nContent-Type: application/octet-stream; name=\"encrypted.asc\"\n\n$data\n$after--E--\n"
+    return $text
+}
+# Decrypt and wait for the result
+proc decrypt {text} {
+    set file [write $text]
+    gpg::decrypt $file {set ::answer}
+    after 20000 {set ::answer timeout}
+    vwait ::answer
+    foreach id [after info] {
+        after cancel $id
+    }
+    return $::answer
+}
+proc signature_state {result} {
+    set signature [dict get $result signature]
+    return [expr {$signature eq "" ? "keine" : [dict get $signature state]}]
+}
+
+set inner "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\n\nGeheimer Text mit Umlaut: Grüße\n"
+set inner_bytes [encoding convertto utf-8 $inner]
+set file [write [encrypted_mail "Alice <alice@example.org>" [encrypt $inner_bytes]]]
+expect "erkannt als verschlüsselt" [gpg::is_encrypted $file] 1
+expect "signierte Mail ist nicht verschlüsselt" [gpg::is_encrypted [write [mail alice@example.org $part $good]]] 0
+set result [decrypt [encrypted_mail "Alice <alice@example.org>" [encrypt $inner_bytes]]]
+expect "entschlüsselt" [dict get $result ok] 1
+expect "Text mit Umlaut" [message::plain_body [dict get $result plain]] "Geheimer Text mit Umlaut: Grüße"
+expect "ohne Signatur" [signature_state $result] keine
+
+set with_file "Content-Type: multipart/mixed; boundary=\"I\"\n\n--I\nContent-Type: text/plain\n\nText\n--I\nContent-Type: application/pdf; name=\"plan.pdf\"\nContent-Disposition: attachment; filename=\"plan.pdf\"\nContent-Transfer-Encoding: base64\n\nSGFsbG8gUERG\n--I--\n"
+set result [decrypt [encrypted_mail alice@example.org [encrypt $with_file]]]
+set attachments [message::plain_attachments [dict get $result plain]]
+expect "Anhang erkannt" [dict get [lindex $attachments 0] name] plan.pdf
+expect "Anhang entschlüsselt" [gpg::feed [list mshow -O - [dict get [lindex $attachments 0] part]] [dict get $result plain]] "Hallo PDF"
+
+set result [decrypt [encrypted_mail "Alice <alice@example.org>" [encrypt $inner_bytes --sign]]]
+expect "signiert und verschlüsselt" [signature_state $result] good
+set result [decrypt [encrypted_mail "Mallory <mallory@example.org>" [encrypt $inner_bytes --sign]]]
+expect "signiert, fremder Absender" [signature_state $result] unconfirmed
+
+# A signed mail inside the encrypted one
+set signed_inner "Content-Type: multipart/signed; protocol=\"application/pgp-signature\"; boundary=\"S\"\n\n--S\n$part\n--S\nContent-Type: application/pgp-signature\n\n$good\n--S--\n"
+set result [decrypt [encrypted_mail "Alice <alice@example.org>" [encrypt $signed_inner]]]
+expect "innere Signatur gültig" [signature_state $result] good
+set forged [string map {Welt Geld} $signed_inner]
+set result [decrypt [encrypted_mail "Alice <alice@example.org>" [encrypt $forged]]]
+expect "innere Signatur verfälscht" [signature_state $result] bad
+
+# Not for us, damaged, or not built correctly: no text at all
+set ::env(GNUPGHOME) $bob
+set pub_alice ""
+set ::env(GNUPGHOME) $alice
+set pub_alice [exec gpg --batch --armor --export alice@example.org 2>/dev/null]
+set ::env(GNUPGHOME) $carol
+exec gpg --batch --quiet --import << $pub_alice 2>/dev/null
+set for_alice [encrypt $inner_bytes]
+exec gpg --batch --quiet --passphrase "" --quick-add-key [first_fingerprint] cv25519 encrypt never 2>/dev/null
+set result [decrypt [encrypted_mail alice@example.org $for_alice]]
+expect "kein geheimer Schlüssel: kein Text" [list [dict get $result ok] [dict get $result plain]] {0 {}}
+expect "Grund genannt" [dict get $result error] "Du hast den geheimen Schlüssel für diese Mail nicht."
+set ::env(GNUPGHOME) $alice
+
+set armored [encrypt [string repeat "Langer geheimer Text.\n" 200]]
+set lines [split $armored \n]
+set middle [expr {[llength $lines] / 2}]
+set line [lindex $lines $middle]
+set flipped [expr {[string index $line 10] eq "A" ? "B" : "A"}]
+lset lines $middle [string replace $line 10 10 $flipped]
+set result [decrypt [encrypted_mail alice@example.org [join $lines \n]]]
+expect "beschädigt: kein Text" [list [dict get $result ok] [dict get $result plain]] {0 {}}
+set result [decrypt [encrypted_mail alice@example.org [encrypt $inner_bytes] "--E\nContent-Type: text/plain\n\nUntergeschoben\n"]]
+expect "dritter Teil: kein Text" [list [dict get $result ok] [dict get $result plain]] {0 {}}
 
 foreach dir [list $alice $bob $carol] {
     set ::env(GNUPGHOME) $dir

@@ -39,6 +39,16 @@ namespace eval cardview {
     variable checks {}         ;# badges still to be checked
     variable check_round 0     ;# counts the drawings; an old check stops
     variable hovered_badge ""  ;# k of the badge under the mouse pointer
+    # Decrypted mails, only in memory and only while the conversation is shown
+    variable decrypted         ;# decrypted(<uid>) = dict plain, body, attachments
+    array set decrypted {}
+    variable decrypting        ;# decrypting(<uid>) = 1 while gpg is running
+    array set decrypting {}
+    variable decrypt_error     ;# decrypt_error(<uid>) = why it failed
+    array set decrypt_error {}
+    variable decrypt_round 0   ;# a result from an earlier conversation is dropped
+    variable decrypt_file      ;# decrypt_file(<k>) = mail of the link decrypt<k>
+    array set decrypt_file {}
     variable expanded          ;# expanded(<uid>) = 1 if the card is open
     array set expanded {}
     variable cache             ;# cache(<file>) = {header body}, mshow runs once
@@ -71,6 +81,7 @@ proc cardview::show {conversation id folder} {
     if {$conversation eq ""} {
         set files {}
         set key ""
+        forget_decrypted
         render
         return
     }
@@ -94,6 +105,7 @@ proc cardview::show {conversation id folder} {
         # Checked anew when a conversation is chosen: a key may have changed
         variable verdict
         array unset verdict
+        forget_decrypted
         set unread [unread_files $conversation]
         foreach file $new_files {
             set expanded([threads::uid $file]) [expr {$file in $unread}]
@@ -126,7 +138,21 @@ proc cardview::show_note {text} {
     variable files {}
     variable key ""
     variable note $text
+    forget_decrypted
     render
+}
+
+# Forget all decrypted text (another conversation is shown). A decryption
+# still running will find that its result is no longer wanted.
+proc cardview::forget_decrypted {} {
+    variable decrypted
+    variable decrypting
+    variable decrypt_error
+    variable decrypt_round
+    array unset decrypted
+    array unset decrypting
+    array unset decrypt_error
+    incr decrypt_round
 }
 
 # The unread mails of a conversation in the shown folder (flag "S" missing)
@@ -183,6 +209,8 @@ proc cardview::render {} {
     variable badge
     array unset badge
     variable checks {}
+    variable decrypt_file
+    array unset decrypt_file
     variable check_round
     incr check_round
     variable hovered_badge ""
@@ -217,7 +245,8 @@ proc cardview::content {file} {
         set cache($file) [dict create header [message::header $file] \
             body [message::body $file] attachments [message::attachments $file] \
             html_only [message::html_only $file] \
-            signed [expr {[syscheck::have gpg] && [gpg::is_signed $file]}]]
+            signed [expr {[syscheck::have gpg] && [gpg::is_signed $file]}] \
+            encrypted [gpg::is_encrypted $file]]
     }
     return $cache($file)
 }
@@ -227,6 +256,17 @@ proc cardview::draw_card {t file} {
     variable expanded
     set uid [threads::uid $file]
     set content [content $file]
+    set encrypted [dict get $content encrypted]
+    variable decrypted
+    if {$encrypted} {
+        # The encrypted parts are no attachments anyone could use
+        dict set content attachments {}
+        dict set content html_only 0
+        if {[info exists decrypted($uid)]} {
+            dict set content body [dict get $decrypted($uid) body]
+            dict set content attachments [dict get $decrypted($uid) attachments]
+        }
+    }
     set header [dict get $content header]
     set body [dict get $content body]
     set card [list card card$uid]
@@ -287,6 +327,10 @@ proc cardview::draw_card {t file} {
     if {[dict get $content signed]} {
         draw_badge $t $file $uid [concat $full meta]
     }
+    # Encrypted: a badge, the link "Decrypt", later a signature inside
+    if {$encrypted} {
+        draw_encrypted $t $file $uid [concat $full meta]
+    }
     # Attachments as badges: clip, file name and size
     set attachments [dict get $content attachments]
     if {[llength $attachments] > 0} {
@@ -325,8 +369,9 @@ proc cardview::draw_card {t file} {
             [mc "with images"] [concat $full body note quotelink browserimg$count] \
             \n [concat $full body note] \n [concat $full body]
     }
-    if {[string trim $body] eq ""} {
-        # E.g. an encrypted mail (GnuPG follows in a later step)
+    if {$encrypted && ![info exists decrypted($uid)]} {
+        $t insert end [mc "This message is encrypted."] [concat $full muted body] \n [concat $full body]
+    } elseif {[string trim $body] eq ""} {
         $t insert end [mc "This message has no text that can be shown."] [concat $full muted body] \n [concat $full body]
     }
     draw_body $t $uid $full [message::lines $body]
@@ -509,7 +554,9 @@ proc cardview::context_menu {x y rootx rooty} {
             set m .right.t.att
             destroy $m
             menu $m -tearoff 0
-            set state [expr {[attach::is_risky $name] || ![syscheck::have xdg-open] ? "disabled" : "normal"}]
+            # A decrypted attachment is only saved, never copied for opening
+            set state [expr {[attach::is_risky $name] || ![syscheck::have xdg-open]
+                || [plain_of $mail] ne "" ? "disabled" : "normal"}]
             $m add command -label [mc "Open"] -state $state \
                 -command [list attach::open_part $mail $part $name]
             $m add command -label [mc "Save as …"] \
@@ -671,6 +718,14 @@ proc cardview::click {x y} {
             return
         }
     }
+    # "Decrypt" on an encrypted mail
+    foreach tag $tags {
+        if {[regexp {^decrypt([0-9]+)$} $tag -> k]} {
+            variable decrypt_file
+            start_decrypt $decrypt_file($k)
+            return
+        }
+    }
     # Links "Open in browser" / "with images" of an HTML mail
     foreach tag $tags {
         if {[regexp {^browser(img)?([0-9]+)$} $tag -> img k]} {
@@ -747,6 +802,98 @@ proc cardview::draw_badge {t file uid tags} {
         }
     }
     $t insert end \n $tags
+}
+
+# The line of an encrypted mail: badge "encrypted", then what can be done
+proc cardview::draw_encrypted {t file uid tags} {
+    variable count
+    variable decrypted
+    variable decrypting
+    variable decrypt_error
+    variable decrypt_file
+    variable verdict
+    $t insert end " [mc "encrypted"] " [concat $tags gpgbadge]
+    if {[info exists decrypted($uid)]} {
+        # A signature inside the encrypted mail
+        set signature [dict get $decrypted($uid) signature]
+        if {$signature ne ""} {
+            set verdict($uid) $signature
+            $t insert end "  " $tags
+            variable badge
+            incr count
+            set badge($count) [list $file $tags]
+            set state [dict get $signature state]
+            $t insert end " [badge_text $state] " [concat $tags gpgbadge gpg$count gpg_$state]
+        }
+    } elseif {[info exists decrypting($uid)]} {
+        $t insert end "  [mc "Decrypting …"]" $tags
+    } elseif {[syscheck::have gpg]} {
+        incr count
+        set decrypt_file($count) $file
+        $t insert end "  " $tags [mc "Decrypt"] [concat $tags quotelink decrypt$count]
+        if {[info exists decrypt_error($uid)]} {
+            $t insert end "  $decrypt_error($uid)" [concat $tags gpg_bad]
+        }
+    }
+    $t insert end \n $tags
+}
+
+# Click on "Decrypt"
+proc cardview::start_decrypt {file} {
+    variable decrypting
+    variable decrypt_error
+    variable decrypt_round
+    set uid [threads::uid $file]
+    set decrypting($uid) 1
+    unset -nocomplain decrypt_error($uid)
+    redraw
+    gpg::decrypt $file [list cardview::decrypt_done $decrypt_round $uid]
+}
+
+# gpg has finished. Is the conversation still the same? Otherwise the
+# text is not kept.
+proc cardview::decrypt_done {round uid result} {
+    variable decrypt_round
+    variable decrypted
+    variable decrypting
+    variable decrypt_error
+    if {$round != $decrypt_round} {
+        return
+    }
+    unset -nocomplain decrypting($uid)
+    if {[dict get $result ok]} {
+        set plain [dict get $result plain]
+        set decrypted($uid) [dict create plain $plain \
+            body [message::plain_body $plain] \
+            attachments [message::plain_attachments $plain] \
+            signature [dict get $result signature]]
+    } else {
+        set decrypt_error($uid) [dict get $result error]
+    }
+    redraw
+}
+
+# The decrypted bytes of a mail, "" if it is not decrypted
+proc cardview::plain_of {file} {
+    variable decrypted
+    set uid [threads::uid $file]
+    if {[info exists decrypted($uid)]} {
+        return [dict get $decrypted($uid) plain]
+    }
+    return ""
+}
+
+# The attachments of a mail as they are shown on its card
+proc cardview::attachments_of {file} {
+    variable decrypted
+    set uid [threads::uid $file]
+    if {[info exists decrypted($uid)]} {
+        return [dict get $decrypted($uid) attachments]
+    }
+    if {[gpg::is_encrypted $file]} {
+        return {}
+    }
+    return [message::attachments $file]
 }
 
 # Text of a badge

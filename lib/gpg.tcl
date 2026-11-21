@@ -1,8 +1,14 @@
 # KielMail - GnuPG (DESIGN.md, section 4, "GnuPG beim Lesen")
 #
-# This step: check the signature of a PGP/MIME mail (RFC 3156).
-#   gpg --status-fd 1 --verify <signature> <signed part>
+# Check the signature of a PGP/MIME mail (RFC 3156) and decrypt mails:
+#   gpg --status-fd 1 --verify <signature> -
+#   gpg --status-fd 2 --decrypt <encrypted part>
 # The result is read from the status lines, which are meant for programs.
+#
+# Decrypted text stays in memory. It only ever travels through pipes
+# (gpg::feed), never through a file; "exec ... << text" is not used for it,
+# because Tcl would write that text to a temporary file first. The
+# passphrase is asked for by gpg-agent, KielMail never sees it.
 #
 # Everything in a mail is foreign data. A signature only says something
 # about the signed part, so the mail must have exactly two parts: the
@@ -15,8 +21,32 @@
 #   gpg::is_signed <file>   ;# 1 for a PGP/MIME signed mail
 #   gpg::verify <file>      ;# dict with state, reason, fingerprint
 #                           ;# state: good, unconfirmed, bad or nokey
+#   gpg::is_encrypted <file>        ;# 1 for a PGP/MIME encrypted mail
+#   gpg::decrypt <file> <command>   ;# in the background; then calls
+#       <command> <dict>: ok, plain (bytes), error, signature (dict or "")
+#   gpg::feed <command> <bytes>     ;# run a program on bytes, through pipes
 
-namespace eval gpg {}
+namespace eval gpg {
+    variable jobs              ;# jobs(<n>,...) = state of a running decryption
+    array set jobs {}
+    variable counter 0
+}
+
+# Run a program, give it the bytes on standard input and return what it
+# writes. Only pipes: nothing is written to a file on the way.
+proc gpg::feed {command data} {
+    set fd [open |[concat $command [list 2>/dev/null]] r+]
+    fconfigure $fd -translation binary
+    # The program may end early without reading everything
+    catch {
+        puts -nonewline $fd $data
+        flush $fd
+    }
+    chan close $fd write
+    set output [read $fd]
+    catch {close $fd}                    ;# the exit status does not matter
+    return $output
+}
 
 # --- Reading the mail ------------------------------------------------------------------
 
@@ -32,20 +62,39 @@ proc gpg::is_signed {file} {
     return [string equal -nocase [string trim $protocol {" }] application/pgp-signature]
 }
 
-# The two parts of a signed mail: list {signed_bytes signature_bytes}.
-# Raises an error if the mail is not built exactly as it has to be.
-proc gpg::parts {file} {
-    if {[catch {exec -ignorestderr mhdr -h content-type -p boundary $file} boundary]} {
-        error "no boundary"
+# 1 if the outer type of the mail is multipart/encrypted with PGP
+proc gpg::is_encrypted {file} {
+    if {[catch {exec -ignorestderr mhdr -h content-type $file} type]
+            || ![regexp -nocase {^\s*multipart/encrypted\s*;} $type]} {
+        return 0
     }
-    set boundary [string trim $boundary {" }]
-    if {$boundary eq ""} {
-        error "no boundary"
+    if {[catch {exec -ignorestderr mhdr -h content-type -p protocol $file} protocol]} {
+        return 0
     }
-    # Bytes, unchanged: a signature covers every single one of them
+    return [string equal -nocase [string trim $protocol {" }] application/pgp-encrypted]
+}
+
+# All bytes of a file, unchanged
+proc gpg::read_file {file} {
     set fd [open $file rb]
     set raw [read $fd]
     close $fd
+    return $raw
+}
+
+# The boundary of a mail given as bytes
+proc gpg::boundary_of {raw} {
+    set boundary [string trim [feed [list mhdr -h content-type -p boundary -] $raw] " \"\r\n"]
+    if {$boundary eq ""} {
+        error "no boundary"
+    }
+    return $boundary
+}
+
+# The lines of the two parts of a mail: list {lines1 lines2}.
+# Raises an error if it does not have exactly two parts.
+proc gpg::two_parts {raw} {
+    set boundary [boundary_of $raw]
     set lines [split $raw \n]
 
     # The body starts after the first empty line
@@ -76,26 +125,51 @@ proc gpg::parts {file} {
         error "not exactly two parts"
     }
     lassign [lmap entry $found {lindex $entry 0}] first second third
+    return [list [lrange $lines $first+1 $second-1] [lrange $lines $second+1 $third-1]]
+}
 
+# A signed mail given as bytes: list {signed_bytes signature_bytes}
+proc gpg::signed_parts {raw} {
+    lassign [two_parts $raw] part1 part2
     # The signed part in canonical form: every line ends with CRLF, the
     # line break before the next boundary does not belong to it.
     # Spaces at the end of a line stay: they are part of the signed text.
     set signed {}
-    foreach line [lrange $lines $first+1 $second-1] {
+    foreach line $part1 {
         lappend signed [string trimright $line \r]
     }
-    return [list [join $signed \r\n] \
-        [signature_part [lrange $lines $second+1 $third-1]]]
+    return [list [join $signed \r\n] [typed_body $part2 application/pgp-signature]]
 }
 
-# The bytes of the signature from the lines of the second part
-proc gpg::signature_part {lines} {
+# The decoded body of a part, which must have this Content-Type
+proc gpg::typed_body {lines type} {
+    set headers [part_headers $lines]
+    if {![dict exists $headers content-type]
+            || ![string match -nocase "$type*" [string trim [dict get $headers content-type]]]} {
+        error "part is not $type"
+    }
+    set i [lsearch -regexp $lines {^\r?$}]
+    if {$i < 0} {
+        error "part without body"
+    }
+    set body [join [lmap line [lrange $lines $i+1 end] {string trimright $line \r}] \n]
+    set encoding ""
+    if {[dict exists $headers content-transfer-encoding]} {
+        set encoding [string tolower [string trim [dict get $headers content-transfer-encoding]]]
+    }
+    switch -- $encoding {
+        "" - 7bit - 8bit { return $body }
+        base64           { return [binary decode base64 $body] }
+    }
+    error "unknown encoding"
+}
+
+# The header lines of a part as a dict (names in lower case)
+proc gpg::part_headers {lines} {
     set headers [dict create]
     set name ""
-    set i 0
     foreach line $lines {
         set line [string trimright $line \r]
-        incr i
         if {$line eq ""} {
             break
         }
@@ -109,41 +183,24 @@ proc gpg::signature_part {lines} {
             dict set headers $name $value
         }
     }
-    if {![dict exists $headers content-type]
-            || ![regexp -nocase {^application/pgp-signature\M} [dict get $headers content-type]]} {
-        error "second part is no signature"
-    }
-    set body [join [lmap line [lrange $lines $i end] {string trimright $line \r}] \n]
-    set encoding ""
-    if {[dict exists $headers content-transfer-encoding]} {
-        set encoding [string tolower [string trim [dict get $headers content-transfer-encoding]]]
-    }
-    switch -- $encoding {
-        "" - 7bit - 8bit { return $body }
-        base64           { return [binary decode base64 $body] }
-    }
-    error "unknown encoding"
+    return $headers
 }
 
 # --- Checking --------------------------------------------------------------------------
 
 # Run gpg on the two parts; returns its status lines. The exit status does
-# not matter, the status lines say everything.
+# not matter, the status lines say everything. Only the signature goes into
+# a temporary file; the signed text, which may have been decrypted, goes
+# through a pipe.
 proc gpg::run_verify {signed signature} {
     # file tempfile: a new file only the user can read
-    set out1 [file tempfile data_file kielmail-gpg]
-    set out2 [file tempfile sig_file kielmail-gpg]
-    fconfigure $out1 -translation binary
-    fconfigure $out2 -translation binary
-    puts -nonewline $out1 $signed
-    puts -nonewline $out2 $signature
-    close $out1
-    close $out2
-    catch {
-        exec gpg --batch --no-tty --status-fd 1 --disable-dirmngr \
-            --no-auto-key-retrieve --verify $sig_file $data_file 2>/dev/null
-    } output
-    file delete $data_file $sig_file
+    set out [file tempfile sig_file kielmail-gpg]
+    fconfigure $out -translation binary
+    puts -nonewline $out $signature
+    close $out
+    set output [feed [list gpg --batch --no-tty --status-fd 1 --disable-dirmngr \
+        --no-auto-key-retrieve --verify $sig_file -] $signed]
+    file delete $sig_file
     return [split $output \n]
 }
 
@@ -242,12 +299,21 @@ proc gpg::from_address {file} {
 
 # Check the signature of a mail
 proc gpg::verify {file} {
-    if {[catch {parts $file} both]} {
+    return [verify_bytes [read_file $file] $file]
+}
+
+# The same for a mail given as bytes. file: the mail with the "From" line.
+proc gpg::verify_bytes {raw file} {
+    if {[catch {signed_parts $raw} both]} {
         return [dict create state bad fingerprint "" \
             reason [mc "The mail is not built like a signed mail. Parts of it may not be signed."]]
     }
     lassign $both signed signature
-    set status [run_verify $signed $signature]
+    return [judge [run_verify $signed $signature] $file]
+}
+
+# The result from status lines, with the addresses of the key that signed
+proc gpg::judge {status file} {
     # First without addresses, to learn which key signed
     set result [evaluate $status "" {}]
     set fingerprint [dict get $result fingerprint]
@@ -255,6 +321,138 @@ proc gpg::verify {file} {
         set result [evaluate $status [from_address $file] [key_addresses $fingerprint]]
     }
     return $result
+}
+
+# --- Decrypting ------------------------------------------------------------------------
+
+# Start decrypting. gpg runs in the background, because the window of
+# pinentry may stay open for a long time. Only the encrypted part goes into
+# a temporary file; the plain text comes back through a pipe.
+proc gpg::decrypt {file done} {
+    variable jobs
+    variable counter
+    if {[catch {
+        lassign [two_parts [read_file $file]] part1 part2
+        typed_body $part1 application/pgp-encrypted
+        set data [typed_body $part2 application/octet-stream]
+        set out [file tempfile data_file kielmail-gpg]
+        fconfigure $out -translation binary
+        puts -nonewline $out $data
+        close $out
+    }]} {
+        after idle [list {*}$done [dict create ok 0 plain "" signature "" \
+            error [mc "The mail is not built like an encrypted mail."]]]
+        return
+    }
+    set n [incr counter]
+    # Standard output: the plain text. Standard error: the status lines.
+    lassign [chan pipe] err_read err_write
+    set command [list gpg --batch --no-tty --status-fd 2 --disable-dirmngr \
+        --no-auto-key-retrieve --decrypt $data_file 2>@ $err_write]
+    if {[catch {open |$command r} fd]} {
+        close $err_read
+        close $err_write
+        file delete $data_file
+        after idle [list {*}$done [dict create ok 0 plain "" signature "" \
+            error [mc "The mail could not be decrypted."]]]
+        return
+    }
+    close $err_write                     ;# gpg has its own copy now
+    set jobs($n,done) $done
+    set jobs($n,file) $file
+    set jobs($n,temp) $data_file
+    set jobs($n,plain) ""
+    set jobs($n,status) ""
+    set jobs($n,open) 2                  ;# two pipes still open
+    fconfigure $fd -translation binary -blocking 0
+    fconfigure $err_read -translation binary -blocking 0
+    fileevent $fd readable [list gpg::on_read $n plain $fd]
+    fileevent $err_read readable [list gpg::on_read $n status $err_read]
+}
+
+# One of the two pipes has something, or has ended
+proc gpg::on_read {n which fd} {
+    variable jobs
+    append jobs($n,$which) [read $fd]
+    if {![eof $fd]} {
+        return
+    }
+    fileevent $fd readable {}
+    # Blocking again, so that close waits for gpg
+    fconfigure $fd -blocking 1
+    catch {close $fd}                    ;# the status lines say what happened
+    if {[incr jobs($n,open) -1] == 0} {
+        finished $n
+    }
+}
+
+# gpg has ended
+proc gpg::finished {n} {
+    variable jobs
+    set done $jobs($n,done)
+    set file $jobs($n,file)
+    set plain $jobs($n,plain)
+    set status [split [encoding convertfrom utf-8 $jobs($n,status)] \n]
+    file delete $jobs($n,temp)
+    array unset jobs $n,*
+    {*}$done [decrypt_result $status $plain $file]
+}
+
+# The result of a decryption. The text only counts if gpg says that all of
+# it was decrypted correctly; otherwise it may be cut off or changed.
+proc gpg::decrypt_result {status plain file} {
+    set words {}
+    foreach line $status {
+        if {[regexp {^\[GNUPG:\] (\S+)} $line -> word]} {
+            lappend words $word
+        }
+    }
+    if {"DECRYPTION_OKAY" ni $words || "DECRYPTION_FAILED" in $words
+            || "BADMDC" in $words || $plain eq ""} {
+        return [dict create ok 0 plain "" signature "" error [failure $status $words]]
+    }
+    # Signed and encrypted in one step ...
+    set signature ""
+    set combined 0
+    foreach word {GOODSIG BADSIG ERRSIG EXPSIG EXPKEYSIG REVKEYSIG} {
+        if {$word in $words} {
+            set combined 1
+        }
+    }
+    if {$combined} {
+        set signature [judge $status $file]
+    } elseif {[plain_is_signed $plain]} {
+        # ... or a signed mail inside the encrypted one
+        set signature [verify_bytes $plain $file]
+    }
+    return [dict create ok 1 plain $plain signature $signature error ""]
+}
+
+# 1 if the decrypted text is itself a PGP/MIME signed mail
+proc gpg::plain_is_signed {plain} {
+    set type [feed [list mhdr -h content-type -] $plain]
+    if {![regexp -nocase {^\s*multipart/signed\s*;} $type]} {
+        return 0
+    }
+    set protocol [feed [list mhdr -h content-type -p protocol -] $plain]
+    return [string equal -nocase [string trim $protocol " \"\r\n"] application/pgp-signature]
+}
+
+# Why decrypting failed, in words
+proc gpg::failure {status words} {
+    foreach line $status {
+        # [GNUPG:] ERROR <where> <code>; the low 16 bits are the error
+        if {[regexp {^\[GNUPG:\] ERROR \S+ ([0-9]+)} $line -> code]} {
+            switch -- [expr {$code & 0xFFFF}] {
+                99 { return [mc "Decrypting was cancelled."] }
+                11 { return [mc "The passphrase was wrong."] }
+            }
+        }
+    }
+    if {"NO_SECKEY" in $words} {
+        return [mc "You do not have the secret key for this mail."]
+    }
+    return [mc "The mail could not be decrypted. It may be damaged."]
 }
 
 # A fingerprint in groups of four, as GnuPG programs show it
