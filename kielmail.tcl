@@ -87,6 +87,8 @@ source -encoding utf-8 [file join $root lib forward.tcl]
 source -encoding utf-8 [file join $root lib drafts.tcl]
 # Templates for recurring mails
 source -encoding utf-8 [file join $root lib templates.tcl]
+# Find and replace in the window for writing a mail
+source -encoding utf-8 [file join $root lib editfind.tcl]
 # Window for writing a mail
 source -encoding utf-8 [file join $root lib compose.tcl]
 # Send a mail with msmtp, copy into the sent folder

@@ -92,6 +92,8 @@ proc compose::open_window {id {fields {}}} {
         set cursor 1.0
     }
     recolour $w
+    # Ctrl+Z must not take back what the window was opened with
+    $w.text edit reset
     $w.text edit modified 0
     $w.text mark set insert $cursor
     $w.text see insert
@@ -346,6 +348,10 @@ proc compose::colours {w} {
     foreach tag {q1 q2 q3 q4 sig} {
         $w.text tag configure $tag -foreground [theme::color $tag]
     }
+    # The marked match of find and replace, above the colours of the text
+    $w.text tag configure found -background [theme::color selbg] \
+        -foreground [theme::color selfg]
+    $w.text tag raise found
 }
 
 proc compose::colours_all {} {
@@ -676,4 +682,5 @@ proc compose::discard {w} {
     }
     destroy $w
     array unset data $w,*
+    editfind::forget $w
 }

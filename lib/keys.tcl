@@ -34,6 +34,7 @@ namespace eval keys {
         forward        global {<Control-Key-l>}                 "Ctrl+L"
 
         undo           tk     {}                                "Ctrl+Z"
+        redo           tk     {}                                "Ctrl+Y"
         cut            tk     {}                                "Ctrl+X"
         copy           tk     {}                                "Ctrl+C"
         paste          tk     {}                                "Ctrl+V"
@@ -68,6 +69,12 @@ proc keys::init {} {
     # moves to the start of the line with Ctrl+A, like Emacs)
     free <Control-Key-a>
     event add <<SelectAll>> <Control-Key-a>
+
+    # Ctrl+Y repeats what was undone. Tk on Linux uses it for "paste"
+    # (like Emacs); Ctrl+Shift+Z already means "redo" in Tk.
+    free <Control-Key-y>
+    free <Control-Lock-Key-Y>
+    event add <<Redo>> <Control-Key-y> <Control-Lock-Key-Y>
 
     foreach {action scope events shown} $table {
         foreach ev $events {

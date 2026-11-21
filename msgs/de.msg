@@ -49,6 +49,7 @@
 ::msgcat::mcset de "&Quit" "&Beenden"
 ::msgcat::mcset de "&Edit" "&Bearbeiten"
 ::msgcat::mcset de "&Undo" "&Rückgängig"
+::msgcat::mcset de "&Redo" "&Wiederholen"
 ::msgcat::mcset de "Cu&t" "&Ausschneiden"
 ::msgcat::mcset de "&Copy" "&Kopieren"
 ::msgcat::mcset de "&Paste" "&Einfügen"
@@ -348,3 +349,15 @@
 ::msgcat::mcset de "The attachments could not be copied: %s" "Die Anhänge konnten nicht kopiert werden: %s"
 ::msgcat::mcset de "These attachments could not be copied:" "Diese Anhänge konnten nicht kopiert werden:"
 ::msgcat::mcset de "These attachments could start a program. Send them anyway?" "Diese Anhänge könnten ein Programm starten. Trotzdem senden?"
+
+# --- Find and replace (lib/editfind.tcl) ---
+::msgcat::mcset de "Find:" "Suchen:"
+::msgcat::mcset de "Replace:" "Ersetzen:"
+::msgcat::mcset de "Previous" "Zurück"
+::msgcat::mcset de "Next" "Weiter"
+::msgcat::mcset de "Replace" "Ersetzen"
+::msgcat::mcset de "Replace all" "Alle ersetzen"
+::msgcat::mcset de "Not found" "Nicht gefunden"
+::msgcat::mcset de "Continued from the top" "Oben fortgesetzt"
+::msgcat::mcset de "Continued from the bottom" "Unten fortgesetzt"
+::msgcat::mcset de "%d replaced" "%d ersetzt"

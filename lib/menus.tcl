@@ -42,6 +42,7 @@ proc menus::build {} {
     # --- Edit ---
     set m [cascade edit "&Edit"]
     item $m "&Undo"                undo
+    item $m "&Redo"                redo
     item $m "Cu&t"                 cut
     item $m "&Copy"                copy
     item $m "&Paste"               paste

@@ -10,7 +10,7 @@ namespace eval action {}
 # These actions exist already, so that menus and keys can use them.
 # They do nothing yet and will be filled in later steps.
 foreach name {
-    find preferences
+    preferences
     sync_contacts
     shortcuts about
     change_folder
@@ -171,6 +171,20 @@ proc action::send_event {event} {
     }
 }
 
+# Ctrl+F: in a compose window the bar for find and replace (lib/editfind.tcl).
+# Searching in the main window comes in a later step.
+proc action::find {} {
+    set widget [focus]
+    if {$widget eq ""} {
+        return
+    }
+    set w [winfo toplevel $widget]
+    if {$w in [compose::windows]} {
+        editfind::show $w
+    }
+}
+
+proc action::redo {}       { send_event <<Redo>> }
 proc action::undo {}       { send_event <<Undo>> }
 proc action::cut {}        { send_event <<Cut>> }
 proc action::copy {}       { send_event <<Copy>> }
