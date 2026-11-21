@@ -345,6 +345,13 @@ Von oben nach unten:
   nicht verdoppelt.
 - Menü, Werkzeugleiste und die Taste `f` nehmen die neueste Mail der
   Unterhaltung, die Knöpfe einer Karte genau diese Karte.
+- Die eigene **Signatur** steht unter dem weitergeleiteten Text, denn
+  Mailprogramme behandeln alles nach `-- ` als Signatur.
+- Eine Weiterleitung beginnt eine neue Unterhaltung (kein `In-Reply-To`,
+  keine `References`).
+- Die Anhänge werden in einen eigenen Ordner unter
+  `~/.cache/kielmail/attachments` kopiert (Rechte `0700`, Namen bereinigt,
+  `>` wird zu `_`). Er wird beim Schließen des Fensters gelöscht.
 
 ### Signatur
 

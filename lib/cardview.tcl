@@ -366,7 +366,7 @@ proc cardview::button {action file button} {
         }
         reply     { reply::start $file 0 }
         reply_all { reply::start $file 1 }
-        forward   { mainwindow::status [mc "Forwarding is not available yet."] }
+        forward   { forward::start $file }
     }
 }
 

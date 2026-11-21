@@ -34,13 +34,18 @@ proc compose::open_window {id {fields {}}} {
         set data($w,$key) [expr {[dict exists $fields $key] ? [dict get $fields $key] : ""}]
     }
     set data($w,id) $id
-    set data($w,attachments) {}
+    # Attachments given by "Forward", and their temporary folder
+    set data($w,attachments) [expr {[dict exists $fields attachments]
+        ? [dict get $fields attachments] : {}}]
+    set data($w,temp_folder) [expr {[dict exists $fields temp_folder]
+        ? [dict get $fields temp_folder] : ""}]
     set data($w,show_bcc) [expr {$data($w,bcc) ne ""}]
 
     toolbar $w
     header $w
     editor $w
     title $w
+    show_attachments $w
 
     # Text: the given one (reply, draft) or an empty line to write in;
     # it always ends with a line break, then comes the signature
@@ -384,6 +389,11 @@ proc compose::close_window {w} {
 proc compose::discard {w} {
     variable data
     trace remove variable ::compose::data($w,subject) write [list compose::title_trace $w]
+    # Copies of forwarded attachments are no longer needed. The mail
+    # was built before sending, so this is safe even while msmtp runs.
+    if {$data($w,temp_folder) ne ""} {
+        catch {file delete -force $data($w,temp_folder)}
+    }
     destroy $w
     array unset data $w,*
 }

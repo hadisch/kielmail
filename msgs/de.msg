@@ -231,7 +231,6 @@
 ::msgcat::mcset de "Save message as …" "Nachricht speichern unter …"
 ::msgcat::mcset de "Show quoted text (%d lines)" "Zitierten Text anzeigen (%d Zeilen)"
 ::msgcat::mcset de "Hide quoted text" "Zitierten Text verbergen"
-::msgcat::mcset de "Forwarding is not available yet." "Weiterleiten ist noch nicht verfügbar."
 ::msgcat::mcset de "%d bytes" "%d Bytes"
 ::msgcat::mcset de "%d KB" "%d KB"
 ::msgcat::mcset de "%d MB" "%d MB"
@@ -324,3 +323,10 @@
 ::msgcat::mcset de "%Y-%m-%d at %H:%M" "%d.%m.%Y um %H:%M"
 ::msgcat::mcset de "On %s, %s wrote:" "Am %s schrieb %s:"
 ::msgcat::mcset de "This mail is no longer available." "Diese Mail ist nicht mehr vorhanden."
+
+# --- Forwarding (lib/forward.tcl) ---
+::msgcat::mcset de "%Y-%m-%d, %H:%M" "%d.%m.%Y, %H:%M"
+::msgcat::mcset de "-------- Forwarded message --------" "-------- Weitergeleitete Nachricht --------"
+::msgcat::mcset de "Date:" "Datum:"
+::msgcat::mcset de "The attachments could not be copied: %s" "Die Anhänge konnten nicht kopiert werden: %s"
+::msgcat::mcset de "These attachments could not be copied:" "Diese Anhänge konnten nicht kopiert werden:"
