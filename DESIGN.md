@@ -1198,6 +1198,14 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
 - Gezielte Suche mit notmuch-Syntax möglich, z. B. `from:kassenwart`,
   `subject:Belege`, `date:2025`.
 
+### Aktionen in den Treffern
+
+- Bei der Suche gibt es keinen aktuellen Ordner. Archivieren, Löschen,
+  Verschieben, Gelesen und Stern wirken deshalb auf **alle Mails der
+  Unterhaltung**, in welchem Ordner sie auch liegen, **außer auf die in
+  Gesendet** (eigene Antworten bleiben dort, wie in Abschnitt 17).
+- Liegt eine Unterhaltung **nur** in Gesendet, wirkt die Aktion dort.
+
 ## 21. Ordnerstruktur im Repo
 
 Ordner- und Dateinamen sind **englisch**, passend zu Code und
@@ -1388,6 +1396,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Namen in An/Kopie/Blindkopie kodiert KielMail selbst (Abschnitt 8)
 - [x] Entwürfe: Schließen, Öffnen, Abgleich mit dem Server, Anhänge (Abschnitt 8)
 - [x] Eigener Editor als Normalfall, externer nur wenn eingestellt (Abschnitt 8)
+- [x] Suche: Aktionen auf Unterhaltungen aus mehreren Ordnern (Abschnitt 20)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
