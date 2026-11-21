@@ -366,6 +366,21 @@ proc compose::fields {w} {
     return $fields
 }
 
+# Names of forwarded attachments that could start a program
+# (files the user added personally are not asked about)
+proc compose::risky_forwarded {w} {
+    variable data
+    set result {}
+    foreach file $data($w,attachments) {
+        if {$data($w,temp_folder) ne ""
+                && [file dirname $file] eq $data($w,temp_folder)
+                && [attach::is_risky [file tail $file]]} {
+            lappend result [file tail $file]
+        }
+    }
+    return $result
+}
+
 # Save draft: in a later step
 proc compose::save_draft {w} {
     mainwindow::status [mc "Saving drafts is not available yet."]

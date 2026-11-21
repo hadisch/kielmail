@@ -352,6 +352,10 @@ Von oben nach unten:
 - Die Anhänge werden in einen eigenen Ordner unter
   `~/.cache/kielmail/attachments` kopiert (Rechte `0700`, Namen bereinigt,
   `>` wird zu `_`). Er wird beim Schließen des Fensters gelöscht.
+- **Signaturdateien** (GnuPG, S/MIME) werden nicht mitgenommen, sie
+  passen nicht mehr zum weitergeleiteten Text.
+- **Ausführbare Anhänge** (Liste in `lib/attach.tcl`): Beim Senden fragt
+  KielMail nach, Voreinstellung „Nein“.
 
 ### Signatur
 

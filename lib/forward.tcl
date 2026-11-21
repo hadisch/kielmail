@@ -11,6 +11,12 @@
 
 namespace eval forward {
     variable count 0           ;# for the names of the temporary folders
+    # MIME types of signatures (GnuPG, S/MIME); they are not forwarded
+    variable signature_types {
+        application/pgp-signature
+        application/pkcs7-signature
+        application/x-pkcs7-signature
+    }
 }
 
 # "Fwd: " in front; existing Fwd:/Fw:/WG: are not doubled
@@ -53,7 +59,15 @@ proc forward::file_name {name} {
 # and the names of those that could not be copied.
 proc forward::copy_attachments {file} {
     variable count
-    set parts [message::attachments $file]
+    variable signature_types
+    set parts {}
+    foreach part [message::attachments $file] {
+        # A signature belongs to the original text and would look invalid
+        # in the forwarded mail, so it stays behind
+        if {[string tolower [dict get $part type]] ni $signature_types} {
+            lappend parts $part
+        }
+    }
     if {[llength $parts] == 0} {
         return [list "" {} {}]
     }

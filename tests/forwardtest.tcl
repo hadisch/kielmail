@@ -103,6 +103,9 @@ foreach name {plan.pdf plan.pdf a>b.pdf ../../boese.sh .versteckt.txt} {
     append text "Content-Disposition: attachment; filename=\"$name\"\n"
     append text "Content-Transfer-Encoding: base64\n\n$base64\n"
 }
+# A signature file: it must stay behind
+append text "--G\nContent-Type: application/pgp-signature; name=\"signature.asc\"\n"
+append text "Content-Disposition: attachment; filename=\"signature.asc\"\n\nSIGNATUR\n"
 append text "--G--\n"
 set m [mail anhang $text]
 
