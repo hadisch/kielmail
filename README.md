@@ -4,7 +4,24 @@ Ein einfacher Mailclient für Linux in Tcl/Tk. KielMail bündelt vorhandene
 Werkzeuge (isync, msmtp, mblaze, notmuch, khard, vdirsyncer, w3m,
 secret-tool, gpg) unter einer Oberfläche, statt sie nachzubauen.
 
-Noch in Entwicklung, Mailfunktionen fehlen bisher.
+## Was KielMail kann
+
+- **Lesen:** Unterhaltungen als Karten, Zitate zum Aufklappen, klickbare
+  Links, Text markieren und kopieren. Fremde Inhalte werden nicht nachgeladen.
+- **Schreiben:** eigener Editor, auf Wunsch ein externer, Antworten,
+  Weiterleiten, Anhänge, Entwürfe und Vorlagen.
+- **Ordnen:** Archiv nach Jahren, Verschieben, Stern, Mehrfachauswahl mit
+  `Strg+Klick` und `Umschalt+Klick`.
+- **Suchen:** in allen Ordnern eines Kontos, mit notmuch.
+- **Kontakte:** Adressen vervollständigen mit `Tab`, aus gesammelten Adressen
+  und aus einem CardDAV-Adressbuch.
+- **GnuPG:** Signaturen prüfen, entschlüsseln, signieren und verschlüsseln
+  (PGP/MIME).
+- **Bedienung:** vollständig per Tastatur wie bei Mutt (Übersicht mit `?`),
+  heller und dunkler Modus, Deutsch und Englisch.
+
+Nicht enthalten sind OAuth2 (Gmail, Microsoft-Konten), S/MIME und Drucken.
+Zum Drucken lässt sich eine Mail im Browser öffnen.
 
 ## Starten
 

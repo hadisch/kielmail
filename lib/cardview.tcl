@@ -496,8 +496,7 @@ proc cardview::button {action file button} {
 
 # Menu with the actions on one mail: button "More" and right click on the
 # head of a card (DESIGN.md section 4). The labels follow the flags in the
-# file name (":2,S" read, "F" star). Entries that do not work yet are
-# greyed out; they are filled in later steps.
+# file name (":2,S" read, "F" star).
 proc cardview::mail_menu {file x y} {
     set m .right.t.more
     destroy $m
