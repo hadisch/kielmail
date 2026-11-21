@@ -183,6 +183,15 @@
 ::msgcat::mcset de "Fetching mail failed." "Der Abruf der Mails ist fehlgeschlagen."
 ::msgcat::mcset de "mbsync ended with an error." "mbsync wurde mit einem Fehler beendet."
 
+# --- About (lib/about.tcl) ---
+::msgcat::mcset de "About KielMail" "Über KielMail"
+::msgcat::mcset de "Version %s" "Version %s"
+::msgcat::mcset de "Authors:" "Autoren:"
+::msgcat::mcset de "Copyright © %s %s" "Copyright © %s %s"
+::msgcat::mcset de "License:" "Lizenz:"
+::msgcat::mcset de "GNU GENERAL PUBLIC LICENSE" "GNU GENERAL PUBLIC LICENSE"
+::msgcat::mcset de "Version 2, June 1991" "Version 2, June 1991"
+
 # --- Search (lib/search.tcl) ---
 ::msgcat::mcset de "Building the search index for the first time. This can take a few minutes …" "Der Suchindex wird zum ersten Mal aufgebaut. Das kann einige Minuten dauern …"
 ::msgcat::mcset de "The search index is ready." "Der Suchindex ist fertig."

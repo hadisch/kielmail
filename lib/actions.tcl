@@ -11,7 +11,7 @@ namespace eval action {}
 # They do nothing yet and will be filled in later steps.
 foreach name {
     sync_contacts
-    shortcuts about
+    shortcuts
     change_folder
 } {
     proc action::$name {} {}
@@ -171,6 +171,9 @@ proc action::send_event {event} {
         event generate $w $event
     }
 }
+
+# Help -> About KielMail (lib/about.tcl)
+proc action::about {} { about::show }
 
 # Ctrl+,: dialog "Preferences" (lib/prefs.tcl)
 proc action::preferences {} { prefs::show }

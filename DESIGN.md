@@ -591,7 +591,9 @@ deutsche Text, in Klammern der englische Originaltext im Code.
 **Hilfe** (Help)
 - Tastenkürzel (Keyboard shortcuts)
 - Systemprüfung (System check) – siehe Abschnitt 22
-- Über KielMail (About KielMail)
+- Über KielMail (About KielMail) – Logo, Version, Autoren, Copyright mit
+  aktuellem Jahr und Lizenz, untereinander und mittig, 500 Pixel breit;
+  Aufbau wie im SVM Journal, Farben aus dem Theme
 
 **Bewusst weggelassen: Drucken.** Tk 8.6 hat keine Druckfunktion.
 „Im Browser öffnen“ deckt das ab (Drucken und PDF über den Browser).

@@ -273,6 +273,7 @@ proc theme::_style_ttk {} {
     ttk::style configure TLabelframe -bordercolor $c(border) \
         -lightcolor $c(bg) -darkcolor $c(bg)
     ttk::style configure Muted.TLabel -foreground $c(muted)
+    ttk::style configure Accent.TLabel -foreground $c(accent)
 }
 
 # --- classic Tk widgets (menus, toplevels, option database) ----------------
