@@ -814,7 +814,7 @@ Aufruf: Menü Konten → Konten bearbeiten …
 
 | Reiter    | Inhalt |
 |-----------|--------|
-| Allgemein | Kontoname, Absendername, E-Mail-Adresse, automatischer Abruf (Intervall in Minuten oder nur von Hand), Speicherlimit in MB (optional, leer = Wert vom Server, Abschnitt 18) |
+| Allgemein | Kontoname, Absendername, E-Mail-Adresse, automatischer Abruf (Intervall in Minuten oder nur von Hand) |
 | Server    | IMAP: Server, Port, Sicherheit (SSL/TLS oder STARTTLS), Benutzer. SMTP: dasselbe. Ein gemeinsames Passwort (im Schlüsselbund). Benutzer ist mit der E-Mail-Adresse vorbelegt. |
 | Ordner    | Zuordnung der Serverordner zu Gesendet, Entwürfe, Vorlagen, Papierkorb, Archiv, Spam. Auswahllisten mit den Ordnern vom Server; KielMail schlägt eine Zuordnung anhand der Namen vor. |
 | Signatur  | Textfeld, eine Signatur pro Konto. Den Trenner `-- ` fügt KielMail selbst ein; er steht nicht im Textfeld. |
@@ -1200,10 +1200,9 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
   `GETQUOTAROOT INBOX`). Abgefragt wird mit `curl` im Hintergrund, nach
   jedem erfolgreichen Abruf des Kontos. Das Passwort geht über die
   Standardeingabe an `curl`, nie als Argument.
-- Das **Limit** kommt vom Server. Ein Wert im Feld „Speicherlimit“
-  (Reiter „Allgemein“) hat Vorrang. Die Belegung kommt immer vom Server.
-  Der Hinweis unter dem Feld sagt deshalb, dass ohne Meldung des Servers
-  auch mit eingetragenem Limit kein Punkt erscheint.
+- **Limit und Belegung kommen immer vom Server.** Ein Feld zum Eintragen
+  gibt es bewusst nicht: Ohne Meldung des Servers fehlt ohnehin die
+  Belegung, ein eingetragenes Limit hätte dann keine Wirkung.
 - **Keine Daten** (Server ohne `QUOTA`, Abfrage fehlgeschlagen, `curl`
   fehlt): kein Punkt, sonst keine Einschränkung. Der Name bleibt an
   derselben Stelle, das Bild ist dann durchsichtig.
@@ -1604,7 +1603,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] GnuPG: Rückfrage bei unbestätigten Schlüsseln, keine verschlüsselten Entwürfe (Abschnitt 8)
 - [x] GnuPG: Externer Editor ist bei „Verschlüsseln“ gesperrt (Abschnitt 8)
 - [x] Start über das Anwendungsmenü ohne Terminal (Abschnitt 22)
-- [x] Speicherbelegung: Punkt vor dem Kontonamen, Limit vom Server oder von Hand (Abschnitte 13 und 18)
+- [x] Speicherbelegung: Punkt vor dem Kontonamen, Limit nur vom Server (Abschnitt 18)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

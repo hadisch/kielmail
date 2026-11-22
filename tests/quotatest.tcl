@@ -40,24 +40,14 @@ foreach {percent colour} {0 green 69 green 70 yellow 89 yellow 90 red 100 red} {
     expect "$percent % ist $colour" [quota::level $percent] $colour
 }
 
-# --- Limit from the server, or the one entered ---
+# --- Limit from the server ---
 set id [accounts::create "Test"]
 expect "Ohne Daten" [quota::percent $id] ""
 set quota::used($id) 699
 set quota::server_limit($id) 1000
 expect "Abgerundet" [quota::percent $id] 69
-accounts::put $id quota_mb 1
-expect "Eingetragenes Limit hat Vorrang" [quota::percent $id] 68
-accounts::put $id quota_mb 08
-expect "Ungültiges Limit: Wert vom Server" [quota::percent $id] 69
 set quota::server_limit($id) 0
-accounts::put $id quota_mb ""
 expect "Limit 0: keine Anzeige" [quota::percent $id] ""
-
-# --- Limit field ---
-foreach {value ok} {"" 1 2048 1 0 0 08 0 -5 0 1.5 0 abc 0} {
-    expect "Feld '$value'" [accounts::valid_quota $value] $ok
-}
 
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

@@ -2,8 +2,7 @@
 #
 # After a successful fetch, curl asks the IMAP server in the background:
 #   GETQUOTAROOT INBOX  ->  * QUOTA INBOX (STORAGE <used> <limit>)
-# Both numbers are in KiB. A limit entered in the dialog "Edit accounts"
-# (key quota_mb) takes precedence over the limit of the server.
+# Both numbers are in KiB.
 #
 # Usage:
 #   quota::refresh <id>     ;# ask the server, then update the account row
@@ -159,13 +158,9 @@ proc quota::parse {text} {
 
 # --- Values for the display ---------------------------------------------------------
 
-# Limit in KiB: the one entered, otherwise the one of the server, or ""
+# Limit of the server in KiB, or "" without data
 proc quota::limit {id} {
     variable server_limit
-    set entered [accounts::get $id quota_mb]
-    if {$entered ne "" && [accounts::valid_quota $entered]} {
-        return [expr {$entered * 1024}]
-    }
     if {[info exists server_limit($id)]} {
         return $server_limit($id)
     }

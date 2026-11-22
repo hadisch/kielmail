@@ -26,7 +26,6 @@ namespace eval accounts {
         address         ""
         provider        ""
         fetch_minutes   15
-        quota_mb        ""
         imap_server     ""
         imap_port       993
         imap_security   ssl
@@ -213,12 +212,6 @@ proc accounts::valid_port {port} {
 # User name: no spaces, quotes, backslashes or control characters
 proc accounts::valid_user {user} {
     return [regexp {^[^\s"\\[:cntrl:]]+$} $user]
-}
-
-# Storage limit in MB: empty (= value of the server) or a whole number
-# above 0. No leading zero, Tcl would read such a number as octal.
-proc accounts::valid_quota {value} {
-    return [regexp {^([1-9][0-9]*)?$} $value]
 }
 
 # Check all values of an account. Returns a list of problems,
