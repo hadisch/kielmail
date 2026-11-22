@@ -1484,6 +1484,11 @@ hinreichend getestet ist.
   Änderungen. Liegt KielMail in
   einem Ordner mit Leerzeichen, kann `xdg-mime` die Festlegung nicht
   bestätigen, dann erscheint eine Meldung.
+- **XFCE** entscheidet nicht über `xdg-mime`, sondern über sein bevorzugtes
+  E-Mail-Programm. Unter XFCE schreibt der Knopf deshalb zusätzlich
+  `~/.local/share/xfce4/helpers/kielmail.desktop` und ändert in
+  `~/.config/xfce4/helpers.rc` nur die Zeile `MailReader`. Als Standard gilt
+  KielMail dort erst, wenn beides stimmt.
 - Beim Start nimmt KielMail einen `mailto:`-Link als Argument entgegen.
   **Läuft es schon**, schreibt der neue Prozess den Link in eine Named Pipe
   und endet, bevor Tk geladen wird. Das laufende Programm öffnet das

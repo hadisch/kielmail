@@ -152,7 +152,101 @@ proc mailto::is_default {} {
             || [catch {exec xdg-mime query default $scheme 2>/dev/null} current]} {
         return 0
     }
-    return [expr {[string trim $current] eq $entry}]
+    if {[string trim $current] ne $entry} {
+        return 0
+    }
+    # XFCE decides with a setting of its own, whatever xdg-mime says
+    return [expr {![is_xfce] || [xfce_is_default]}]
+}
+
+# --- XFCE: its own "preferred mail reader" ---------------------------------------
+
+# 1 if the session is XFCE
+proc mailto::is_xfce {} {
+    if {![info exists ::env(XDG_CURRENT_DESKTOP)]} {
+        return 0
+    }
+    return [expr {"xfce" in [split [string tolower $::env(XDG_CURRENT_DESKTOP)] :]}]
+}
+
+# XFCE's file with the preferred programs
+proc mailto::xfce_settings_file {} {
+    set config [file join $::env(HOME) .config]
+    if {[info exists ::env(XDG_CONFIG_HOME)] && $::env(XDG_CONFIG_HOME) ne ""} {
+        set config $::env(XDG_CONFIG_HOME)
+    }
+    return [file join $config xfce4 helpers.rc]
+}
+
+# The file that describes KielMail to XFCE
+proc mailto::xfce_helper_file {} {
+    set data [file join $::env(HOME) .local share]
+    if {[info exists ::env(XDG_DATA_HOME)] && $::env(XDG_DATA_HOME) ne ""} {
+        set data $::env(XDG_DATA_HOME)
+    }
+    return [file join $data xfce4 helpers kielmail.desktop]
+}
+
+# 1 if XFCE has KielMail as its preferred mail reader
+proc mailto::xfce_is_default {} {
+    if {![file exists [xfce_helper_file]] || [catch {
+        set fd [open [xfce_settings_file]]
+        set text [read $fd]
+        close $fd
+    }]} {
+        return 0
+    }
+    return [expr {[regexp -line {^MailReader=(.*)$} $text -> name]
+        && [string trim $name] eq "kielmail"}]
+}
+
+# Make KielMail XFCE's mail reader. All other lines of the file stay as
+# they are. An error is passed on to the caller.
+proc mailto::xfce_make_default {} {
+    # The program of the menu entry, without quotation marks
+    set fd [open [entry_file]]
+    set text [read $fd]
+    close $fd
+    regexp -line {^Exec=(.*?)\s+%[uU]} $text -> program
+    set program [string trim $program "\""]
+
+    # XFCE removes "mailto:" from the link, so the command adds it again
+    set helper [xfce_helper_file]
+    file mkdir [file dirname $helper]
+    set fd [open $helper w]
+    puts $fd "\[Desktop Entry\]"
+    puts $fd "Version=1.0"
+    puts $fd "Icon=[file join $::root images kielmail-icon-256.png]"
+    puts $fd "Type=X-XFCE-Helper"
+    puts $fd "Name=KielMail"
+    puts $fd "StartupNotify=false"
+    puts $fd "X-XFCE-Binaries=$program;"
+    puts $fd "X-XFCE-Category=MailReader"
+    puts $fd "X-XFCE-Commands=%B;"
+    puts $fd "X-XFCE-CommandsWithParameter=%B \"mailto:%s\";"
+    close $fd
+
+    # Read and write as bytes: nothing else in the file may change
+    set path [xfce_settings_file]
+    file mkdir [file dirname $path]
+    set old ""
+    if {[file exists $path]} {
+        set fd [open $path rb]
+        set old [read $fd]
+        close $fd
+    }
+    set lines {}
+    foreach line [split [string trimright $old \n] \n] {
+        if {$line ne "" && ![string match MailReader=* $line]} {
+            lappend lines $line
+        }
+    }
+    lappend lines MailReader=kielmail
+    # Temporary file first, so that the file is never half-written
+    set fd [open $path.tmp wb]
+    puts -nonewline $fd "[join $lines \n]\n"
+    close $fd
+    file rename -force $path.tmp $path
 }
 
 # The menu entry the desktop uses, or "". Searched in the same order as
@@ -212,6 +306,9 @@ proc mailto::make_default {} {
         return $problem
     }
     if {[catch {exec xdg-mime default $entry $scheme 2>@1} result]} {
+        return [mc "KielMail could not be set as the default mail program: %s" $result]
+    }
+    if {[is_xfce] && [catch {xfce_make_default} result]} {
         return [mc "KielMail could not be set as the default mail program: %s" $result]
     }
     if {![is_default]} {
