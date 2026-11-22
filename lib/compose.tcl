@@ -42,6 +42,7 @@ proc compose::open_window {id {fields {}}} {
         ? [dict get $fields attachments] : {}}]
     set data($w,temp_folder) [expr {[dict exists $fields temp_folder]
         ? [dict get $fields temp_folder] : ""}]
+    set data($w,size_ok) 0     ;# total size the user has already agreed to
     set data($w,show_bcc) [expr {$data($w,bcc) ne ""}]
     set data($w,draft) ""      ;# reference of the saved draft (lib/drafts.tcl)
     set data($w,auto) 0        ;# 1 = this draft comes from the automatic save
@@ -565,13 +566,39 @@ proc compose::add_attachment {w} {
     variable last_dir
     set files [tk_getOpenFile -parent $w -multiple 1 -title [mc "Attach files"] \
         -initialdir $last_dir]
+    # First collect the new list: on "no" nothing of this choice is added
+    set new_list $data($w,attachments)
     foreach file $files {
-        if {$file ni $data($w,attachments)} {
-            lappend data($w,attachments) $file
+        if {$file ni $new_list} {
+            lappend new_list $file
         }
         set last_dir [file dirname $file]
     }
+    if {![size_confirmed $w $new_list [mc "Attach files"] \
+        [mc "The attachments are larger than %d MB. Attach them anyway?" [attach::limit_mb]]]} {
+        return
+    }
+    set data($w,attachments) $new_list
     show_attachments $w
+}
+
+# Ask if the files together are above the limit from the preferences.
+# A size the user has agreed to is not asked for again. Returns 1 if it
+# may go on. The default answer is "no" (DESIGN.md, section 8).
+proc compose::size_confirmed {w files title question} {
+    variable data
+    set total [attach::total_size $files]
+    if {![attach::over_limit $total] || $total <= $data($w,size_ok)} {
+        return 1
+    }
+    set reply [tk_messageBox -parent $w -icon warning -type yesno -default no \
+        -title $title -message $question \
+        -detail [mc "All attachments together: up to %d MB" [attach::rounded_mb $total]]]
+    if {$reply ne "yes"} {
+        return 0
+    }
+    set data($w,size_ok) $total          ;# remember, so sending does not ask again
+    return 1
 }
 
 proc compose::remove_attachment {w file} {

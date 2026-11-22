@@ -116,6 +116,11 @@ proc send::start {w} {
             return
         }
     }
+    # Too large and not agreed to yet (forwarded mail, draft, template)
+    if {![compose::size_confirmed $w [dict get $fields attachments] [mc "Send"] \
+        [mc "The attachments are larger than %d MB. Send them anyway?" [attach::limit_mb]]]} {
+        return
+    }
     # Encrypted: are all the keys there? Asks if one is not confirmed
     set plan ""
     if {[compose::wants_encrypting $w]} {

@@ -67,6 +67,44 @@ proc attach::is_risky_file {path} {
     return [expr {[string range $start 0 1] eq "#!" || $start eq "\x7fELF"}]
 }
 
+# --- Size limit for outgoing attachments (DESIGN.md, section 8) ---------------
+
+# 1 if the text is a usable limit: a whole number of MB, at least 1
+proc attach::valid_limit {text} {
+    return [regexp {^[1-9][0-9]{0,5}$} $text]
+}
+
+# The limit from the preferences in MB; 0 = no check
+proc attach::limit_mb {} {
+    set value [string trim [settings::get general attachment_limit ""]]
+    # A value edited by hand that makes no sense counts as "no check"
+    return [expr {[valid_limit $value] ? $value : 0}]
+}
+
+# The size of all files together in bytes. A missing file counts as 0:
+# sending reports it with a clear message.
+proc attach::total_size {files} {
+    set total 0
+    foreach file $files {
+        if {[file isfile $file]} {
+            incr total [file size $file]
+        }
+    }
+    return $total
+}
+
+# 1 if this many bytes are above the limit
+proc attach::over_limit {bytes} {
+    set limit [limit_mb]
+    return [expr {$limit > 0 && $bytes > $limit * 1024 * 1024}]
+}
+
+# Bytes as whole MB, rounded up: 7.2 MB must not read as "7 MB" next to
+# a limit of 7 MB
+proc attach::rounded_mb {bytes} {
+    return [expr {($bytes + 1024 * 1024 - 1) / (1024 * 1024)}]
+}
+
 # A name that does not exist yet in the folder: "plan.pdf", "plan (2).pdf" ...
 proc attach::unique {folder name} {
     set root [file rootname $name]

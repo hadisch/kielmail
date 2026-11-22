@@ -1,6 +1,7 @@
 # KielMail - dialog "Preferences" (Ctrl+,, DESIGN.md, sections 8 and 11)
 #
-# Three groups: where a reply is written, the language, the external editor.
+# Four groups: where a reply is written, the language, the size of
+# attachments, the external editor.
 #
 # Usage:
 #   prefs::show
@@ -31,6 +32,7 @@ proc prefs::show {} {
         set form(reply) below            ;# edited by hand: back to the default
     }
     set form(language) [language_label [settings::get general language]]
+    set form(limit) [settings::get general attachment_limit ""]
 
     toplevel $d -background [theme::color bg]
     wm withdraw $d
@@ -60,6 +62,19 @@ proc prefs::show {} {
     pack $l.choice -anchor w
     pack $l.hint -anchor w -pady {6 0}
     pack $l -fill x -pady {0 10}
+
+    # --- Size of attachments (valid for all accounts) ---
+    set a $d.f.attachments
+    ttk::labelframe $a -text [mc "Attachments"] -padding 10
+    ttk::label $a.llimit -text [mc "Ask above:"] -padding {0 0 8 0}
+    ttk::entry $a.limit -width 7 -textvariable ::prefs::form(limit)
+    ttk::label $a.unit -text [mc "MB"] -padding {6 0 0 0}
+    ttk::label $a.hint -style Muted.TLabel -wraplength 430 -justify left \
+        -text [mc "Size of all files together. Empty means no check. Encoding makes a mail about a third larger: 10 MB at the provider are about 7 MB of files."]
+    grid $a.llimit $a.limit $a.unit -sticky w
+    grid $a.hint - - - -sticky w -pady {6 0}
+    grid columnconfigure $a 3 -weight 1
+    pack $a -fill x -pady {0 10}
 
     # --- External editor ---
     set e $d.f.editor
@@ -99,6 +114,14 @@ proc prefs::show {} {
 proc prefs::save {} {
     variable form
     set d .prefs
+    # Limit for attachments: empty or a whole number of MB
+    set limit [string trim $form(limit)]
+    if {$limit ne "" && ![attach::valid_limit $limit]} {
+        tk_messageBox -parent $d -icon warning -title [mc "Preferences"] \
+            -message [mc "Please enter the size of attachments as a whole number of MB, or leave it empty."]
+        focus $d.f.attachments.limit
+        return
+    }
     # One line in the settings file, whatever was pasted
     set command [string trim [string map {\r " " \n " "} $form(command)]]
     set problem [exteditor::problem $command $form(terminal)]
@@ -111,6 +134,7 @@ proc prefs::save {} {
     settings::put general external_terminal [expr {$form(terminal) ? 1 : 0}]
     settings::put general reply_position $form(reply)
     settings::put general language [language_code $form(language)]
+    settings::put general attachment_limit $limit
     if {![settings::save]} {
         return                           ;# settings::save has shown the error
     }

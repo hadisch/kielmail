@@ -454,6 +454,21 @@ Von oben nach unten:
   Erkannt werden sie an der Endung (Liste in `lib/attach.tcl`), am
   Ausführungsrecht und am Dateianfang (`#!`, ELF).
 
+### Größe von Anhängen
+
+- Unter Bearbeiten → Einstellungen steht eine Grenze in ganzen MB
+  (`attachment_limit` in `[general]`). Sie gilt für alle Konten, leer
+  bedeutet keine Prüfung.
+- Gezählt wird die **Summe der Dateigrößen**, wie sie der Dateimanager
+  zeigt. Ein Hinweis erklärt, dass die Kodierung eine Mail rund ein
+  Drittel größer macht: 10 MB beim Anbieter sind etwa 7 MB an Dateien.
+- **Beim Anhängen** fragt KielMail „Die Anhänge sind größer als X MB.
+  Trotzdem anhängen?“, Voreinstellung „Nein“. Bei „Nein“ wird nichts aus
+  dieser Auswahl hinzugefügt.
+- **Beim Senden** kommt die Frage „Trotzdem senden?“ nur, wenn die Größe
+  noch nicht bestätigt wurde, etwa bei Weiterleitungen, Entwürfen und
+  Vorlagen.
+
 ### Signatur
 
 - Wird beim Öffnen des Fensters aus den Kontoeinstellungen eingefügt,
@@ -1604,6 +1619,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] GnuPG: Externer Editor ist bei „Verschlüsseln“ gesperrt (Abschnitt 8)
 - [x] Start über das Anwendungsmenü ohne Terminal (Abschnitt 22)
 - [x] Speicherbelegung: Punkt vor dem Kontonamen, Limit nur vom Server (Abschnitt 18)
+- [x] Größe von Anhängen: Grenze für alle Konten, Rückfrage beim Anhängen oder Senden (Abschnitt 8)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
