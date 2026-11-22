@@ -126,17 +126,20 @@ proc compose::toolbar {w} {
         -style Toolbutton -command [list compose::save_draft $w]
     ttk::button $w.tb.template -text [mc "Save as template"] -image img::templates \
         -compound left -style Toolbutton -command [list compose::save_template $w]
-    # On the right, only if an external editor is set (DESIGN.md section 8)
+    # The three buttons on the right show only their icon, so that the
+    # toolbar fits the window; the name is in the tooltip (DESIGN.md section 8)
+    # External editor: only if a command is set
     ttk::button $w.tb.external -text [mc "External editor"] -image img::compose \
-        -compound left -style Toolbutton -command [list exteditor::edit $w]
+        -compound image -style Toolbutton -command [list exteditor::edit $w]
     tooltip::add $w.tb.external [mc "Edit in external editor"]
     # Sign: a toggle, only with gpg (DESIGN.md section 8)
-    ttk::checkbutton $w.tb.sign -text [mc "Sign"] -image img::signed -compound left \
+    ttk::checkbutton $w.tb.sign -text [mc "Sign"] -image img::signed -compound image \
         -style Toolbutton -variable ::compose::data($w,sign)
     # Encrypt: a toggle as well; the rightmost of the two
-    ttk::checkbutton $w.tb.encrypt -text [mc "Encrypt"] -image img::encrypted -compound left \
+    ttk::checkbutton $w.tb.encrypt -text [mc "Encrypt"] -image img::encrypted -compound image \
         -style Toolbutton -variable ::compose::data($w,encrypt) \
         -command [list compose::encrypt_changed $w]
+    # The tooltips of Sign and Encrypt are set in compose::sign_default
     if {[syscheck::have gpg]} {
         pack $w.tb.encrypt -side right -padx {4 0}
         pack $w.tb.sign -side right -padx {8 0}

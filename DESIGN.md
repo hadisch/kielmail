@@ -365,7 +365,9 @@ Von oben nach unten:
    speichern (Abschnitt 23); rechts
    Signieren und Verschlüsseln (Umschaltknöpfe, nur wenn `gpg`
    installiert ist) und „Im externen Editor bearbeiten“ (nur wenn ein
-   externer Editor eingestellt ist).
+   externer Editor eingestellt ist). Diese drei Knöpfe rechts zeigen nur
+   ihr Symbol, ihr Name steht im Tooltip. So passt die Leiste in die
+   Standardbreite des Fensters.
 2. **Kopffelder:**
    - Von: Auswahlliste der Konten. Bei Antworten ist das Konto
      vorgewählt, auf dem die beantwortete Mail eingegangen ist.
