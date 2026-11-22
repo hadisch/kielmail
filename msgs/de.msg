@@ -375,6 +375,8 @@
 
 # --- Actions on conversations (lib/convops.tcl) ---
 ::msgcat::mcset de "The conversation is already in the archive." "Die Unterhaltung ist schon im Archiv."
+::msgcat::mcset de "Archive the selected conversation?" "Ausgewählte Unterhaltung archivieren?"
+::msgcat::mcset de "Archive the %d selected conversations?" "%d ausgewählte Unterhaltungen archivieren?"
 ::msgcat::mcset de "The action failed: %s" "Die Aktion ist fehlgeschlagen: %s"
 ::msgcat::mcset de "This account has no trash folder. Please choose one in \"Edit accounts\", tab \"Folders\"." "Dieses Konto hat keinen Papierkorb. Bitte unter „Konten bearbeiten“, Reiter „Ordner“, einen wählen."
 ::msgcat::mcset de "Delete for ever" "Endgültig löschen"

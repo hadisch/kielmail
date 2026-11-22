@@ -68,6 +68,27 @@ proc convops::job {} {
 }
 
 proc convops::archive {}     { start archive }
+
+# Key "a": ask first, the default answer is "no" (DESIGN.md, section 16)
+proc convops::archive_asking {} {
+    set job [job]
+    if {$job eq ""} {
+        return
+    }
+    # The third value of the job holds one entry per conversation
+    set count [llength [lindex $job 2]]
+    if {$count == 1} {
+        set question [mc "Archive the selected conversation?"]
+    } else {
+        set question [mc "Archive the %d selected conversations?" $count]
+    }
+    set reply [tk_messageBox -parent . -icon question -type yesno -default no \
+        -title [mc "Archive"] -message $question]
+    if {$reply eq "yes"} {
+        start archive                    ;# looks up the selection again
+    }
+}
+
 proc convops::delete {}      { start delete }
 proc convops::toggle_read {} { start toggle_read }
 proc convops::toggle_star {} { start toggle_star }

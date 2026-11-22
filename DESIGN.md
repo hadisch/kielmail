@@ -1003,7 +1003,10 @@ schließen. Beenden nur mit `Strg+Q` oder über das Menü.
   (lokaler Maildir-Ordner mit `cur`, `new`, `tmp`). mbsync legt ihn
   beim nächsten Abruf auf dem Server an. Dafür enthält die erzeugte
   mbsync-Konfiguration `Create Both`, `Remove Both` und `Expunge Both`.
-- Kein Bestätigungsdialog. Die Mail verschwindet sofort aus der Liste.
+- **Rückfrage nur bei der Taste `a`**, denn sie trifft man leicht aus
+  Versehen: „Ausgewählte Unterhaltung archivieren?“, bei Mehrfachauswahl
+  mit der Anzahl. Voreinstellung „Nein“. Menü und Knopf archivieren ohne
+  Rückfrage. Danach verschwindet die Mail sofort aus der Liste.
 - **In der Liste** (mittlere Spalte) archiviert `a` die **ganze
   Unterhaltung**: alle ihre Mails im aktuellen Ordner, jede in den
   Jahresordner ihres eigenen Datums. Eigene Antworten bleiben im
@@ -1620,6 +1623,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Start über das Anwendungsmenü ohne Terminal (Abschnitt 22)
 - [x] Speicherbelegung: Punkt vor dem Kontonamen, Limit nur vom Server (Abschnitt 18)
 - [x] Größe von Anhängen: Grenze für alle Konten, Rückfrage beim Anhängen oder Senden (Abschnitt 8)
+- [x] Archivieren: Rückfrage nur bei der Taste `a` (Abschnitt 16)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

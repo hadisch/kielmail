@@ -95,6 +95,10 @@ proc keys::init {} {
         }
     }
 
+    # The key "a" is easy to hit by mistake, so unlike the menu and the
+    # toolbar button it asks first (DESIGN.md, section 16)
+    bind MailKeys <Key-a> "action::archive_key; break"
+
     # A binding for "a" also matches Ctrl+A and Alt+A: copying with Ctrl+C
     # would change the folder and Ctrl+A would archive. Tk always takes the
     # most exact binding, so these combinations get one of their own that

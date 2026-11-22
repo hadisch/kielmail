@@ -45,7 +45,8 @@ proc action::page_down {}   { cardview::page_down }     ;# Space
 
 # --- Actions on the selected conversation (lib/convops.tcl) -----------------------
 
-proc action::archive {}     { convops::archive }        ;# a
+proc action::archive {}     { convops::archive }        ;# menu, toolbar
+proc action::archive_key {} { convops::archive_asking } ;# a
 proc action::delete {}      { convops::delete }         ;# d, Del
 proc action::toggle_read {} { convops::toggle_read }    ;# N
 proc action::toggle_star {} { convops::toggle_star }    ;# F
