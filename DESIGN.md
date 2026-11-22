@@ -1456,8 +1456,10 @@ hinreichend getestet ist.
 
 ### Anwendungsmenü
 
-- `kielmail.desktop` ist eine Vorlage mit dem Platzhalter `@ROOT@`, denn eine
-  `.desktop`-Datei braucht feste Pfade und das Repo kann überall liegen.
+- `kielmail.desktop` ist eine Vorlage mit den Platzhaltern `@ROOT@` und
+  `@EXEC@`, denn eine `.desktop`-Datei braucht feste Pfade und das Repo kann
+  überall liegen. `@EXEC@` bekommt nur Anführungszeichen, wenn der Pfad sie
+  braucht, denn `xdg-mime` versteht sie nicht.
 - `sh tools/install-desktop.sh` setzt den echten Pfad ein und schreibt nach
   `~/.local/share/applications/`. Ein vorhandener Eintrag wird als `.bak`
   gesichert. `Terminal=false`: KielMail startet ohne Terminal.
@@ -1467,6 +1469,27 @@ hinreichend getestet ist.
   erzeugt mit `rsvg-convert` als `images/kielmail-icon-256.png` und `-48.png`.
   Es gilt auch für Titel- und Taskleiste; in der Werkzeugleiste und bei
   „Über KielMail“ bleibt das breite Logo.
+
+### Standard-Mailprogramm
+
+- `kielmail.desktop` meldet KielMail mit
+  `MimeType=x-scheme-handler/mailto;` und `%u` als Programm für `mailto:`
+  an. Das macht es nur zur Auswahl, nicht zum Standard.
+- **Festgelegt wird nur auf ausdrücklichen Wunsch:** Der Knopf „Als
+  Standard-Mailprogramm festlegen“ unter Bearbeiten → Einstellungen ruft
+  `xdg-mime default` auf und wirkt sofort. Fehlt der aktuelle Menüeintrag,
+  nennt KielMail den Befehl `sh tools/install-desktop.sh`. Liegt KielMail in
+  einem Ordner mit Leerzeichen, kann `xdg-mime` die Festlegung nicht
+  bestätigen, dann erscheint eine Meldung.
+- Beim Start nimmt KielMail einen `mailto:`-Link als Argument entgegen.
+  **Läuft es schon**, schreibt der neue Prozess den Link in eine Named Pipe
+  und endet, bevor Tk geladen wird. Das laufende Programm öffnet das
+  Schreibfenster.
+- Die Pipe liegt in `$XDG_RUNTIME_DIR/kielmail-pipe/` (ersatzweise unter
+  `~/.cache`), der Ordner hat die Rechte `0700`. Sie wird nicht blockierend
+  geöffnet, eine nach einem Absturz übrige Pipe hält den Start also nicht auf.
+- Links sind Daten: nur eine Zeile, höchstens 2000 Zeichen, nur `mailto:`.
+  Wie bei Links in Mails werden nur **An und Betreff** übernommen.
 
 ### Courier Prime
 
@@ -1624,6 +1647,8 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Speicherbelegung: Punkt vor dem Kontonamen, Limit nur vom Server (Abschnitt 18)
 - [x] Größe von Anhängen: Grenze für alle Konten, Rückfrage beim Anhängen oder Senden (Abschnitt 8)
 - [x] Archivieren: Rückfrage nur bei der Taste `a` (Abschnitt 16)
+- [x] Standard-Mailprogramm: Anmeldung, Named Pipe, Knopf in den Einstellungen (Abschnitt 22)
+- [ ] Dialog „Einstellungen“ ist rund 790 Pixel hoch und passt nicht auf Bildschirme mit 768 Pixeln: Reiter oder andere Aufteilung?
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

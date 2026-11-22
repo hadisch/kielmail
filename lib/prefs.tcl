@@ -1,7 +1,7 @@
 # KielMail - dialog "Preferences" (Ctrl+,, DESIGN.md, sections 8 and 11)
 #
-# Four groups: where a reply is written, the language, the size of
-# attachments, the external editor.
+# Five groups: where a reply is written, the language, the size of
+# attachments, the default mail program, the external editor.
 #
 # Usage:
 #   prefs::show
@@ -76,6 +76,17 @@ proc prefs::show {} {
     grid columnconfigure $a 3 -weight 1
     pack $a -fill x -pady {0 10}
 
+    # --- Default mail program: changed only by this button ---
+    set m $d.f.default
+    ttk::labelframe $m -text [mc "Default mail program"] -padding 10
+    ttk::label $m.state -style Muted.TLabel -wraplength 430 -justify left
+    ttk::button $m.set -text [mc "Set as default mail program"] \
+        -command prefs::make_default
+    pack $m.state -anchor w
+    pack $m.set -anchor w -pady {6 0}
+    pack $m -fill x -pady {0 10}
+    show_default
+
     # --- External editor ---
     set e $d.f.editor
     ttk::labelframe $e -text [mc "External editor"] -padding 10
@@ -141,6 +152,30 @@ proc prefs::save {} {
     destroy $d
     compose::external_changed            ;# show or hide the button
     mainwindow::status [mc "The preferences were saved."]
+}
+
+# --- Default mail program ------------------------------------------------------------
+
+# Show whether KielMail is the default; then the button is not needed
+proc prefs::show_default {} {
+    set m .prefs.f.default
+    if {[mailto::is_default]} {
+        $m.state configure -text [mc "KielMail is the default mail program."]
+        $m.set state disabled
+    } else {
+        $m.state configure -text [mc "KielMail is not the default mail program."]
+        $m.set state !disabled
+    }
+}
+
+# The button: takes effect at once, independent of "Save" and "Cancel"
+proc prefs::make_default {} {
+    set problem [mailto::make_default]
+    if {$problem ne ""} {
+        tk_messageBox -parent .prefs -icon warning \
+            -title [mc "Default mail program"] -message $problem
+    }
+    show_default
 }
 
 # --- Language ------------------------------------------------------------------------

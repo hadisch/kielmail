@@ -1,0 +1,197 @@
+# KielMail - default mail program: mailto: links from outside
+# (DESIGN.md, section 22, "Standard-Mailprogramm")
+#
+# The desktop starts "kielmail.tcl mailto:...". If KielMail is running
+# already, the new process writes the link into a private named pipe and
+# ends at once; the running program opens the compose window.
+#
+# A link from outside is data. It is only passed on as text, and
+# links::mailto takes nothing from it but "To" and "Subject".
+#
+# Usage:
+#   mailto::link_from_args $argv   ;# the link among the arguments, or ""
+#   mailto::hand_over <link>       ;# 1 if a running KielMail took it
+#   mailto::listen                 ;# receive links from now on
+#   mailto::open_link <link>       ;# open the compose window
+#   mailto::is_default             ;# 1 if KielMail is the default program
+#   mailto::make_default           ;# "" if it worked, otherwise the problem
+
+namespace eval mailto {
+    variable channel ""                 ;# open pipe while listening
+    variable max_length 2000            ;# fits into one atomic pipe write
+    variable scheme x-scheme-handler/mailto
+    variable entry kielmail.desktop
+}
+
+# 1 if the text is a usable link: starts with mailto:, one line, not too long
+proc mailto::is_link {text} {
+    variable max_length
+    return [expr {[string length $text] <= $max_length
+        && [regexp -nocase {^mailto:} $text]
+        && ![regexp {[[:cntrl:]]} $text]}]
+}
+
+# The first usable link among the program arguments, or ""
+proc mailto::link_from_args {arguments} {
+    foreach argument $arguments {
+        if {[is_link $argument]} {
+            return $argument
+        }
+    }
+    return ""
+}
+
+# --- Named pipe -----------------------------------------------------------------
+
+# Path of the pipe in a folder only we can use. "" if that is not possible.
+proc mailto::pipe_path {} {
+    # Normally the private runtime folder of the session
+    set base [file join $::env(HOME) .cache]
+    if {[info exists ::env(XDG_RUNTIME_DIR)] && [file isdirectory $::env(XDG_RUNTIME_DIR)]} {
+        set base $::env(XDG_RUNTIME_DIR)
+    }
+    set folder [file join $base kielmail-pipe]
+    if {[catch {
+        file mkdir $folder
+        # "file type" does not follow links: a symbolic link is refused
+        set usable [expr {[file type $folder] eq "directory" && [file owned $folder]}]
+        if {$usable} {
+            file attributes $folder -permissions 0700
+        }
+    }] || !$usable} {
+        return ""
+    }
+    return [file join $folder mailto]
+}
+
+# Open the pipe for writing, or "" if no KielMail is reading it. NONBLOCK
+# matters: without it, a pipe left over from a crash would hang forever.
+proc mailto::connect {} {
+    set path [pipe_path]
+    if {$path eq "" || [catch {file type $path} type] || $type ne "fifo"} {
+        return ""
+    }
+    if {[catch {open $path {WRONLY NONBLOCK}} pipe]} {
+        return ""                        ;# nobody is reading
+    }
+    fconfigure $pipe -encoding utf-8 -translation lf
+    return $pipe
+}
+
+# Give the link to a running KielMail. Returns 1 if that worked.
+proc mailto::hand_over {link} {
+    set pipe [connect]
+    if {$pipe eq ""} {
+        return 0
+    }
+    set sent [expr {![catch {puts $pipe $link; flush $pipe}]}]
+    catch {close $pipe}
+    return $sent
+}
+
+# Receive links, unless another running KielMail does that already
+proc mailto::listen {} {
+    variable channel
+    set other [connect]
+    if {$other ne ""} {
+        close $other
+        return
+    }
+    set path [pipe_path]
+    if {$path eq ""} {
+        return                           ;# KielMail works without it
+    }
+    if {![file exists $path] && [catch {exec mkfifo -m 600 $path}]} {
+        return
+    }
+    if {[catch {file type $path} type] || $type ne "fifo"} {
+        return                           ;# something else has this name
+    }
+    # RDWR: the pipe stays open when a writer ends, so there is no end of file
+    if {[catch {open $path {RDWR NONBLOCK}} channel]} {
+        set channel ""
+        return
+    }
+    fconfigure $channel -blocking 0 -encoding utf-8 -translation lf
+    fileevent $channel readable mailto::readable
+}
+
+# Something arrived in the pipe: take all complete lines
+proc mailto::readable {} {
+    variable channel
+    while {[gets $channel line] >= 0} {
+        if {[is_link $line]} {
+            # Later, so that a dialog does not block this handler
+            after idle [list mailto::open_link $line]
+        }
+    }
+}
+
+# Open the compose window for a link from outside
+proc mailto::open_link {link} {
+    # Only mailto: here: links::follow would open anything else in the browser
+    if {![is_link $link] || [links::mailto $link] eq ""} {
+        mainwindow::status [mc "This mailto link is not valid."] error
+        return
+    }
+    links::follow $link
+    # The newest compose window to the front
+    set windows [compose::windows]
+    if {[llength $windows] > 0} {
+        raise [lindex $windows end]
+    }
+}
+
+# --- Default mail program -------------------------------------------------------
+
+# 1 if the desktop opens mailto: links with KielMail
+proc mailto::is_default {} {
+    variable scheme
+    variable entry
+    if {[auto_execok xdg-mime] eq ""
+            || [catch {exec xdg-mime query default $scheme 2>/dev/null} current]} {
+        return 0
+    }
+    return [expr {[string trim $current] eq $entry}]
+}
+
+# 1 if the installed menu entry is there, current and points to this KielMail
+proc mailto::entry_ready {} {
+    variable scheme
+    variable entry
+    set data_home [file join $::env(HOME) .local share]
+    if {[info exists ::env(XDG_DATA_HOME)] && $::env(XDG_DATA_HOME) ne ""} {
+        set data_home $::env(XDG_DATA_HOME)
+    }
+    if {[catch {
+        set fd [open [file join $data_home applications $entry]]
+        set text [read $fd]
+        close $fd
+    }]} {
+        return 0
+    }
+    # The path has quotation marks only if it needs them (install-desktop.sh)
+    return [expr {[string first $scheme $text] >= 0
+        && ([string first "Exec=$::root/kielmail.tcl %u" $text] >= 0
+            || [string first "Exec=\"$::root/kielmail.tcl\" %u" $text] >= 0)}]
+}
+
+# Make KielMail the default. Only called by the button in the preferences.
+# Returns "" if it worked, otherwise a text for the user.
+proc mailto::make_default {} {
+    variable scheme
+    variable entry
+    if {[auto_execok xdg-mime] eq ""} {
+        return [mc "The program xdg-mime (package xdg-utils) is not installed."]
+    }
+    if {![entry_ready]} {
+        return [mc "KielMail is not in the application menu yet, or its entry is out of date. Please run this once in the KielMail folder:\n\nsh tools/install-desktop.sh"]
+    }
+    if {[catch {exec xdg-mime default $entry $scheme 2>@1} result]} {
+        return [mc "KielMail could not be set as the default mail program: %s" $result]
+    }
+    if {![is_default]} {
+        return [mc "KielMail could not be set as the default mail program: %s" [mc "The desktop did not accept the setting."]]
+    }
+    return ""
+}

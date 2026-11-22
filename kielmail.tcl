@@ -24,6 +24,14 @@ set root [file dirname [file normalize [info script]]]
 source -encoding utf-8 [file join $root lib settings.tcl]
 settings::load
 
+# mailto: links from the desktop, handed over to a running KielMail
+source -encoding utf-8 [file join $root lib mailto.tcl]
+set start_link [mailto::link_from_args $argv]
+# A running KielMail took the link: no second program is needed
+if {$start_link ne "" && [mailto::hand_over $start_link]} {
+    exit 0
+}
+
 # Translations with msgcat, provides [mc ...]
 source -encoding utf-8 [file join $root lib i18n.tcl]
 i18n::init [file join $root msgs] [settings::get general language]
@@ -177,3 +185,9 @@ exteditor::cleanup
 after idle fetch::start
 # Contacts: changed addresses at once, then every account in its interval
 after 3000 carddav::start
+# Receive mailto: links from now on
+mailto::listen
+# Started by a mailto: link: open its compose window
+if {$start_link ne ""} {
+    after idle [list mailto::open_link $start_link]
+}

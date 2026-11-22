@@ -47,6 +47,11 @@ Er schreibt `~/.local/share/applications/kielmail.desktop` mit dem Pfad
 dieses Ordners und sichert einen vorhandenen Eintrag als `.bak`. Wird der
 Ordner verschoben, den Befehl einfach noch einmal ausführen.
 
+Der Eintrag meldet KielMail auch als Programm für `mailto:`-Links an. Zum
+Standard wird es erst über den Knopf unter Bearbeiten → Einstellungen.
+Wer KielMail schon vor Version 0.14.0 eingetragen hat, führt den Befehl
+dafür einmal neu aus.
+
 ## Abhängigkeiten
 
 Beim Start prüft KielMail, welche Programme vorhanden sind.

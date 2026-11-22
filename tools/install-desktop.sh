@@ -21,6 +21,15 @@ case "$root" in
         ;;
 esac
 
+# Quotation marks in "Exec" only where the path needs them: xdg-mime does
+# not understand them and would then ignore KielMail as default program
+program="$root/kielmail.tcl"
+case "$root" in
+    *[[:space:]\'\<\>~\;\*\?\#\(\)]*)
+        program="\"$program\""
+        ;;
+esac
+
 folder="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 target="$folder/kielmail.desktop"
 mkdir -p "$folder"
@@ -32,7 +41,7 @@ if [ -e "$target" ]; then
 fi
 
 # Write to a temporary file first, so that the entry is never half-written
-sed "s|@ROOT@|$root|g" "$root/kielmail.desktop" > "$target.tmp"
+sed -e "s|@EXEC@|$program|" -e "s|@ROOT@|$root|g" "$root/kielmail.desktop" > "$target.tmp"
 mv "$target.tmp" "$target"
 
 # Not every desktop has this tool, and it is not needed for the entry to work
