@@ -33,7 +33,7 @@ namespace eval accdlg {
 
     # Account keys shown 1:1 in an entry, radio button or checkbutton
     variable fields {
-        name sender_name address
+        name sender_name address quota_mb
         imap_server imap_port imap_security imap_user
         smtp_server smtp_port smtp_security smtp_user
         gpg_sign carddav_url carddav_user carddav_minutes
@@ -178,6 +178,15 @@ proc accdlg::tab_general {t} {
     ttk::label $t.fetch.l -text [mc "minutes"]
     pack $t.fetch.auto $t.fetch.min $t.fetch.l -side left -padx {0 6}
     grid $t.fetch -row 3 -column 0 -columnspan 2 -sticky w -pady {12 3}
+
+    # Optional storage limit; empty = the value of the server (section 18)
+    ttk::frame $t.quota
+    ttk::entry $t.quota.mb -width 8 -textvariable ::accdlg::form(quota_mb)
+    ttk::label $t.quota.l -text [mc "MB"]
+    pack $t.quota.mb $t.quota.l -side left -padx {0 6}
+    row $t 4 [mc "Storage limit"] $t.quota
+    grid [note $t.quotanote [mc "Optional. If empty, the limit of the server is used."]] \
+        -row 5 -column 1 -sticky w
 
     # The user names follow the address (DESIGN.md, section 13)
     trace add variable ::accdlg::form(address) write accdlg::address_changed
@@ -658,6 +667,11 @@ proc accdlg::save {} {
     }
     foreach id $keep {
         set problems [accounts::check $id]
+        # Checked here and not in accounts::check: a wrong limit must not
+        # stop the account from fetching mail
+        if {![accounts::valid_quota [accounts::get $id quota_mb]]} {
+            lappend problems [mc "The storage limit must be a whole number above 0 or empty."]
+        }
         set new_pw [expr {[info exists passwords($id)] ? $passwords($id) : ""}]
         if {$new_pw eq "" && [old_password $id] eq ""} {
             lappend problems [mc "No password has been entered."]

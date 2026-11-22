@@ -39,7 +39,7 @@ proc tooltip::show {w text where} {
     toplevel $t -background [theme::color border]   ;# 1 pixel border line
     wm overrideredirect $t 1
     label $t.l -text $text -background [theme::color field] \
-        -foreground [theme::color fg] -padx 6 -pady 2
+        -foreground [theme::color fg] -padx 6 -pady 2 -justify left
     pack $t.l -padx 1 -pady 1
 
     if {$where eq "pointer"} {

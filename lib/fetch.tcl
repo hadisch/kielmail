@@ -163,6 +163,7 @@ proc fetch::done {id} {
     # First successful fetch: recipients of the sent folder (once per account)
     if {![info exists errors($id)]} {
         contacts::collect_once $id
+        quota::refresh $id               ;# storage used, in the background
     }
     # Commands waiting for this fetch (fetch::then). Called as a command
     # with its arguments, never evaluated as a script.

@@ -36,8 +36,9 @@ proc foldertree::fill {} {
     $tv delete [$tv children {}]
     foreach id [accounts::ids] {
         # Accounts are open, other rows closed, unless known from before
+        # The image is the dot of the storage display (quota.tcl)
         $tv insert {} end -id account:$id -text [accounts::get $id name] \
-            -tags account -open 1
+            -image [quota::image $id] -tags account -open 1
         fill_account $id
     }
     if {[llength [$tv children {}]] == 0} {
@@ -246,9 +247,15 @@ proc foldertree::account_tip {tv x y} {
     tooltip::hide
     if {[string match account:* $item]} {
         set id [string range $item 8 end]          ;# text after "account:"
-        set address [accounts::get $id address]
-        if {$address ne ""} {
-            tooltip::schedule $tv $address pointer
+        # Address and, if known, the storage used; empty parts are left out
+        set lines {}
+        foreach line [list [accounts::get $id address] [quota::tip $id]] {
+            if {$line ne ""} {
+                lappend lines $line
+            }
+        }
+        if {[llength $lines] > 0} {
+            tooltip::schedule $tv [join $lines \n] pointer
         }
     }
 }

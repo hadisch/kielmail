@@ -17,6 +17,8 @@ secret-tool, gpg) unter einer Oberfläche, statt sie nachzubauen.
   und aus einem CardDAV-Adressbuch.
 - **GnuPG:** Signaturen prüfen, entschlüsseln, signieren und verschlüsseln
   (PGP/MIME).
+- **Speicher:** farbiger Punkt vor dem Kontonamen zeigt die Belegung des
+  Postfachs, die genauen Werte stehen im Tooltip.
 - **Bedienung:** vollständig per Tastatur wie bei Mutt (Übersicht mit `?`),
   heller und dunkler Modus, Deutsch und Englisch.
 
@@ -62,6 +64,7 @@ Hilfe → Systemprüfung zeigt jederzeit den Stand.
 | `w3m`         | `w3m`             | `w3m`              | reine HTML-Mails nur im Browser              |
 | `gpg`         | `gnupg`           | `gnupg`            | kein Signieren und Verschlüsseln             |
 | `xdg-open`    | `xdg-utils`       | `xdg-utils`        | kein „Im Browser öffnen“, keine Anhänge öffnen |
+| `curl`        | `curl`            | `curl`             | keine Anzeige der Speicherbelegung           |
 
 Paketnamen geprüft am 20.11.2026: Debian 13 (Paketinhalte), Arch
 (Dateidatenbank von core/extra, AUR) und Artix (packages.artixlinux.org).
@@ -70,13 +73,13 @@ mblaze gibt es für Arch und Artix nur im AUR.
 Debian, alles auf einmal:
 
 ```bash
-sudo apt install isync msmtp mblaze libsecret-tools notmuch khard vdirsyncer w3m gnupg xdg-utils
+sudo apt install isync msmtp mblaze libsecret-tools notmuch khard vdirsyncer w3m gnupg xdg-utils curl
 ```
 
 Arch / Artix (mblaze zusätzlich aus dem AUR):
 
 ```bash
-sudo pacman -S isync msmtp libsecret notmuch-runtime khard vdirsyncer w3m gnupg xdg-utils
+sudo pacman -S isync msmtp libsecret notmuch-runtime khard vdirsyncer w3m gnupg xdg-utils curl
 ```
 
 ## Lizenzen

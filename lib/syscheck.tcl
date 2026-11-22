@@ -28,6 +28,7 @@ namespace eval syscheck {
         w3m         {w3m}                     0 w3m             w3m           "Messages that contain only HTML can only be viewed with \"Open in browser\""
         gpg         {gpg}                     0 gnupg           gnupg         "No signing and encryption"
         xdg-open    {xdg-open}                0 xdg-utils       xdg-utils     "\"Open in browser\" and opening attachments are not available"
+        curl        {curl}                    0 curl            curl          "The storage used by an account is not shown"
     }
     variable found          ;# found(<name>) = 1 if installed, else 0
     array set found {}

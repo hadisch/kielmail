@@ -61,6 +61,8 @@ source -encoding utf-8 [file join $root lib accountdialog.tcl]
 source -encoding utf-8 [file join $root lib accountcheck.tcl]
 # Local mail folders of an account and their roles
 source -encoding utf-8 [file join $root lib folders.tcl]
+# Storage used by an account, asked from the server with curl
+source -encoding utf-8 [file join $root lib quota.tcl]
 # Left column: accounts and folders
 source -encoding utf-8 [file join $root lib foldertree.tcl]
 # Conversations of a folder (mthread, mscan, mshow)
