@@ -185,7 +185,8 @@ proc accdlg::tab_general {t} {
     ttk::label $t.quota.l -text [mc "MB"]
     pack $t.quota.mb $t.quota.l -side left -padx {0 6}
     row $t 4 [mc "Storage limit"] $t.quota
-    grid [note $t.quotanote [mc "Optional. If empty, the limit of the server is used."]] \
+    # The used storage always comes from the server, also with an own limit
+    grid [note $t.quotanote [mc "Optional. If empty, the limit of the server is used. Not every server reports the storage used. Then no dot is shown, even with a limit entered here."]] \
         -row 5 -column 1 -sticky w
 
     # The user names follow the address (DESIGN.md, section 13)

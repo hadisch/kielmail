@@ -1201,7 +1201,9 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
   jedem erfolgreichen Abruf des Kontos. Das Passwort geht über die
   Standardeingabe an `curl`, nie als Argument.
 - Das **Limit** kommt vom Server. Ein Wert im Feld „Speicherlimit“
-  (Reiter „Allgemein“) hat Vorrang.
+  (Reiter „Allgemein“) hat Vorrang. Die Belegung kommt immer vom Server.
+  Der Hinweis unter dem Feld sagt deshalb, dass ohne Meldung des Servers
+  auch mit eingetragenem Limit kein Punkt erscheint.
 - **Keine Daten** (Server ohne `QUOTA`, Abfrage fehlgeschlagen, `curl`
   fehlt): kein Punkt, sonst keine Einschränkung. Der Name bleibt an
   derselben Stelle, das Bild ist dann durchsichtig.

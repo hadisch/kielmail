@@ -520,7 +520,7 @@
 ::msgcat::mcset de "This text is still open in the external editor. Close this window anyway? Changes in the editor are then lost." "Dieser Text ist noch im externen Editor geöffnet. Dieses Fenster trotzdem schließen? Änderungen im Editor gehen dann verloren."
 ::msgcat::mcset de "MB" "MB"
 ::msgcat::mcset de "Storage limit" "Speicherlimit"
-::msgcat::mcset de "Optional. If empty, the limit of the server is used." "Optional. Ist das Feld leer, gilt das Limit des Servers."
+::msgcat::mcset de "Optional. If empty, the limit of the server is used. Not every server reports the storage used. Then no dot is shown, even with a limit entered here." "Optional. Ist das Feld leer, gilt das Limit des Servers. Nicht jeder Server meldet die Belegung. Dann erscheint kein Punkt, auch nicht mit eingetragenem Limit."
 ::msgcat::mcset de "The storage limit must be a whole number above 0 or empty." "Das Speicherlimit muss eine ganze Zahl über 0 oder leer sein."
 ::msgcat::mcset de "Storage: %d%% used (%d of %d MB)" "Speicher: %d %% belegt (%d von %d MB)"
 ::msgcat::mcset de "The storage used by an account is not shown" "Die Speicherbelegung der Konten wird nicht angezeigt"
