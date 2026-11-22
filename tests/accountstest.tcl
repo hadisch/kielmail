@@ -110,8 +110,13 @@ set fd [open [toolconf::msmtprc]];  set msmtp  [read $fd]; close $fd
 expect "mbsync PassCmd" [regexp {PassCmd "secret-tool lookup service kielmail account test@example.org"} $mbsync] 1
 expect "msmtp STARTTLS" [regexp {tls_starttls on} $msmtp] 1
 expect "no password in files" [string first $pw "$mbsync$msmtp"] -1
-# msmtp itself must accept the file (syntax check, no connection)
-expect "msmtp reads its file" [catch {exec msmtp -C [toolconf::msmtprc] -a $id -P </dev/null}] 0
+# msmtp itself must accept the file (syntax check, no connection). It asks
+# the keyring for the password, so without a usable keyring this is skipped.
+if {$err eq ""} {
+    expect "msmtp reads its file" [catch {exec msmtp -C [toolconf::msmtprc] -a $id -P </dev/null}] 0
+} else {
+    puts "skip    msmtp reads its file (keyring not available)"
+}
 puts "\n--- mbsyncrc ---\n$mbsync\n--- msmtprc ---\n$msmtp"
 
 # --- Remove the account ---
