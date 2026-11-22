@@ -398,6 +398,9 @@ Von oben nach unten:
   aus `lib/exteditor.tcl`, jeweils mit den Optionen, die es auf das Ende
   des Editors warten lassen. Aufruf ohne Shell, mit einzelnen Argumenten,
   die Datei als letztes Argument.
+- Der Dialog „Einstellungen“ hat drei Reiter: **Allgemein** (Sprache,
+  Standard-Mailprogramm), **Schreiben** (Antworten, Anhänge) und **Editor**
+  (externer Editor). Bei einem Fehler zeigt er den Reiter des Feldes.
 - Der Dialog „Einstellungen“ prüft beim Speichern, ob der Befehl lesbar
   und vorhanden ist und ob es bei Bedarf ein Terminal gibt. Sonst bleibt
   er mit einer Meldung offen.
@@ -1656,7 +1659,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Größe von Anhängen: Grenze für alle Konten, Rückfrage beim Anhängen oder Senden (Abschnitt 8)
 - [x] Archivieren: Rückfrage nur bei der Taste `a` (Abschnitt 16)
 - [x] Standard-Mailprogramm: Anmeldung, Named Pipe, Knopf in den Einstellungen (Abschnitt 22)
-- [ ] Dialog „Einstellungen“ ist rund 790 Pixel hoch und passt nicht auf Bildschirme mit 768 Pixeln: Reiter oder andere Aufteilung?
+- [x] Dialog „Einstellungen“ in drei Reitern, passt auch auf kleine Bildschirme (Abschnitt 8)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

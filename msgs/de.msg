@@ -504,6 +504,7 @@
 ::msgcat::mcset de "Language" "Sprache"
 ::msgcat::mcset de "Automatic (from the system)" "Automatisch (vom System)"
 ::msgcat::mcset de "A new language takes effect the next time KielMail starts." "Eine neue Sprache gilt ab dem nächsten Start von KielMail."
+::msgcat::mcset de "Editor" "Editor"
 ::msgcat::mcset de "Default mail program" "Standard-Mailprogramm"
 ::msgcat::mcset de "Set as default mail program" "Als Standard-Mailprogramm festlegen"
 ::msgcat::mcset de "KielMail is the default mail program." "KielMail ist das Standard-Mailprogramm."

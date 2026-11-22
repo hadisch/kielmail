@@ -1,7 +1,9 @@
 # KielMail - dialog "Preferences" (Ctrl+,, DESIGN.md, sections 8 and 11)
 #
-# Five groups: where a reply is written, the language, the size of
-# attachments, the default mail program, the external editor.
+# Three tabs, so that the dialog also fits on small screens:
+#   General   language, default mail program
+#   Writing   where a reply is written, size of attachments
+#   Editor    external editor
 #
 # Usage:
 #   prefs::show
@@ -17,7 +19,7 @@ proc prefs::show {} {
     set d .prefs
     if {[winfo exists $d]} {
         raise $d
-        focus $d.f.editor.command
+        focus $d.f.tabs
         return
     }
     # Above the window it was called from (also a compose window)
@@ -42,8 +44,18 @@ proc prefs::show {} {
     ttk::frame $d.f -padding 14
     pack $d.f -fill both -expand 1
 
-    # --- Replies ---
-    set r $d.f.reply
+    # --- Tabs ---
+    set tabs $d.f.tabs
+    ttk::notebook $tabs
+    ttk::notebook::enableTraversal $tabs ;# Ctrl+Tab changes the tab
+    foreach {name title} [list general [mc "General"] writing [mc "Writing"] editor [mc "Editor"]] {
+        ttk::frame $tabs.$name -padding 10
+        $tabs add $tabs.$name -text $title
+    }
+    pack $tabs -fill both -expand 1
+
+    # --- Tab "Writing": replies ---
+    set r $tabs.writing.reply
     ttk::labelframe $r -text [mc "Replies"] -padding 10
     ttk::radiobutton $r.below -text [mc "Write below the quote"] \
         -variable ::prefs::form(reply) -value below
@@ -52,8 +64,8 @@ proc prefs::show {} {
     pack $r.below $r.above -anchor w -pady 1
     pack $r -fill x -pady {0 10}
 
-    # --- Language ---
-    set l $d.f.language
+    # --- Tab "General": language ---
+    set l $tabs.general.language
     ttk::labelframe $l -text [mc "Language"] -padding 10
     ttk::combobox $l.choice -state readonly -width 30 \
         -textvariable ::prefs::form(language) -values [language_labels]
@@ -63,8 +75,8 @@ proc prefs::show {} {
     pack $l.hint -anchor w -pady {6 0}
     pack $l -fill x -pady {0 10}
 
-    # --- Size of attachments (valid for all accounts) ---
-    set a $d.f.attachments
+    # --- Tab "Writing": size of attachments (valid for all accounts) ---
+    set a $tabs.writing.attachments
     ttk::labelframe $a -text [mc "Attachments"] -padding 10
     ttk::label $a.llimit -text [mc "Ask above:"] -padding {0 0 8 0}
     ttk::entry $a.limit -width 7 -textvariable ::prefs::form(limit)
@@ -74,21 +86,21 @@ proc prefs::show {} {
     grid $a.llimit $a.limit $a.unit -sticky w
     grid $a.hint - - - -sticky w -pady {6 0}
     grid columnconfigure $a 3 -weight 1
-    pack $a -fill x -pady {0 10}
+    pack $a -fill x
 
-    # --- Default mail program: changed only by this button ---
-    set m $d.f.default
+    # --- Tab "General": default mail program, changed only by this button ---
+    set m $tabs.general.default
     ttk::labelframe $m -text [mc "Default mail program"] -padding 10
     ttk::label $m.state -style Muted.TLabel -wraplength 430 -justify left
     ttk::button $m.set -text [mc "Set as default mail program"] \
         -command prefs::make_default
     pack $m.state -anchor w
     pack $m.set -anchor w -pady {6 0}
-    pack $m -fill x -pady {0 10}
+    pack $m -fill x
     show_default
 
-    # --- External editor ---
-    set e $d.f.editor
+    # --- Tab "Editor": external editor ---
+    set e $tabs.editor.external
     ttk::labelframe $e -text [mc "External editor"] -padding 10
     ttk::label $e.note -style Muted.TLabel -wraplength 430 -justify left \
         -text [mc "You normally write in KielMail's own editor. Enter a command only if you also want to use another program. Without a command KielMail never starts one."]
@@ -117,8 +129,15 @@ proc prefs::show {} {
     bind $d <Escape> prefs::cancel
     ::tk::PlaceWindow $d widget $parent
     tkwait visibility $d
-    focus $e.command
+    focus $tabs                          ;# arrow keys change the tab
     grab $d
+}
+
+# Show the tab of a field with a problem and put the cursor there
+proc prefs::show_field {tab field} {
+    .prefs.f.tabs select .prefs.f.tabs.$tab
+    update idletasks                     ;# a hidden field cannot get the focus
+    focus $field
 }
 
 # Check and save. On a problem the dialog stays open with its values.
@@ -130,7 +149,7 @@ proc prefs::save {} {
     if {$limit ne "" && ![attach::valid_limit $limit]} {
         tk_messageBox -parent $d -icon warning -title [mc "Preferences"] \
             -message [mc "Please enter the size of attachments as a whole number of MB, or leave it empty."]
-        focus $d.f.attachments.limit
+        show_field writing $d.f.tabs.writing.attachments.limit
         return
     }
     # One line in the settings file, whatever was pasted
@@ -138,7 +157,7 @@ proc prefs::save {} {
     set problem [exteditor::problem $command $form(terminal)]
     if {$problem ne ""} {
         tk_messageBox -parent $d -icon warning -title [mc "Preferences"] -message $problem
-        focus $d.f.editor.command
+        show_field editor $d.f.tabs.editor.external.command
         return
     }
     settings::put general external_editor $command
@@ -158,7 +177,7 @@ proc prefs::save {} {
 
 # Show whether KielMail is the default; then the button is not needed
 proc prefs::show_default {} {
-    set m .prefs.f.default
+    set m .prefs.f.tabs.general.default
     if {[mailto::is_default]} {
         $m.state configure -text [mc "KielMail is the default mail program."]
         $m.set state disabled
