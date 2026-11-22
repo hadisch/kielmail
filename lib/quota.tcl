@@ -26,8 +26,10 @@ namespace eval quota {
 
 # --- Ask the server ----------------------------------------------------------------
 
-# Start curl for one account. It runs in the background, so the window
-# can still be used. Any problem simply means: no data, no dot.
+# Two steps, both in the background, so the window can still be used:
+# get the password from the keyring (it may wait until the user unlocks
+# the keyring), then ask the server with curl.
+# Any problem simply means: no data, no dot.
 proc quota::refresh {id} {
     variable running
     variable output
@@ -36,13 +38,48 @@ proc quota::refresh {id} {
     if {![syscheck::have curl] || [info exists running($id)]} {
         return
     }
-    set user [accounts::get $id imap_user]
-    set password [keyring::lookup [accounts::get $id address]]
     # curl separates user and password at the first colon
-    if {$password eq "" || [string first : $user] >= 0} {
+    if {[string first : [accounts::get $id imap_user]] >= 0} {
         forget $id
         return
     }
+    if {[catch {keyring::open_lookup [accounts::get $id address]} fd]} {
+        forget $id                       ;# secret-tool could not be started
+        return
+    }
+    set running($id) 1
+    set output($id) ""
+    fconfigure $fd -encoding utf-8 -blocking 0
+    fileevent $fd readable [list quota::on_password $fd $id]
+}
+
+# Called when secret-tool has written something, and at its end
+proc quota::on_password {fd id} {
+    variable running
+    variable output
+
+    append output($id) [read $fd]
+    if {![eof $fd]} {
+        return
+    }
+    fconfigure $fd -blocking 1
+    set failed [catch {close $fd}]
+    # Without the line end that secret-tool may add
+    regsub {\n$} $output($id) "" password
+    set output($id) ""                   ;# no copy of the password stays here
+    if {$failed || $password eq ""} {
+        unset running($id) output($id)
+        forget $id
+        return
+    }
+    ask_server $id $password
+}
+
+# Start curl for one account
+proc quota::ask_server {id password} {
+    variable running
+    variable output
+    set user [accounts::get $id imap_user]
 
     # SSL/TLS = imaps://, STARTTLS = imap:// (--ssl-reqd insists on TLS)
     set scheme [expr {[accounts::get $id imap_security] eq "ssl" ? "imaps" : "imap"}]
@@ -53,6 +90,7 @@ proc quota::refresh {id} {
     set cmd [list curl --silent --show-error --ssl-reqd --max-time 30 \
         --config - --url $url --request "GETQUOTAROOT INBOX" 2>@1]
     if {[catch {open |$cmd r+} fd]} {
+        unset running($id) output($id)
         forget $id                       ;# curl could not be started
         return
     }
@@ -63,11 +101,10 @@ proc quota::refresh {id} {
         chan close $fd write
     }]} {
         catch {close $fd}
+        unset running($id) output($id)
         forget $id
         return
     }
-    set running($id) 1
-    set output($id) ""
     fconfigure $fd -blocking 0
     fileevent $fd readable [list quota::on_output $fd $id]
 }

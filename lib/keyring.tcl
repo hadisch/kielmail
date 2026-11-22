@@ -9,6 +9,7 @@
 # Usage:
 #   keyring::store <key> <password>   ;# "" on success, else error text
 #   keyring::lookup <key>             ;# password, or "" if none
+#   keyring::open_lookup <key>        ;# channel to read the password from
 #   keyring::delete <key>
 #
 # The generated mbsyncrc and msmtprc fetch the password themselves with
@@ -49,6 +50,14 @@ proc keyring::lookup {key} {
         return ""
     }
     return $password
+}
+
+# Like lookup, but for use in the background: returns a channel from
+# which the password can be read. A locked keyring can make secret-tool
+# wait for the user, and the window must not freeze during that time.
+proc keyring::open_lookup {key} {
+    return [open |[list secret-tool lookup service kielmail account $key \
+        </dev/null 2>/dev/null] r]
 }
 
 # Remove the password, e.g. when the account is deleted.
