@@ -814,7 +814,7 @@ Aufruf: Menü Konten → Konten bearbeiten …
 
 | Reiter    | Inhalt |
 |-----------|--------|
-| Allgemein | Kontoname, Absendername, E-Mail-Adresse, automatischer Abruf (Intervall in Minuten oder nur von Hand) |
+| Allgemein | Kontoname, Absendername, E-Mail-Adresse, automatischer Abruf (Intervall in Minuten oder nur von Hand), Speicherlimit in MB (optional, leer = Wert vom Server, Abschnitt 18) |
 | Server    | IMAP: Server, Port, Sicherheit (SSL/TLS oder STARTTLS), Benutzer. SMTP: dasselbe. Ein gemeinsames Passwort (im Schlüsselbund). Benutzer ist mit der E-Mail-Adresse vorbelegt. |
 | Ordner    | Zuordnung der Serverordner zu Gesendet, Entwürfe, Vorlagen, Papierkorb, Archiv, Spam. Auswahllisten mit den Ordnern vom Server; KielMail schlägt eine Zuordnung anhand der Namen vor. |
 | Signatur  | Textfeld, eine Signatur pro Konto. Den Trenner `-- ` fügt KielMail selbst ein; er steht nicht im Textfeld. |
@@ -1188,6 +1188,24 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 - Der Zähler neben dem Kontonamen erscheint nur, solange das Konto
   zugeklappt ist.
 
+### Speicherbelegung
+
+- **Kleiner farbiger Punkt links vor dem Kontonamen** (eine Zeile im
+  `ttk::treeview` kann ihr Bild nur links vom Text zeigen).
+- Farben nach der Belegung: unter 70 % grün, 70 bis 89 % gelb, ab 90 %
+  rot. Die Prozentzahl wird abgerundet.
+- Der **Tooltip** der Kontozeile nennt unter der Adresse die Belegung,
+  z. B. „Speicher: 73 % belegt (1495 von 2048 MB)“.
+- Die Werte liefert der Server (IMAP-Erweiterung `QUOTA`, Befehl
+  `GETQUOTAROOT INBOX`). Abgefragt wird mit `curl` im Hintergrund, nach
+  jedem erfolgreichen Abruf des Kontos. Das Passwort geht über die
+  Standardeingabe an `curl`, nie als Argument.
+- Das **Limit** kommt vom Server. Ein Wert im Feld „Speicherlimit“
+  (Reiter „Allgemein“) hat Vorrang.
+- **Keine Daten** (Server ohne `QUOTA`, Abfrage fehlgeschlagen, `curl`
+  fehlt): kein Punkt, sonst keine Einschränkung. Der Name bleibt an
+  derselben Stelle, das Bild ist dann durchsichtig.
+
 ### Rechtsklick auf einen Ordner
 
 - Neuer Ordner
@@ -1457,6 +1475,7 @@ vorhanden sind.
 | `w3m`                            | reine HTML-Mails nur über „Im Browser öffnen“      |
 | `gpg`                            | keine Signatur- und Verschlüsselungsfunktionen     |
 | `xdg-open`                       | „Im Browser öffnen“ und Öffnen von Anhängen nicht verfügbar |
+| `curl`                           | keine Anzeige der Speicherbelegung                 |
 
 - Fehlt ein **optionales** Werkzeug, erscheint **einmalig** ein Hinweis,
   welche Funktionen deshalb fehlen (nicht bei jedem Start). Gemerkt
@@ -1583,6 +1602,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] GnuPG: Rückfrage bei unbestätigten Schlüsseln, keine verschlüsselten Entwürfe (Abschnitt 8)
 - [x] GnuPG: Externer Editor ist bei „Verschlüsseln“ gesperrt (Abschnitt 8)
 - [x] Start über das Anwendungsmenü ohne Terminal (Abschnitt 22)
+- [x] Speicherbelegung: Punkt vor dem Kontonamen, Limit vom Server oder von Hand (Abschnitte 13 und 18)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
