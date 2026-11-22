@@ -155,25 +155,48 @@ proc mailto::is_default {} {
     return [expr {[string trim $current] eq $entry}]
 }
 
-# 1 if the installed menu entry is there, current and points to this KielMail
-proc mailto::entry_ready {} {
-    variable scheme
+# The menu entry the desktop uses, or "". Searched in the same order as
+# xdg-mime does: first the user's folder, then the system folders
+# (e.g. /usr/local/share/applications).
+proc mailto::entry_file {} {
     variable entry
-    set data_home [file join $::env(HOME) .local share]
+    set user [file join $::env(HOME) .local share]
     if {[info exists ::env(XDG_DATA_HOME)] && $::env(XDG_DATA_HOME) ne ""} {
-        set data_home $::env(XDG_DATA_HOME)
+        set user $::env(XDG_DATA_HOME)
     }
-    if {[catch {
-        set fd [open [file join $data_home applications $entry]]
+    set system /usr/local/share:/usr/share
+    if {[info exists ::env(XDG_DATA_DIRS)] && $::env(XDG_DATA_DIRS) ne ""} {
+        set system $::env(XDG_DATA_DIRS)
+    }
+    foreach folder [concat [list $user] [split $system :]] {
+        set path [file join $folder applications $entry]
+        if {[file readable $path]} {
+            return $path
+        }
+    }
+    return ""
+}
+
+# What is wrong with the menu entry; "" if it can handle mailto: links
+proc mailto::entry_problem {} {
+    variable scheme
+    set path [entry_file]
+    if {$path eq "" || [catch {
+        set fd [open $path]
         set text [read $fd]
         close $fd
     }]} {
-        return 0
+        return [mc "KielMail is not in the application menu yet. Please run this once in the KielMail folder:\n\nsh tools/install-desktop.sh"]
     }
-    # The path has quotation marks only if it needs them (install-desktop.sh)
-    return [expr {[string first $scheme $text] >= 0
-        && ([string first "Exec=$::root/kielmail.tcl %u" $text] >= 0
-            || [string first "Exec=\"$::root/kielmail.tcl\" %u" $text] >= 0)}]
+    set command ""
+    regexp -line {^Exec=(.*)$} $text -> command
+    # Quotation marks around a path without spaces confuse xdg-mime
+    if {![regexp -line "^MimeType=.*$scheme" $text]
+            || ![regexp {%[uU]} $command]
+            || [regexp {^"[^"[:space:]]+"} $command]} {
+        return [mc "The menu entry %s is out of date. It needs the line\n\nMimeType=x-scheme-handler/mailto;\n\nand in the line Exec a %%u at the end and no quotation marks around the program." $path]
+    }
+    return ""
 }
 
 # Make KielMail the default. Only called by the button in the preferences.
@@ -184,8 +207,9 @@ proc mailto::make_default {} {
     if {[auto_execok xdg-mime] eq ""} {
         return [mc "The program xdg-mime (package xdg-utils) is not installed."]
     }
-    if {![entry_ready]} {
-        return [mc "KielMail is not in the application menu yet, or its entry is out of date. Please run this once in the KielMail folder:\n\nsh tools/install-desktop.sh"]
+    set problem [entry_problem]
+    if {$problem ne ""} {
+        return $problem
     }
     if {[catch {exec xdg-mime default $entry $scheme 2>@1} result]} {
         return [mc "KielMail could not be set as the default mail program: %s" $result]

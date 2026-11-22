@@ -1477,8 +1477,11 @@ hinreichend getestet ist.
   an. Das macht es nur zur Auswahl, nicht zum Standard.
 - **Festgelegt wird nur auf ausdrücklichen Wunsch:** Der Knopf „Als
   Standard-Mailprogramm festlegen“ unter Bearbeiten → Einstellungen ruft
-  `xdg-mime default` auf und wirkt sofort. Fehlt der aktuelle Menüeintrag,
-  nennt KielMail den Befehl `sh tools/install-desktop.sh`. Liegt KielMail in
+  `xdg-mime default` auf und wirkt sofort. Der Menüeintrag wird wie bei
+  `xdg-mime` im Benutzerordner und in den Systemordnern gesucht (auch
+  `/usr/local/share/applications`). Fehlt er, nennt KielMail den Befehl
+  `sh tools/install-desktop.sh`, ist er veraltet, die Datei und die nötigen
+  Änderungen. Liegt KielMail in
   einem Ordner mit Leerzeichen, kann `xdg-mime` die Festlegung nicht
   bestätigen, dann erscheint eine Meldung.
 - Beim Start nimmt KielMail einen `mailto:`-Link als Argument entgegen.

@@ -11,7 +11,13 @@ file mkdir $home
 set env(HOME) $home
 set env(XDG_RUNTIME_DIR) $home
 
-source -encoding utf-8 [file join $root lib mailto.tcl]
+set env(XDG_DATA_HOME) [file join $home user]
+set env(XDG_DATA_DIRS) [file join $home system]
+
+foreach module {settings i18n mailto} {
+    source -encoding utf-8 [file join $root lib $module.tcl]
+}
+i18n::init [file join $root msgs] de
 
 set failed 0
 # Compare a result with the expected value and print the outcome
@@ -32,6 +38,32 @@ expect "Zeilenumbruch" [mailto::is_link "mailto:a@example.org\nmailto:b@example.
 expect "zu lang" [mailto::is_link mailto:[string repeat a 2000]] 0
 expect "Argumente" [mailto::link_from_args {--x datei.txt mailto:a@example.org}] mailto:a@example.org
 expect "keine Links" [mailto::link_from_args {--x datei.txt}] ""
+
+# Write a menu entry below the given data folder
+proc write_entry {data lines} {
+    file mkdir [file join $data applications]
+    set fd [open [file join $data applications kielmail.desktop] w]
+    puts $fd "\[Desktop Entry\]\n[join $lines \n]"
+    close $fd
+}
+
+# The menu entry: also found in a system folder such as /usr/local/share
+expect "kein Eintrag" [mailto::entry_file] ""
+expect "kein Eintrag, Meldung" [string match "*install-desktop.sh*" [mailto::entry_problem]] 1
+set good {{Exec=/opt/kielmail/kielmail.tcl %u} {MimeType=x-scheme-handler/mailto;}}
+write_entry $env(XDG_DATA_DIRS) $good
+expect "im Systemordner" [mailto::entry_file] [file join $env(XDG_DATA_DIRS) applications kielmail.desktop]
+expect "Systemeintrag in Ordnung" [mailto::entry_problem] ""
+write_entry $env(XDG_DATA_DIRS) {{Exec=/opt/kielmail/kielmail.tcl %u}}
+expect "ohne MimeType" [string match "*MimeType=*" [mailto::entry_problem]] 1
+write_entry $env(XDG_DATA_DIRS) {{Exec=/opt/kielmail/kielmail.tcl} {MimeType=x-scheme-handler/mailto;}}
+expect "ohne %u" [string match "*veraltet*" [mailto::entry_problem]] 1
+write_entry $env(XDG_DATA_DIRS) {{Exec="/opt/kielmail/kielmail.tcl" %u} {MimeType=x-scheme-handler/mailto;}}
+expect "unnötige Anführungszeichen" [string match "*veraltet*" [mailto::entry_problem]] 1
+write_entry $env(XDG_DATA_DIRS) {{Exec="/opt/kiel mail/kielmail.tcl" %u} {MimeType=x-scheme-handler/mailto;}}
+expect "nötige Anführungszeichen" [mailto::entry_problem] ""
+write_entry $env(XDG_DATA_HOME) $good
+expect "Benutzerordner hat Vorrang" [mailto::entry_file] [file join $env(XDG_DATA_HOME) applications kielmail.desktop]
 
 # Nobody is listening: the program must start normally and not hang
 expect "ohne Pipe" [mailto::hand_over mailto:a@example.org] 0
