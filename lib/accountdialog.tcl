@@ -359,8 +359,11 @@ proc accdlg::tab_gnupg {t} {
 
 # Secret keys of the user: list of {label fingerprint ...}.
 # Read from "gpg --with-colons", the format meant for programs.
+# 2>/dev/null: gpg writes notes like "trustdb created" to stderr even when
+# it works; exec would take them for an error and no key would be listed.
 proc accdlg::secret_keys {} {
-    if {[catch {exec gpg --batch --with-colons --list-secret-keys} out]} {
+    if {[catch {exec gpg --batch --no-tty --with-colons \
+            --list-secret-keys 2>/dev/null} out]} {
         return {}
     }
     set keys {}
@@ -625,6 +628,13 @@ proc accdlg::cancel {} {
     }
     settings::restore $snapshot          ;# forget all changes
     close_dialog
+}
+
+# Is the dialog open? While it is, the settings may hold accounts that
+# are not saved yet and so are missing in the mbsyncrc (fetch.tcl).
+proc accdlg::is_open {} {
+    variable w
+    return [winfo exists $w]
 }
 
 proc accdlg::close_dialog {} {

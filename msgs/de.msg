@@ -178,6 +178,7 @@
 
 # --- Fetch mail (lib/fetch.tcl) ---
 ::msgcat::mcset de "Fetching mail: %s …" "Rufe Mails ab: %s …"
+::msgcat::mcset de "Please close \"Edit accounts\" first." "Bitte zuerst „Konten bearbeiten“ schließen."
 ::msgcat::mcset de "Mail fetched at %s" "Mails abgerufen um %s"
 ::msgcat::mcset de "Fetching failed: %s (click for details)" "Abruf fehlgeschlagen: %s (Klick für Details)"
 ::msgcat::mcset de "Fetching mail failed." "Der Abruf der Mails ist fehlgeschlagen."

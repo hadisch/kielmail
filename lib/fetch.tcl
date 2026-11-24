@@ -33,6 +33,12 @@ proc fetch::start {} {
 
 # Fetch all accounts (F5, menu, start)
 proc fetch::all {} {
+    # Not while "Edit accounts" is open: unsaved accounts are not in the
+    # mbsyncrc yet. They are fetched at the next tick after saving.
+    if {[accdlg::is_open]} {
+        mainwindow::status [mc "Please close \"Edit accounts\" first."]
+        return
+    }
     foreach id [accounts::ids] {
         add $id
     }
@@ -222,6 +228,11 @@ proc fetch::show_errors {} {
 proc fetch::tick {} {
     variable last
     set now [clock seconds]
+    # Same as fetch::all: wait until "Edit accounts" is closed
+    if {[accdlg::is_open]} {
+        after 60000 fetch::tick
+        return
+    }
     foreach id [accounts::ids] {
         set minutes [accounts::get $id fetch_minutes]
         # 0 (or anything that is not a number) = only by hand
