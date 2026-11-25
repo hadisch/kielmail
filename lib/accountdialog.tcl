@@ -7,9 +7,9 @@
 # - When the dialog opens, a copy of all settings is made.
 # - Changes go directly into the settings in memory.
 # - "Cancel" puts the copy back, "Save" writes everything to disk.
-# - Passwords, signatures and removed accounts are only kept in the
+# - Passwords, signatures, own header lines and removed accounts are only kept in the
 #   dialog and handled on "Save", because they live outside the
-#   settings file (keyring, signature files, mail folders).
+#   settings file (keyring, signature and header files, mail folders).
 #
 # Usage:
 #   accdlg::show
@@ -26,10 +26,12 @@ namespace eval accdlg {
     variable passwords         ;# passwords(<id>) = new mail password
     variable cd_passwords      ;# cd_passwords(<id>) = new CardDAV password
     variable signatures        ;# signatures(<id>) = signature text
+    variable headers           ;# headers(<id>) = text of the own header lines
     array set form {}
     array set passwords {}
     array set cd_passwords {}
     array set signatures {}
+    array set headers {}
 
     # Account keys shown 1:1 in an entry, radio button or checkbutton
     variable fields {
@@ -60,6 +62,7 @@ proc accdlg::show {} {
     array unset ::accdlg::passwords
     array unset ::accdlg::cd_passwords
     array unset ::accdlg::signatures
+    array unset ::accdlg::headers
     array unset ::accdlg::folders
 
     toplevel $w -background [theme::color bg]
@@ -129,6 +132,8 @@ proc accdlg::build_tabs {nb} {
     }
     tab_contacts $nb.contacts
     $nb add $nb.contacts -text [mc "Contacts"]
+    tab_headers $nb.headers
+    $nb add $nb.headers -text [mc "Headers"]
 }
 
 # Below: check connection and test mail on the left (accountcheck.tcl),
@@ -404,6 +409,22 @@ proc accdlg::tab_contacts {t} {
         -row 4 -column 0 -columnspan 2 -sticky w -pady {8 0}
 }
 
+# --- Tab "Headers" ------------------------------------------------------------------------
+# Own header lines, one per line "Name: value" (DESIGN.md, section 13)
+proc accdlg::tab_headers {t} {
+    ttk::frame $t -padding 12
+    pack [note $t.n [mc "Own header lines for every mail of this account, one per line in the form \"Name: value\", e.g. \"X-PGP-Key: https://…\"."]] \
+        -anchor w -pady {0 6}
+    # No line wrapping: every line of the field is one header line
+    text $t.text -font mailfont -width 60 -height 10 -wrap none -undo 1 \
+        -padx 6 -pady 4 -xscrollcommand [list $t.sx set]
+    theme::register_text $t.text
+    # Horizontal scrollbar for long lines (e.g. the URL of a key)
+    ttk::scrollbar $t.sx -orient horizontal -command [list $t.text xview]
+    pack $t.sx -side bottom -fill x
+    pack $t.text -fill both -expand 1
+}
+
 # --- List of accounts ------------------------------------------------------------------
 
 # Fill the list; removed accounts are not shown
@@ -502,6 +523,7 @@ proc accdlg::load_form {id} {
     variable passwords
     variable cd_passwords
     variable signatures
+    variable headers
     variable gpg_keys
 
     set loading 1
@@ -537,6 +559,14 @@ proc accdlg::load_form {id} {
     } else {
         $text insert end [accounts::signature $id]
     }
+    # Own header lines: changed in this dialog, or from their file
+    set text $w.f.nb.headers.text
+    $text delete 1.0 end
+    if {[info exists headers($id)]} {
+        $text insert end $headers($id)
+    } else {
+        $text insert end [accounts::headers $id]
+    }
     set old_address $form(address)
     set current $id
     set loading 0
@@ -552,6 +582,7 @@ proc accdlg::store_form {id} {
     variable passwords
     variable cd_passwords
     variable signatures
+    variable headers
     variable gpg_keys
 
     foreach key $fields {
@@ -572,6 +603,7 @@ proc accdlg::store_form {id} {
     accounts::put $id gpg_key $fingerprint
     # end-1c: without the newline the text widget always adds at the end
     set signatures($id) [$w.f.nb.signature.text get 1.0 end-1c]
+    set headers($id) [$w.f.nb.headers.text get 1.0 end-1c]
     # Name or address may have changed
     $w.f.left.tv item $id -text [list_text $id]
 }
@@ -587,6 +619,7 @@ proc accdlg::clear_form {} {
     }
     set form(fetch_auto) 0
     $w.f.nb.signature.text delete 1.0 end
+    $w.f.nb.headers.text delete 1.0 end
     set loading 0
 }
 
@@ -654,6 +687,7 @@ proc accdlg::save {} {
     variable passwords
     variable cd_passwords
     variable signatures
+    variable headers
 
     if {$current ne ""} {
         store_form $current
@@ -672,8 +706,18 @@ proc accdlg::save {} {
         if {$new_pw eq "" && [old_password $id] eq ""} {
             lappend problems [mc "No password has been entered."]
         }
+        # Own header lines, only if they were shown in this dialog
+        set header_problems {}
+        if {[info exists headers($id)]} {
+            set header_problems [accounts::check_headers $headers($id)]
+        }
+        lappend problems {*}$header_problems
         if {[llength $problems] > 0} {
             $w.f.left.tv selection set $id
+            # Only header problems: show the tab with the header lines
+            if {[llength $header_problems] == [llength $problems]} {
+                $w.f.nb select $w.f.nb.headers
+            }
             tk_messageBox -parent $w -icon warning -title [mc "Edit accounts"] \
                 -message [mc "Please check the account \"%s\":" [accounts::get $id name]] \
                 -detail [join $problems \n]
@@ -718,10 +762,13 @@ proc accdlg::save {} {
         accounts::remove $id $delete_mail
     }
 
-    # 4. Signatures, settings file and the files for mbsync and msmtp
+    # 4. Signatures, header lines, settings file and the files for mbsync and msmtp
     foreach id $keep {
         if {[info exists signatures($id)]} {
             accounts::set_signature $id $signatures($id)
+        }
+        if {[info exists headers($id)]} {
+            accounts::set_headers $id $headers($id)
         }
     }
     settings::save

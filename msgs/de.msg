@@ -547,3 +547,5 @@
 ::msgcat::mcset de "Header line %d: the value is empty." "Kopfzeile %d: der Wert ist leer."
 ::msgcat::mcset de "Header line %d: the value contains control characters." "Kopfzeile %d: der Wert enthält Steuerzeichen."
 ::msgcat::mcset de "Header line %d is too long." "Kopfzeile %d ist zu lang."
+::msgcat::mcset de "Headers" "Kopfzeilen"
+::msgcat::mcset de "Own header lines for every mail of this account, one per line in the form \"Name: value\", e.g. \"X-PGP-Key: https://…\"." "Eigene Kopfzeilen für jede Mail dieses Kontos, eine je Zeile im Format „Name: Wert“, z. B. „X-PGP-Key: https://…“."
