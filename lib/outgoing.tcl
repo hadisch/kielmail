@@ -119,6 +119,11 @@ proc outgoing::build {fields} {
         }
     }
     append head "User-Agent: KielMail $::version\n"
+    # Own header lines of the account (DESIGN.md, section 13); already
+    # checked, the value is encoded if it is not plain ASCII
+    foreach {label value} [accounts::header_lines $id] {
+        append head "$label: [mime::encode_header $value]\n"
+    }
 
     # --- Text: signature separator, format=flowed, encoded by mmime -r
     set body [flowed [fix_signature [dict get $fields body]]]

@@ -3,7 +3,8 @@
 # Every account is a section "[account <id>]" in the settings file.
 # The id is formed once from the account name and never changes
 # (e.g. "Privat Schönberg" -> "privat-schoenberg").
-# The signature is a text file of its own, the password is in the keyring.
+# The signature and the own header lines are text files of their own,
+# the password is in the keyring.
 #
 # Usage:
 #   accounts::ids                   ;# ids of all accounts
@@ -13,6 +14,9 @@
 #   accounts::check <id>            ;# list of problems ("" = all fine)
 #   accounts::remove <id> <delete-mail>
 #   accounts::signature <id> / accounts::set_signature <id> <text>
+#   accounts::headers <id> / accounts::set_headers <id> <text>
+#   accounts::check_headers <text>  ;# list of problems ("" = all fine)
+#   accounts::header_lines <id>     ;# valid own header lines {name value ...}
 #   accounts::maildir <id>          ;# folder with the mails of the account
 #
 # Changes are written with settings::save; toolconf::write_all then
@@ -51,6 +55,14 @@ namespace eval accounts {
     # Folders below the home directory
     variable maildir_root   [file join $::env(HOME) .local share kielmail mail]
     variable signature_dir  [file join $::env(HOME) .config kielmail signatures]
+    variable headers_dir    [file join $::env(HOME) .config kielmail headers]
+    # Header lines that KielMail sets itself; they cannot be own header
+    # lines (in lower case, compared without regard to case). Everything
+    # starting with "content-" is refused as well (DESIGN.md, section 13).
+    variable reserved_headers {
+        from to cc bcc subject date message-id in-reply-to references
+        user-agent mime-version
+    }
     # Local copy of the CardDAV address books and the state of vdirsyncer
     variable contacts_root  [file join $::env(HOME) .local share kielmail kontakte]
     variable carddav_status [file join $::env(HOME) .local share kielmail vdirsyncer]
@@ -103,7 +115,7 @@ proc accounts::create {name} {
     return $id
 }
 
-# Remove an account: settings, signature and password.
+# Remove an account: settings, signature, own header lines and password.
 # With delete_mail = 1 also the local mails. The server stays untouched.
 proc accounts::remove {id delete_mail} {
     variable maildir_root
@@ -112,6 +124,7 @@ proc accounts::remove {id delete_mail} {
     keyring::delete carddav:$address         ;# CardDAV password, if any
     forget_contacts $id                      ;# only the local copy
     file delete [signature_file $id]
+    file delete [headers_file $id]
     if {$delete_mail && [regexp {^[a-z0-9-]+$} $id]} {
         # The id is checked above, so this can only ever delete
         # a folder inside the mail folder of KielMail
@@ -190,6 +203,97 @@ proc accounts::set_signature {id text} {
     fconfigure $fd -encoding utf-8
     puts -nonewline $fd $text
     close $fd
+}
+
+# --- Own header lines ----------------------------------------------------------------
+# One header line per line of the file, "Name: value" (DESIGN.md, section 13).
+
+proc accounts::headers_file {id} {
+    variable headers_dir
+    return [file join $headers_dir $id.txt]
+}
+
+# The text of the file as typed in the dialog, "" if there is none
+proc accounts::headers {id} {
+    if {[catch {
+        set fd [open [headers_file $id] r]
+        fconfigure $fd -encoding utf-8
+        set text [read $fd]
+        close $fd
+    }]} {
+        return ""                        ;# no own header lines yet
+    }
+    return $text
+}
+
+# Save the text; an empty text (or only blank lines) removes the file
+proc accounts::set_headers {id text} {
+    set f [headers_file $id]
+    if {[string trim $text] eq ""} {
+        file delete $f
+        return
+    }
+    file mkdir [file dirname $f]
+    set fd [open $f w]
+    fconfigure $fd -encoding utf-8
+    puts -nonewline $fd $text
+    close $fd
+}
+
+# Split one line into name and value. Returns {name value} or
+# {} if the line is not of the form "Name: value".
+proc accounts::split_header {line} {
+    # Name: letters, digits and "-"; then ":" and the value
+    if {![regexp {^([A-Za-z0-9-]+):(.*)$} $line -> name value]} {
+        return {}
+    }
+    return [list $name [string trim $value]]
+}
+
+# Check the text of the dialog. Returns a list of problems, each a
+# translated sentence with the line number; empty = all fine.
+proc accounts::check_headers {text} {
+    variable reserved_headers
+    set problems {}
+    set number 0
+    foreach line [split $text \n] {
+        incr number
+        set line [string trim $line]
+        if {$line eq ""} {
+            continue                     ;# blank lines are skipped
+        }
+        set pair [split_header $line]
+        if {$pair eq ""} {
+            lappend problems [mc "Header line %d: expected \"Name: value\"; the name may only contain letters, digits and \"-\"." $number]
+            continue
+        }
+        lassign $pair name value
+        set lower [string tolower $name]
+        if {$lower in $reserved_headers || [string match content-* $lower]} {
+            lappend problems [mc "Header line %d: KielMail sets \"%s\" itself." $number $name]
+        } elseif {$value eq ""} {
+            lappend problems [mc "Header line %d: the value is empty." $number]
+        } elseif {[regexp {[[:cntrl:]]} $value]} {
+            lappend problems [mc "Header line %d: the value contains control characters." $number]
+        } elseif {[string length $line] > 900} {
+            # RFC 5322 allows at most 998 characters per line
+            lappend problems [mc "Header line %d is too long." $number]
+        }
+    }
+    return $problems
+}
+
+# The valid own header lines of an account as a flat list
+# {name value name value ...}. Lines that do not pass the check
+# (e.g. edited by hand in the file) are left out.
+proc accounts::header_lines {id} {
+    set result {}
+    foreach line [split [headers $id] \n] {
+        if {[check_headers $line] eq "" && [string trim $line] ne ""} {
+            lappend result {*}[split_header [string trim $line]]
+        }
+    }
+    return $result
 }
 
 # --- Checks ------------------------------------------------------------------------

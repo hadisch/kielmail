@@ -542,3 +542,8 @@
 ::msgcat::mcset de "This text is still open in the external editor. Close this window anyway? Changes in the editor are then lost." "Dieser Text ist noch im externen Editor geöffnet. Dieses Fenster trotzdem schließen? Änderungen im Editor gehen dann verloren."
 ::msgcat::mcset de "Storage: %d%% used (%d of %d MB)" "Speicher: %d %% belegt (%d von %d MB)"
 ::msgcat::mcset de "The storage used by an account is not shown" "Die Speicherbelegung der Konten wird nicht angezeigt"
+::msgcat::mcset de "Header line %d: expected \"Name: value\"; the name may only contain letters, digits and \"-\"." "Kopfzeile %d: erwartet wird „Name: Wert“; der Name darf nur Buchstaben, Ziffern und „-“ enthalten."
+::msgcat::mcset de "Header line %d: KielMail sets \"%s\" itself." "Kopfzeile %d: „%s“ setzt KielMail selbst."
+::msgcat::mcset de "Header line %d: the value is empty." "Kopfzeile %d: der Wert ist leer."
+::msgcat::mcset de "Header line %d: the value contains control characters." "Kopfzeile %d: der Wert enthält Steuerzeichen."
+::msgcat::mcset de "Header line %d is too long." "Kopfzeile %d ist zu lang."
