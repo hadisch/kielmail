@@ -4,7 +4,7 @@ Dieses Dokument hält fest, **was** entschieden wurde und **warum**.
 Es ist die Grundlage für die Umsetzung. Wer etwas davon ändern will,
 ändert zuerst dieses Dokument.
 
-Stand: 18.11.2026
+Stand: 25.11.2026
 
 ---
 
@@ -595,6 +595,7 @@ Von oben nach unten:
   Zeilen werden entfernt, sonst läsen Empfänger sie als weiche Umbrüche.
 - Zeilen, die mit einem Leerzeichen oder `From ` beginnen, bekommen ein
   Leerzeichen davor (Space-Stuffing, RFC 3676).
+- Eigene Kopfzeilen des Kontos (Abschnitt 13) stehen nach `User-Agent`.
 - Betreff und Absendername mit Nicht-ASCII-Zeichen werden nach RFC 2047
   kodiert (`lib/mime.tcl`), ebenso die Namen in An, Kopie und Blindkopie
   (`outgoing::encode_recipients`), denn `mmime` würde das Anführungszeichen
@@ -778,7 +779,8 @@ abschreckend. Damit KISS dabei nicht verloren geht:
   Abschnitt 13, u. a. `address`, `imap_user` und `smtp_user` (der
   Benutzername ist bei manchen Anbietern nicht die Mailadresse).
 - Mehrzeiliges steht nicht in der INI-Datei: Signaturen liegen je Konto
-  in `~/.config/kielmail/signatures/<kürzel>.txt`.
+  in `~/.config/kielmail/signatures/<kürzel>.txt`, eigene Kopfzeilen in
+  `~/.config/kielmail/headers/<kürzel>.txt` (Abschnitt 13).
 - Keine Passwörter (siehe oben).
 
 Beispiel:
@@ -824,7 +826,7 @@ Aufruf: Menü Konten → Konten bearbeiten …
 
 - Links die **Liste der Konten** (Kontoname, darunter die Adresse),
   darunter Knöpfe `+` (hinzufügen) und `−` (entfernen, mit Rückfrage).
-- Rechts die Einstellungen des gewählten Kontos in sechs Reitern
+- Rechts die Einstellungen des gewählten Kontos in sieben Reitern
   (`ttk::notebook`).
 - Unten: „Verbindung prüfen“ links, „Abbrechen“ und „Speichern“ rechts.
 
@@ -838,6 +840,7 @@ Aufruf: Menü Konten → Konten bearbeiten …
 | Signatur  | Textfeld, eine Signatur pro Konto. Den Trenner `-- ` fügt KielMail selbst ein; er steht nicht im Textfeld. |
 | GnuPG     | Schlüssel für dieses Konto, „Standardmäßig signieren“. Reiter nur sichtbar, wenn `gpg` installiert ist. |
 | Kontakte  | CardDAV-Adresse, Benutzer, Passwort (im Schlüsselbund, vorbelegt mit dem Passwort des Mailkontos), Abgleich-Intervall. Leer = kein CardDAV. Siehe Abschnitt 14. |
+| Kopfzeilen | Textfeld für eigene Kopfzeilen, eine je Zeile im Format `Name: Wert`. Siehe unten „Eigene Kopfzeilen“. |
 
 ### Voreinstellungen für bekannte Anbieter
 
@@ -855,12 +858,35 @@ Aufruf: Menü Konten → Konten bearbeiten …
 - Unbekannte Domain und „Anderer“: Felder bleiben leer, Eingabe von Hand.
 - Vorbelegte Werte bleiben jederzeit änderbar.
 
+### Eigene Kopfzeilen
+
+- Je Konto beliebige zusätzliche Kopfzeilen, z. B.
+  `X-PGP-Key: https://keys.openpgp.org/vks/v1/by-fingerprint/…` oder
+  `OpenPGP: url=…`. Kein Zwang zu `X-`.
+- Bedienung: Textfeld im Reiter „Kopfzeilen“, eine Kopfzeile je Zeile
+  im Format `Name: Wert`. Leere Zeilen werden übergangen. Verworfen:
+  Tabelle mit `+`/`−` (mehr Code, kein Gewinn).
+- Ablage: `~/.config/kielmail/headers/<kürzel>.txt`, wie die Signatur
+  (Mehrzeiliges steht nicht in der INI-Datei).
+- Prüfung beim Speichern des Dialogs; bei einem Fehler eine Meldung mit
+  der Zeilennummer, der Dialog bleibt offen:
+  - Name nur aus `A–Z a–z 0–9 -`, danach ein `:`, Wert nicht leer.
+  - **Gesperrt** sind Kopfzeilen, die KielMail selbst setzt: `From`,
+    `To`, `Cc`, `Bcc`, `Subject`, `Date`, `Message-ID`, `In-Reply-To`,
+    `References`, `User-Agent`, `MIME-Version` und alles, was mit
+    `Content-` beginnt (Groß-/Kleinschreibung egal).
+- Werte mit Nicht-ASCII-Zeichen werden nach RFC 2047 kodiert.
+- Die Kopfzeilen stehen in jeder Mail, die `outgoing::build` baut: gesendete
+  Mails (auch die Kopie in „Gesendet“), Entwürfe und Vorlagen. Beim Senden
+  eines Entwurfs wird der Kopf neu aus dem Konto gebaut; nichts doppelt sich.
+- Bei verschlüsselten Mails stehen sie im äußeren, unverschlüsselten Kopf.
+
 ### Konto entfernen
 
 - Knopf `−` fragt nach. In der Rückfrage ein Häkchen „Lokale Mails
   ebenfalls löschen“, standardmäßig **aus**.
 - Das Passwort wird aus dem Schlüsselbund gelöscht, die Signaturdatei
-  ebenfalls. Auf dem Server bleibt alles unverändert.
+  und die Datei der eigenen Kopfzeilen ebenfalls. Auf dem Server bleibt alles unverändert.
 
 ### Verbindung prüfen
 
@@ -1660,6 +1686,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Archivieren: Rückfrage nur bei der Taste `a` (Abschnitt 16)
 - [x] Standard-Mailprogramm: Anmeldung, Named Pipe, Knopf in den Einstellungen (Abschnitt 22)
 - [x] Dialog „Einstellungen“ in drei Reitern, passt auch auf kleine Bildschirme (Abschnitt 8)
+- [x] Eigene Kopfzeilen je Konto: eigener Reiter, beliebige Namen außer Sperrliste, auch in Entwürfen und Vorlagen (Abschnitt 13)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
