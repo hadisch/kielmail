@@ -1,15 +1,27 @@
 # KielMail
 
-Ein einfacher Mailclient für Linux in Tcl/Tk. KielMail bündelt vorhandene
-Werkzeuge (isync, msmtp, mblaze, notmuch, khard, vdirsyncer, w3m,
-secret-tool, gpg) unter einer Oberfläche, statt sie nachzubauen.
+**Deutsch** · [English](#english)
 
-## Was KielMail kann
+<p>
+  <img src="kielmail-light.png" alt="KielMail im hellen Modus / light mode" width="49%">
+  <img src="kielmail-dark.png" alt="KielMail im dunklen Modus / dark mode" width="49%">
+</p>
+
+## Deutsch
+
+KielMail ist ein simpler Mailclient für Linux/BSD in Tcl/Tk, weitestgehend
+nach dem KISS-Prinzip.
+
+KielMail baut nichts nach, was es schon gibt. Es bündelt bewährte Werkzeuge
+unter einer Oberfläche: mbsync, msmtp, mblaze, secret-tool, notmuch, khard,
+vdirsyncer, w3m, gpg, xdg-open und curl.
+
+### Was KielMail kann
 
 - **Lesen:** Unterhaltungen als Karten, Zitate zum Aufklappen, klickbare
   Links, Text markieren und kopieren. Fremde Inhalte werden nicht nachgeladen.
 - **Schreiben:** eigener Editor, auf Wunsch ein externer, Antworten,
-  Weiterleiten, Anhänge, Entwürfe und Vorlagen.
+  Weiterleiten, Anhänge, Entwürfe und Vorlagen. Eigene Kopfzeilen je Konto.
 - **Ordnen:** Archiv nach Jahren, Verschieben, Stern, Mehrfachauswahl mit
   `Strg+Klick` und `Umschalt+Klick`.
 - **Suchen:** in allen Ordnern eines Kontos, mit notmuch.
@@ -25,7 +37,7 @@ secret-tool, gpg) unter einer Oberfläche, statt sie nachzubauen.
 Nicht enthalten sind OAuth2 (Gmail, Microsoft-Konten), S/MIME und Drucken.
 Zum Drucken lässt sich eine Mail im Browser öffnen.
 
-## Starten
+### Starten
 
 KielMail läuft direkt aus dem Repo:
 
@@ -35,7 +47,7 @@ KielMail läuft direkt aus dem Repo:
 
 Voraussetzung: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`).
 
-## Im Anwendungsmenü
+### Im Anwendungsmenü
 
 Dieser Befehl trägt KielMail ins Anwendungsmenü ein, ohne Terminal:
 
@@ -52,24 +64,24 @@ Standard wird es erst über den Knopf unter Bearbeiten → Einstellungen.
 Wer KielMail schon vor Version 0.14.0 eingetragen hat, führt den Befehl
 dafür einmal neu aus.
 
-## Abhängigkeiten
+### Abhängigkeiten
 
 Beim Start prüft KielMail, welche Programme vorhanden sind.
 Hilfe → Systemprüfung zeigt jederzeit den Stand.
 
-| Programm      | Debian            | Arch / Artix       | Fehlt es …                                   |
-|---------------|-------------------|--------------------|----------------------------------------------|
-| `mbsync`      | `isync`           | `isync`            | **Pflicht**, KielMail startet nicht          |
-| `msmtp`       | `msmtp`           | `msmtp`            | **Pflicht**                                  |
-| mblaze        | `mblaze`          | `mblaze` (AUR)     | **Pflicht**                                  |
-| `secret-tool` | `libsecret-tools` | `libsecret`        | **Pflicht**                                  |
-| `notmuch`     | `notmuch`         | `notmuch-runtime`  | keine Suche                                  |
-| `khard`       | `khard`           | `khard`            | keine CardDAV-Kontakte                       |
-| `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | keine CardDAV-Kontakte                       |
-| `w3m`         | `w3m`             | `w3m`              | reine HTML-Mails nur im Browser              |
-| `gpg`         | `gnupg`           | `gnupg`            | kein Signieren und Verschlüsseln             |
+| Programm      | Debian            | Arch / Artix       | Fehlt es …                                     |
+|---------------|-------------------|--------------------|------------------------------------------------|
+| `mbsync`      | `isync`           | `isync`            | **Pflicht**, KielMail startet nicht            |
+| `msmtp`       | `msmtp`           | `msmtp`            | **Pflicht**                                    |
+| mblaze        | `mblaze`          | `mblaze` (AUR)     | **Pflicht**                                    |
+| `secret-tool` | `libsecret-tools` | `libsecret`        | **Pflicht**                                    |
+| `notmuch`     | `notmuch`         | `notmuch-runtime`  | keine Suche                                    |
+| `khard`       | `khard`           | `khard`            | keine CardDAV-Kontakte                         |
+| `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | keine CardDAV-Kontakte                         |
+| `w3m`         | `w3m`             | `w3m`              | reine HTML-Mails nur im Browser                |
+| `gpg`         | `gnupg`           | `gnupg`            | kein Signieren und Verschlüsseln               |
 | `xdg-open`    | `xdg-utils`       | `xdg-utils`        | kein „Im Browser öffnen“, keine Anhänge öffnen |
-| `curl`        | `curl`            | `curl`             | keine Anzeige der Speicherbelegung           |
+| `curl`        | `curl`            | `curl`             | keine Anzeige der Speicherbelegung             |
 
 Paketnamen geprüft am 20.11.2026: Debian 13 (Paketinhalte), Arch
 (Dateidatenbank von core/extra, AUR) und Artix (packages.artixlinux.org).
@@ -87,8 +99,110 @@ Arch / Artix (mblaze zusätzlich aus dem AUR):
 sudo pacman -S isync msmtp libsecret notmuch-runtime khard vdirsyncer w3m gnupg xdg-utils curl
 ```
 
-## Lizenzen
+### Lizenzen
 
 - KielMail: GNU GPL, Version 2 (`LICENSE`)
+- Courier Prime: SIL Open Font License 1.1 (`fonts/OFL.txt`)
+- Tabler Icons: MIT (`images/LICENSE-tabler-icons.txt`)
+
+---
+
+<a id="english"></a>
+
+## English
+
+[Deutsch](#deutsch) · **English**
+
+KielMail is a simple mail client for Linux/BSD written in Tcl/Tk, following
+the KISS principle as far as possible.
+
+KielMail does not rebuild what already exists. It bundles proven tools under
+one interface: mbsync, msmtp, mblaze, secret-tool, notmuch, khard,
+vdirsyncer, w3m, gpg, xdg-open and curl.
+
+### Features
+
+- **Reading:** conversations shown as cards, collapsible quotes, clickable
+  links, select and copy text. Remote content is never loaded.
+- **Writing:** built-in editor or an external one, reply, forward,
+  attachments, drafts and templates. Custom header lines per account.
+- **Organising:** archive by year, move, star, multiple selection with
+  `Ctrl+Click` and `Shift+Click`.
+- **Search:** across all folders of an account, using notmuch.
+- **Contacts:** address completion with `Tab`, from collected addresses and
+  from a CardDAV address book.
+- **GnuPG:** verify signatures, decrypt, sign and encrypt (PGP/MIME).
+- **Storage:** a coloured dot in front of the account name shows how full the
+  mailbox is; the exact values are in the tooltip.
+- **Usage:** fully keyboard-driven like Mutt (overview with `?`), light and
+  dark mode, German and English.
+
+Not included: OAuth2 (Gmail, Microsoft accounts), S/MIME and printing.
+To print, open a mail in the browser.
+
+### Running
+
+KielMail runs straight from the repository:
+
+```bash
+./kielmail.tcl
+```
+
+Requirement: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`).
+
+### Application menu
+
+This command adds KielMail to the application menu, no terminal needed:
+
+```bash
+sh tools/install-desktop.sh
+```
+
+It writes `~/.local/share/applications/kielmail.desktop` with the path of
+this folder and backs up an existing entry as `.bak`. If you move the
+folder, simply run the command again.
+
+The entry also registers KielMail as a handler for `mailto:` links. It only
+becomes the default via the button under Edit → Preferences. If you installed
+the entry before version 0.14.0, run the command once more.
+
+### Dependencies
+
+On startup KielMail checks which programs are installed.
+Help → System check shows the current state at any time.
+
+| Program       | Debian            | Arch / Artix       | If missing …                                 |
+|---------------|-------------------|--------------------|----------------------------------------------|
+| `mbsync`      | `isync`           | `isync`            | **required**, KielMail does not start        |
+| `msmtp`       | `msmtp`           | `msmtp`            | **required**                                 |
+| mblaze        | `mblaze`          | `mblaze` (AUR)     | **required**                                 |
+| `secret-tool` | `libsecret-tools` | `libsecret`        | **required**                                 |
+| `notmuch`     | `notmuch`         | `notmuch-runtime`  | no search                                    |
+| `khard`       | `khard`           | `khard`            | no CardDAV contacts                          |
+| `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | no CardDAV contacts                          |
+| `w3m`         | `w3m`             | `w3m`              | HTML-only mails only in the browser          |
+| `gpg`         | `gnupg`           | `gnupg`            | no signing or encryption                     |
+| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | no “Open in browser”, no opening attachments |
+| `curl`        | `curl`            | `curl`             | no storage usage display                     |
+
+Package names checked on 2026-11-20: Debian 13 (package contents), Arch
+(core/extra file database, AUR) and Artix (packages.artixlinux.org).
+On Arch and Artix, mblaze is only available from the AUR.
+
+Debian, everything at once:
+
+```bash
+sudo apt install isync msmtp mblaze libsecret-tools notmuch khard vdirsyncer w3m gnupg xdg-utils curl
+```
+
+Arch / Artix (plus mblaze from the AUR):
+
+```bash
+sudo pacman -S isync msmtp libsecret notmuch-runtime khard vdirsyncer w3m gnupg xdg-utils curl
+```
+
+### Licences
+
+- KielMail: GNU GPL, version 2 (`LICENSE`)
 - Courier Prime: SIL Open Font License 1.1 (`fonts/OFL.txt`)
 - Tabler Icons: MIT (`images/LICENSE-tabler-icons.txt`)
