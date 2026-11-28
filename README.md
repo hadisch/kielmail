@@ -45,7 +45,7 @@ KielMail läuft direkt aus dem Repo:
 ./kielmail.tcl
 ```
 
-Voraussetzung: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`).
+Voraussetzung: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`, FreeBSD: `tcl86 tk86`).
 
 ### Im Anwendungsmenü
 
@@ -69,23 +69,25 @@ dafür einmal neu aus.
 Beim Start prüft KielMail, welche Programme vorhanden sind.
 Hilfe → Systemprüfung zeigt jederzeit den Stand.
 
-| Programm      | Debian            | Arch / Artix       | Fehlt es …                                     |
-|---------------|-------------------|--------------------|------------------------------------------------|
-| `mbsync`      | `isync`           | `isync`            | **Pflicht**, KielMail startet nicht            |
-| `msmtp`       | `msmtp`           | `msmtp`            | **Pflicht**                                    |
-| mblaze        | `mblaze`          | `mblaze` (AUR)     | **Pflicht**                                    |
-| `secret-tool` | `libsecret-tools` | `libsecret`        | **Pflicht**                                    |
-| `notmuch`     | `notmuch`         | `notmuch-runtime`  | keine Suche                                    |
-| `khard`       | `khard`           | `khard`            | keine CardDAV-Kontakte                         |
-| `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | keine CardDAV-Kontakte                         |
-| `w3m`         | `w3m`             | `w3m`              | reine HTML-Mails nur im Browser                |
-| `gpg`         | `gnupg`           | `gnupg`            | kein Signieren und Verschlüsseln               |
-| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | kein „Im Browser öffnen“, keine Anhänge öffnen |
-| `curl`        | `curl`            | `curl`             | keine Anzeige der Speicherbelegung             |
+| Programm      | Debian            | Arch / Artix       | FreeBSD             | Fehlt es …                                     |
+|---------------|-------------------|--------------------|---------------------|------------------------------------------------|
+| `mbsync`      | `isync`           | `isync`            | `isync`             | **Pflicht**, KielMail startet nicht            |
+| `msmtp`       | `msmtp`           | `msmtp`            | `msmtp`             | **Pflicht**                                    |
+| mblaze        | `mblaze`          | `mblaze` (AUR)     | `mblaze`            | **Pflicht**                                    |
+| `secret-tool` | `libsecret-tools` | `libsecret`        | `libsecret`         | **Pflicht**                                    |
+| `notmuch`     | `notmuch`         | `notmuch-runtime`  | `notmuch`           | keine Suche                                    |
+| `khard`       | `khard`           | `khard`            | `py312-khard`       | keine CardDAV-Kontakte                         |
+| `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | `py312-vdirsyncer`  | keine CardDAV-Kontakte                         |
+| `w3m`         | `w3m`             | `w3m`              | `w3m`               | reine HTML-Mails nur im Browser                |
+| `gpg`         | `gnupg`           | `gnupg`            | `gnupg`             | kein Signieren und Verschlüsseln               |
+| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | `xdg-utils`         | kein „Im Browser öffnen“, keine Anhänge öffnen |
+| `curl`        | `curl`            | `curl`             | `curl`              | keine Anzeige der Speicherbelegung             |
 
 Paketnamen geprüft am 20.11.2026: Debian 13 (Paketinhalte), Arch
 (Dateidatenbank von core/extra, AUR) und Artix (packages.artixlinux.org).
 mblaze gibt es für Arch und Artix nur im AUR.
+FreeBSD-Paketnamen geprüft am 28.11.2026 (freshports.org). Bei khard und
+vdirsyncer steht vorn die Python-Version (`py312-`), sie kann sich ändern.
 
 Debian, alles auf einmal:
 
@@ -97,6 +99,12 @@ Arch / Artix (mblaze zusätzlich aus dem AUR):
 
 ```bash
 sudo pacman -S isync msmtp libsecret notmuch-runtime khard vdirsyncer w3m gnupg xdg-utils curl
+```
+
+FreeBSD:
+
+```bash
+sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsyncer w3m gnupg xdg-utils curl
 ```
 
 ### Lizenzen
@@ -148,7 +156,7 @@ KielMail runs straight from the repository:
 ./kielmail.tcl
 ```
 
-Requirement: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`).
+Requirement: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`, FreeBSD: `tcl86 tk86`).
 
 ### Application menu
 
@@ -171,23 +179,25 @@ the entry before version 0.14.0, run the command once more.
 On startup KielMail checks which programs are installed.
 Help → System check shows the current state at any time.
 
-| Program       | Debian            | Arch / Artix       | If missing …                                 |
-|---------------|-------------------|--------------------|----------------------------------------------|
-| `mbsync`      | `isync`           | `isync`            | **required**, KielMail does not start        |
-| `msmtp`       | `msmtp`           | `msmtp`            | **required**                                 |
-| mblaze        | `mblaze`          | `mblaze` (AUR)     | **required**                                 |
-| `secret-tool` | `libsecret-tools` | `libsecret`        | **required**                                 |
-| `notmuch`     | `notmuch`         | `notmuch-runtime`  | no search                                    |
-| `khard`       | `khard`           | `khard`            | no CardDAV contacts                          |
-| `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | no CardDAV contacts                          |
-| `w3m`         | `w3m`             | `w3m`              | HTML-only mails only in the browser          |
-| `gpg`         | `gnupg`           | `gnupg`            | no signing or encryption                     |
-| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | no “Open in browser”, no opening attachments |
-| `curl`        | `curl`            | `curl`             | no storage usage display                     |
+| Program       | Debian            | Arch / Artix       | FreeBSD             | If missing …                                 |
+|---------------|-------------------|--------------------|---------------------|----------------------------------------------|
+| `mbsync`      | `isync`           | `isync`            | `isync`             | **required**, KielMail does not start        |
+| `msmtp`       | `msmtp`           | `msmtp`            | `msmtp`             | **required**                                 |
+| mblaze        | `mblaze`          | `mblaze` (AUR)     | `mblaze`            | **required**                                 |
+| `secret-tool` | `libsecret-tools` | `libsecret`        | `libsecret`         | **required**                                 |
+| `notmuch`     | `notmuch`         | `notmuch-runtime`  | `notmuch`           | no search                                    |
+| `khard`       | `khard`           | `khard`            | `py312-khard`       | no CardDAV contacts                          |
+| `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | `py312-vdirsyncer`  | no CardDAV contacts                          |
+| `w3m`         | `w3m`             | `w3m`              | `w3m`               | HTML-only mails only in the browser          |
+| `gpg`         | `gnupg`           | `gnupg`            | `gnupg`             | no signing or encryption                     |
+| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | `xdg-utils`         | no “Open in browser”, no opening attachments |
+| `curl`        | `curl`            | `curl`             | `curl`              | no storage usage display                     |
 
 Package names checked on 2026-11-20: Debian 13 (package contents), Arch
 (core/extra file database, AUR) and Artix (packages.artixlinux.org).
 On Arch and Artix, mblaze is only available from the AUR.
+FreeBSD package names checked on 2026-11-28 (freshports.org). For khard and
+vdirsyncer the name starts with the Python version (`py312-`), which may change.
 
 Debian, everything at once:
 
@@ -199,6 +209,12 @@ Arch / Artix (plus mblaze from the AUR):
 
 ```bash
 sudo pacman -S isync msmtp libsecret notmuch-runtime khard vdirsyncer w3m gnupg xdg-utils curl
+```
+
+FreeBSD:
+
+```bash
+sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsyncer w3m gnupg xdg-utils curl
 ```
 
 ### Licences
