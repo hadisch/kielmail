@@ -18,28 +18,33 @@ namespace eval folders {
     # Folder names that suggest a role, in lower case. Compared with the
     # last part of the folder name ("INBOX.Sent" -> "sent").
     # Also used for the suggestion in the tab "Folders" (accountcheck.tcl).
-    # Names in English, German, Dutch and Danish.
+    # Names in English, German, Dutch, Danish and French.
     variable names {
         folder_sent    {sent "sent items" "sent messages" "sent mail"
                         gesendet "gesendete elemente" "gesendete objekte"
                         verzonden "verzonden items" "verzonden berichten"
-                        sendt "sendte elementer" "sendte e-mails"}
+                        sendt "sendte elementer" "sendte e-mails"
+                        envoyés "éléments envoyés" "messages envoyés"}
         folder_drafts  {drafts draft entwürfe
                         concepten concept
-                        kladder kladde}
+                        kladder kladde
+                        brouillons brouillon}
         folder_templates {templates template vorlagen vorlage
                         sjablonen sjabloon
-                        skabeloner skabelon}
+                        skabeloner skabelon
+                        modèles modèle}
         folder_trash   {trash papierkorb "deleted items" "deleted messages"
                         gelöscht "gelöschte elemente" bin
                         prullenbak "verwijderde items" "verwijderde berichten"
-                        papirkurv "slettede elementer" "slettet post"}
+                        papirkurv "slettede elementer" "slettet post"
+                        corbeille "éléments supprimés" "messages supprimés"}
         folder_archive {archive archives archiv
                         archief
                         arkiv}
         folder_spam    {spam junk "junk e-mail" junk-e-mail junkmail
                         "ongewenste e-mail" "ongewenste mail"
-                        "uønsket e-mail" "uønsket post"}
+                        "uønsket e-mail" "uønsket post"
+                        indésirables "courrier indésirable" pourriel}
     }
 }
 
