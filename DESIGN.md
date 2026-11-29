@@ -854,7 +854,7 @@ Aufruf: Menü Konten → Konten bearbeiten …
   zu pflegen und zu ergänzen ist: `data/providers.conf`, INI-Format wie
   die Einstellungen, je Anbieter mit Quelle und Prüfdatum.
 - Einträge: united-domains, Posteo, mailbox.org, GMX, Web.de,
-  freenet, IONOS, STRATO, mail.de, Disroot. Die Daten werden den
+  freenet, IONOS, STRATO, mail.de, Disroot, Murena. Die Daten werden den
   offiziellen Hilfeseiten der Anbieter entnommen.
 - Aufgenommen werden nur Anbieter, die mit Adresse und normalem Passwort
   auskommen (höchstens IMAP im Postfach einschalten, `imap_switch`).

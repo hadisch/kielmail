@@ -36,13 +36,14 @@ proc expect {what result expected} {
 
 # --- Provider list ---
 providers::load [file join $root data providers.conf]
-expect "providers in file" [providers::ids] {united-domains posteo mailbox.org gmx web.de freenet ionos strato mail.de disroot}
+expect "providers in file" [providers::ids] {united-domains posteo mailbox.org gmx web.de freenet ionos strato mail.de disroot murena}
 expect "posteo by domain"     [providers::for_address dieter@posteo.at] posteo
 expect "domain in capitals"   [providers::for_address Dieter@GMX.DE] gmx
 expect "own domain unknown"   [providers::for_address dieter@zavb.de] ""
 expect "incomplete address"   [providers::for_address dieter@] ""
 expect "server of web.de"     [providers::get web.de smtp_server] smtp.web.de
 expect "freenet by domain"    [providers::for_address dieter@freenet.de] freenet
+expect "murena by e.email"    [providers::for_address dieter@e.email] murena
 # Every provider must pass the same checks as an account
 foreach p [providers::ids] {
     expect "$p: valid servers" [expr {[accounts::valid_host [providers::get $p imap_server]]
