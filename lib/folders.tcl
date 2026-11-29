@@ -18,22 +18,28 @@ namespace eval folders {
     # Folder names that suggest a role, in lower case. Compared with the
     # last part of the folder name ("INBOX.Sent" -> "sent").
     # Also used for the suggestion in the tab "Folders" (accountcheck.tcl).
-    # Names in English, German and Dutch.
+    # Names in English, German, Dutch and Danish.
     variable names {
         folder_sent    {sent "sent items" "sent messages" "sent mail"
                         gesendet "gesendete elemente" "gesendete objekte"
-                        verzonden "verzonden items" "verzonden berichten"}
+                        verzonden "verzonden items" "verzonden berichten"
+                        sendt "sendte elementer" "sendte e-mails"}
         folder_drafts  {drafts draft entwürfe
-                        concepten concept}
+                        concepten concept
+                        kladder kladde}
         folder_templates {templates template vorlagen vorlage
-                        sjablonen sjabloon}
+                        sjablonen sjabloon
+                        skabeloner skabelon}
         folder_trash   {trash papierkorb "deleted items" "deleted messages"
                         gelöscht "gelöschte elemente" bin
-                        prullenbak "verwijderde items" "verwijderde berichten"}
+                        prullenbak "verwijderde items" "verwijderde berichten"
+                        papirkurv "slettede elementer" "slettet post"}
         folder_archive {archive archives archiv
-                        archief}
+                        archief
+                        arkiv}
         folder_spam    {spam junk "junk e-mail" junk-e-mail junkmail
-                        "ongewenste e-mail" "ongewenste mail"}
+                        "ongewenste e-mail" "ongewenste mail"
+                        "uønsket e-mail" "uønsket post"}
     }
 }
 
