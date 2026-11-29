@@ -850,11 +850,15 @@ Aufruf: Menü Konten → Konten bearbeiten …
   zu pflegen und zu ergänzen ist: `data/providers.conf`, INI-Format wie
   die Einstellungen, je Anbieter mit Quelle und Prüfdatum.
 - Einträge: united-domains, Posteo, mailbox.org, GMX, Web.de,
-  T-Online, freenet, IONOS, STRATO, mail.de, Fastmail, iCloud, Yahoo,
-  Zoho Mail, Disroot. Die Daten werden den offiziellen Hilfeseiten der
-  Anbieter entnommen.
-- Nicht aufgenommen: Gmail und Outlook.com (nur OAuth2), Proton (nur
-  über die lokale Bridge), Tuta (kein IMAP).
+  freenet, IONOS, STRATO, mail.de, Disroot. Die Daten werden den
+  offiziellen Hilfeseiten der Anbieter entnommen.
+- Aufgenommen werden nur Anbieter, die mit Adresse und normalem Passwort
+  auskommen (höchstens IMAP im Postfach einschalten, `imap_switch`).
+- Nicht aufgenommen, weil sie eine Extrabehandlung brauchen: Gmail und
+  Outlook.com (OAuth2), T-Online (eigenes Passwort für E-Mail-Programme),
+  Fastmail, iCloud, Yahoo (App-Passwort), Zoho Mail (Server je nach
+  Rechenzentrum und Tarif), Proton (nur über die lokale Bridge),
+  Tuta (kein IMAP). Von Hand lassen sie sich trotzdem einrichten.
 - Zusätzlich im Reiter „Server“ eine Auswahlliste **„Anbieter“**. Wird
   die Domain erkannt, ist der Anbieter vorgewählt. Sonst wählt man ihn
   von Hand (nötig z. B. bei united-domains, wo jeder Kunde seine eigene
@@ -1691,7 +1695,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Standard-Mailprogramm: Anmeldung, Named Pipe, Knopf in den Einstellungen (Abschnitt 22)
 - [x] Dialog „Einstellungen“ in drei Reitern, passt auch auf kleine Bildschirme (Abschnitt 8)
 - [x] Eigene Kopfzeilen je Konto: eigener Reiter, beliebige Namen außer Sperrliste, auch in Entwürfen und Vorlagen (Abschnitt 13)
-- [ ] Anbieter mit App-Passwort (T-Online, Fastmail, iCloud, Yahoo): Hinweis im Dialog? Wann und wo? (Abschnitt 13)
+- [x] Anbieterliste: nur Anbieter ohne Extrabehandlung, keine Hinweise auf App-Passwörter (Abschnitt 13)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
