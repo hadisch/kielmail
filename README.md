@@ -37,6 +37,17 @@ vdirsyncer, w3m, gpg, xdg-open und curl.
 Nicht enthalten sind OAuth2 (Gmail, Microsoft-Konten), S/MIME und Drucken.
 Zum Drucken lässt sich eine Mail im Browser öffnen.
 
+### Verträgt sich mit vorhandenen Konfigurationen
+
+KielMail erzeugt die Konfigurationsdateien der Werkzeuge selbst, und zwar
+in einem eigenen Ordner `~/.config/kielmail/`. Die Werkzeuge werden
+ausdrücklich mit diesen Dateien aufgerufen (z. B. `mbsync -c …`,
+`msmtp -C …`). Vorhandene Konfigurationen, etwa `~/.mbsyncrc`, `~/.msmtprc`
+oder die von notmuch, khard und vdirsyncer, werden nie gelesen oder
+verändert. Auch die Mails liegen getrennt unter `~/.local/share/kielmail/`.
+Wer schon Mutt, aerc oder ein eigenes mbsync nutzt, kann KielMail also
+gefahrlos daneben verwenden.
+
 ### Starten
 
 KielMail läuft direkt aus dem Repo:
@@ -147,6 +158,16 @@ vdirsyncer, w3m, gpg, xdg-open and curl.
 
 Not included: OAuth2 (Gmail, Microsoft accounts), S/MIME and printing.
 To print, open a mail in the browser.
+
+### Coexists with existing configurations
+
+KielMail writes the configuration files for the tools itself, into its own
+folder `~/.config/kielmail/`. The tools are always called with these files
+(e.g. `mbsync -c …`, `msmtp -C …`). Existing configurations such as
+`~/.mbsyncrc`, `~/.msmtprc` or those of notmuch, khard and vdirsyncer are
+never read or changed. Mail is stored separately under
+`~/.local/share/kielmail/` as well. If you already use Mutt, aerc or your own
+mbsync setup, KielMail can safely run alongside it.
 
 ### Running
 
