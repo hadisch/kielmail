@@ -115,5 +115,5 @@ Beim Erhöhen der Versionsnummer:
 2. Tag setzen und alles hochladen:
    ```bash
    git tag vX.Y.Z
-   git push origin main --tags   # Forgejo (192.168.178.218)
+   git push origin main --tags
    ```
