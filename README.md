@@ -12,6 +12,8 @@
 KielMail is a simple mail client for Linux/BSD written in Tcl/Tk, following
 the KISS principle as far as possible.
 
+Current version: 0.16.0
+
 KielMail does not rebuild what already exists. It bundles proven tools under
 one interface: mbsync, msmtp, mblaze, secret-tool, notmuch, khard,
 vdirsyncer, w3m, gpg, xdg-open and curl.
@@ -69,8 +71,9 @@ this folder and backs up an existing entry as `.bak`. If you move the
 folder, simply run the command again.
 
 The entry also registers KielMail as a handler for `mailto:` links. It only
-becomes the default via the button under Edit → Preferences. If you installed
-the entry before version 0.14.0, run the command once more.
+becomes the default via the button under Edit → Preferences. The entry has
+included `mailto:` since version 0.14.0. If you created it with an older
+version, run the command once more.
 
 ### Dependencies
 
@@ -132,6 +135,8 @@ sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsync
 KielMail ist ein simpler Mailclient für Linux/BSD in Tcl/Tk, weitestgehend
 nach dem KISS-Prinzip.
 
+Aktuelle Version: 0.16.0
+
 KielMail baut nichts nach, was es schon gibt. Es bündelt bewährte Werkzeuge
 unter einer Oberfläche: mbsync, msmtp, mblaze, secret-tool, notmuch, khard,
 vdirsyncer, w3m, gpg, xdg-open und curl.
@@ -192,8 +197,8 @@ Ordner verschoben, den Befehl einfach noch einmal ausführen.
 
 Der Eintrag meldet KielMail auch als Programm für `mailto:`-Links an. Zum
 Standard wird es erst über den Knopf unter Bearbeiten → Einstellungen.
-Wer KielMail schon vor Version 0.14.0 eingetragen hat, führt den Befehl
-dafür einmal neu aus.
+Seit Version 0.14.0 meldet der Eintrag auch `mailto:` an. Wer ihn mit einer
+älteren Version angelegt hat, führt den Befehl einmal neu aus.
 
 ### Abhängigkeiten
 

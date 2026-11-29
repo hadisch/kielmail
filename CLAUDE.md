@@ -111,8 +111,11 @@ in `kielmail.tcl`. Zu jeder Version wird ein Git-Tag gesetzt.
 
 Beim Erhöhen der Versionsnummer:
 
-1. Variable in `kielmail.tcl` anpassen und committen.
-2. Tag setzen und alles hochladen:
+1. Variable in `kielmail.tcl` anpassen.
+2. In `README.md` die Zeilen „Current version:“ (englischer Teil) und
+   „Aktuelle Version:“ (deutscher Teil) auf die neue Nummer setzen.
+3. Beides zusammen committen.
+4. Tag setzen und alles hochladen:
    ```bash
    git tag vX.Y.Z
    git push origin main --tags
