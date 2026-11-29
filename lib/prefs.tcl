@@ -209,10 +209,30 @@ proc prefs::language_codes {} {
     return [lsort -unique $codes]
 }
 
-# The name of a language in that language; otherwise its code
+# The name of a language in that language; otherwise its code.
+# English is the language of the code and has no file. Every .msg file
+# names its language in a comment line near the top, e.g.
+#   # Language name: Deutsch
+# The file is only read as text here, never executed.
 proc prefs::language_name {code} {
-    set names {de Deutsch en English}
-    return [expr {[dict exists $names $code] ? [dict get $names $code] : $code}]
+    if {$code eq "en"} {
+        return English
+    }
+    set file [file join $::root msgs $code.msg]
+    if {[catch {open $file r} chan]} {
+        return $code                         ;# no such file: show the code
+    }
+    fconfigure $chan -encoding utf-8
+    set name $code
+    # Only the first lines are looked at; the name is in the header
+    for {set i 0} {$i < 10 && [gets $chan line] >= 0} {incr i} {
+        if {[regexp {^#\s*Language name:\s*(.+?)\s*$} $line -> found]} {
+            set name $found
+            break
+        }
+    }
+    close $chan
+    return $name
 }
 
 # What the list shows for a code; "" = taken from the system

@@ -1,4 +1,5 @@
 # KielMail - German translation
+# Language name: Deutsch
 # Format: ::msgcat::mcset de "English original" "German translation"
 # File encoding: UTF-8
 

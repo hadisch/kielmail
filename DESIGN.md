@@ -647,6 +647,10 @@ aufwendig.
   Sprache formatiert.
 - Eine neue Sprache erfordert keine Änderung am Code, nur eine neue
   `.msg`-Datei. Übersetzer brauchen keine Tcl-Kenntnisse.
+- Den Namen der Sprache für die Auswahlliste in den Einstellungen trägt
+  jede `.msg`-Datei selbst in einer Kommentarzeile im Kopf, in ihrer
+  eigenen Sprache: `# Language name: Deutsch`. Fehlt die Zeile, erscheint
+  das Kürzel (z. B. `nl`). Englisch hat als Sprache des Codes keine Datei.
 
 ### Regeln für Texte
 
