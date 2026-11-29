@@ -18,33 +18,39 @@ namespace eval folders {
     # Folder names that suggest a role, in lower case. Compared with the
     # last part of the folder name ("INBOX.Sent" -> "sent").
     # Also used for the suggestion in the tab "Folders" (accountcheck.tcl).
-    # Names in English, German, Dutch, Danish and French.
+    # Names in English, German, Dutch, Danish, French and Spanish.
     variable names {
         folder_sent    {sent "sent items" "sent messages" "sent mail"
                         gesendet "gesendete elemente" "gesendete objekte"
                         verzonden "verzonden items" "verzonden berichten"
                         sendt "sendte elementer" "sendte e-mails"
-                        envoyés "éléments envoyés" "messages envoyés"}
+                        envoyés "éléments envoyés" "messages envoyés"
+                        enviados "elementos enviados" "mensajes enviados"}
         folder_drafts  {drafts draft entwürfe
                         concepten concept
                         kladder kladde
-                        brouillons brouillon}
+                        brouillons brouillon
+                        borradores borrador}
         folder_templates {templates template vorlagen vorlage
                         sjablonen sjabloon
                         skabeloner skabelon
-                        modèles modèle}
+                        modèles modèle
+                        plantillas plantilla}
         folder_trash   {trash papierkorb "deleted items" "deleted messages"
                         gelöscht "gelöschte elemente" bin
                         prullenbak "verwijderde items" "verwijderde berichten"
                         papirkurv "slettede elementer" "slettet post"
-                        corbeille "éléments supprimés" "messages supprimés"}
+                        corbeille "éléments supprimés" "messages supprimés"
+                        papelera "elementos eliminados" "mensajes eliminados"}
         folder_archive {archive archives archiv
                         archief
-                        arkiv}
+                        arkiv
+                        archivo archivados}
         folder_spam    {spam junk "junk e-mail" junk-e-mail junkmail
                         "ongewenste e-mail" "ongewenste mail"
                         "uønsket e-mail" "uønsket post"
-                        indésirables "courrier indésirable" pourriel}
+                        indésirables "courrier indésirable" pourriel
+                        "correo no deseado" "no deseado"}
     }
 }
 
