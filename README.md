@@ -118,6 +118,11 @@ FreeBSD:
 sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsyncer w3m gnupg xdg-utils curl
 ```
 
+### Authors
+
+- Hans-Dieter Schlabritz <hadisch@zavb.de>
+- Claude (Anthropic): most of the code was written with Claude Code
+
 ### Licences
 
 - KielMail: GNU GPL, version 2 (`LICENSE`)
@@ -242,6 +247,11 @@ FreeBSD:
 ```bash
 sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsyncer w3m gnupg xdg-utils curl
 ```
+
+### Autoren
+
+- Hans-Dieter Schlabritz <hadisch@zavb.de>
+- Claude (Anthropic): Der Großteil des Codes entstand mit Claude Code
 
 ### Lizenzen
 
