@@ -849,8 +849,12 @@ Aufruf: Menü Konten → Konten bearbeiten …
 - Die Liste ist eine eigene Datendatei (kein Code), damit sie leicht
   zu pflegen und zu ergänzen ist: `data/providers.conf`, INI-Format wie
   die Einstellungen, je Anbieter mit Quelle und Prüfdatum.
-- Erste Einträge: united-domains, Posteo, mailbox.org, GMX, Web.de.
-  Die Daten werden den offiziellen Hilfeseiten der Anbieter entnommen.
+- Einträge: united-domains, Posteo, mailbox.org, GMX, Web.de,
+  T-Online, freenet, IONOS, STRATO, mail.de, Fastmail, iCloud, Yahoo,
+  Zoho Mail, Disroot. Die Daten werden den offiziellen Hilfeseiten der
+  Anbieter entnommen.
+- Nicht aufgenommen: Gmail und Outlook.com (nur OAuth2), Proton (nur
+  über die lokale Bridge), Tuta (kein IMAP).
 - Zusätzlich im Reiter „Server“ eine Auswahlliste **„Anbieter“**. Wird
   die Domain erkannt, ist der Anbieter vorgewählt. Sonst wählt man ihn
   von Hand (nötig z. B. bei united-domains, wo jeder Kunde seine eigene
@@ -1687,6 +1691,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Standard-Mailprogramm: Anmeldung, Named Pipe, Knopf in den Einstellungen (Abschnitt 22)
 - [x] Dialog „Einstellungen“ in drei Reitern, passt auch auf kleine Bildschirme (Abschnitt 8)
 - [x] Eigene Kopfzeilen je Konto: eigener Reiter, beliebige Namen außer Sperrliste, auch in Entwürfen und Vorlagen (Abschnitt 13)
+- [ ] Anbieter mit App-Passwort (T-Online, Fastmail, iCloud, Yahoo): Hinweis im Dialog? Wann und wo? (Abschnitt 13)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
