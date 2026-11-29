@@ -1,13 +1,133 @@
 # KielMail
 
-**Deutsch** · [English](#english)
+**English** · [Deutsch](#deutsch)
 
 <p>
-  <img src="kielmail-light.png" alt="KielMail im hellen Modus / light mode" width="49%">
-  <img src="kielmail-dark.png" alt="KielMail im dunklen Modus / dark mode" width="49%">
+  <img src="kielmail-light.png" alt="KielMail in light mode / im hellen Modus" width="49%">
+  <img src="kielmail-dark.png" alt="KielMail in dark mode / im dunklen Modus" width="49%">
 </p>
 
+## English
+
+KielMail is a simple mail client for Linux/BSD written in Tcl/Tk, following
+the KISS principle as far as possible.
+
+KielMail does not rebuild what already exists. It bundles proven tools under
+one interface: mbsync, msmtp, mblaze, secret-tool, notmuch, khard,
+vdirsyncer, w3m, gpg, xdg-open and curl.
+
+### Features
+
+- **Reading:** conversations shown as cards, collapsible quotes, clickable
+  links, select and copy text. Remote content is never loaded.
+- **Writing:** built-in editor or an external one, reply, forward,
+  attachments, drafts and templates. Custom header lines per account.
+- **Organising:** archive by year, move, star, multiple selection with
+  `Ctrl+Click` and `Shift+Click`.
+- **Search:** across all folders of an account, using notmuch.
+- **Contacts:** address completion with `Tab`, from collected addresses and
+  from a CardDAV address book.
+- **GnuPG:** verify signatures, decrypt, sign and encrypt (PGP/MIME).
+- **Storage:** a coloured dot in front of the account name shows how full the
+  mailbox is; the exact values are in the tooltip.
+- **Usage:** fully keyboard-driven like Mutt (overview with `?`), light and
+  dark mode, German, English, Dutch, Danish, French, Spanish and Italian.
+
+Not included: OAuth2 (Gmail, Microsoft accounts), S/MIME and printing.
+To print, open a mail in the browser.
+
+### Coexists with existing configurations
+
+KielMail writes the configuration files for the tools itself, into its own
+folder `~/.config/kielmail/`. The tools are always called with these files
+(e.g. `mbsync -c …`, `msmtp -C …`). Existing configurations such as
+`~/.mbsyncrc`, `~/.msmtprc` or those of notmuch, khard and vdirsyncer are
+never read or changed. Mail is stored separately under
+`~/.local/share/kielmail/` as well. If you already use Mutt, aerc or your own
+mbsync setup, KielMail can safely run alongside it.
+
+### Running
+
+KielMail runs straight from the repository:
+
+```bash
+./kielmail.tcl
+```
+
+Requirement: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`, FreeBSD: `tcl86 tk86`).
+
+### Application menu
+
+This command adds KielMail to the application menu, no terminal needed:
+
+```bash
+sh tools/install-desktop.sh
+```
+
+It writes `~/.local/share/applications/kielmail.desktop` with the path of
+this folder and backs up an existing entry as `.bak`. If you move the
+folder, simply run the command again.
+
+The entry also registers KielMail as a handler for `mailto:` links. It only
+becomes the default via the button under Edit → Preferences. If you installed
+the entry before version 0.14.0, run the command once more.
+
+### Dependencies
+
+On startup KielMail checks which programs are installed.
+Help → System check shows the current state at any time.
+
+| Program       | Debian            | Arch / Artix       | FreeBSD             | If missing …                                 |
+|---------------|-------------------|--------------------|---------------------|----------------------------------------------|
+| `mbsync`      | `isync`           | `isync`            | `isync`             | **required**, KielMail does not start        |
+| `msmtp`       | `msmtp`           | `msmtp`            | `msmtp`             | **required**                                 |
+| mblaze        | `mblaze`          | `mblaze` (AUR)     | `mblaze`            | **required**                                 |
+| `secret-tool` | `libsecret-tools` | `libsecret`        | `libsecret`         | **required**                                 |
+| `notmuch`     | `notmuch`         | `notmuch-runtime`  | `notmuch`           | no search                                    |
+| `khard`       | `khard`           | `khard`            | `py312-khard`       | no CardDAV contacts                          |
+| `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | `py312-vdirsyncer`  | no CardDAV contacts                          |
+| `w3m`         | `w3m`             | `w3m`              | `w3m`               | HTML-only mails only in the browser          |
+| `gpg`         | `gnupg`           | `gnupg`            | `gnupg`             | no signing or encryption                     |
+| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | `xdg-utils`         | no “Open in browser”, no opening attachments |
+| `curl`        | `curl`            | `curl`             | `curl`              | no storage usage display                     |
+
+Package names checked on 2026-11-20: Debian 13 (package contents), Arch
+(core/extra file database, AUR) and Artix (packages.artixlinux.org).
+On Arch and Artix, mblaze is only available from the AUR.
+FreeBSD package names checked on 2026-11-28 (freshports.org). For khard and
+vdirsyncer the name starts with the Python version (`py312-`), which may change.
+
+Debian, everything at once:
+
+```bash
+sudo apt install isync msmtp mblaze libsecret-tools notmuch khard vdirsyncer w3m gnupg xdg-utils curl
+```
+
+Arch / Artix (plus mblaze from the AUR):
+
+```bash
+sudo pacman -S isync msmtp libsecret notmuch-runtime khard vdirsyncer w3m gnupg xdg-utils curl
+```
+
+FreeBSD:
+
+```bash
+sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsyncer w3m gnupg xdg-utils curl
+```
+
+### Licences
+
+- KielMail: GNU GPL, version 2 (`LICENSE`)
+- Courier Prime: SIL Open Font License 1.1 (`fonts/OFL.txt`)
+- Tabler Icons: MIT (`images/LICENSE-tabler-icons.txt`)
+
+---
+
+<a id="deutsch"></a>
+
 ## Deutsch
+
+[English](#english) · **Deutsch**
 
 KielMail ist ein simpler Mailclient für Linux/BSD in Tcl/Tk, weitestgehend
 nach dem KISS-Prinzip.
@@ -121,125 +241,5 @@ sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsync
 ### Lizenzen
 
 - KielMail: GNU GPL, Version 2 (`LICENSE`)
-- Courier Prime: SIL Open Font License 1.1 (`fonts/OFL.txt`)
-- Tabler Icons: MIT (`images/LICENSE-tabler-icons.txt`)
-
----
-
-<a id="english"></a>
-
-## English
-
-[Deutsch](#deutsch) · **English**
-
-KielMail is a simple mail client for Linux/BSD written in Tcl/Tk, following
-the KISS principle as far as possible.
-
-KielMail does not rebuild what already exists. It bundles proven tools under
-one interface: mbsync, msmtp, mblaze, secret-tool, notmuch, khard,
-vdirsyncer, w3m, gpg, xdg-open and curl.
-
-### Features
-
-- **Reading:** conversations shown as cards, collapsible quotes, clickable
-  links, select and copy text. Remote content is never loaded.
-- **Writing:** built-in editor or an external one, reply, forward,
-  attachments, drafts and templates. Custom header lines per account.
-- **Organising:** archive by year, move, star, multiple selection with
-  `Ctrl+Click` and `Shift+Click`.
-- **Search:** across all folders of an account, using notmuch.
-- **Contacts:** address completion with `Tab`, from collected addresses and
-  from a CardDAV address book.
-- **GnuPG:** verify signatures, decrypt, sign and encrypt (PGP/MIME).
-- **Storage:** a coloured dot in front of the account name shows how full the
-  mailbox is; the exact values are in the tooltip.
-- **Usage:** fully keyboard-driven like Mutt (overview with `?`), light and
-  dark mode, German, English, Dutch, Danish, French, Spanish and Italian.
-
-Not included: OAuth2 (Gmail, Microsoft accounts), S/MIME and printing.
-To print, open a mail in the browser.
-
-### Coexists with existing configurations
-
-KielMail writes the configuration files for the tools itself, into its own
-folder `~/.config/kielmail/`. The tools are always called with these files
-(e.g. `mbsync -c …`, `msmtp -C …`). Existing configurations such as
-`~/.mbsyncrc`, `~/.msmtprc` or those of notmuch, khard and vdirsyncer are
-never read or changed. Mail is stored separately under
-`~/.local/share/kielmail/` as well. If you already use Mutt, aerc or your own
-mbsync setup, KielMail can safely run alongside it.
-
-### Running
-
-KielMail runs straight from the repository:
-
-```bash
-./kielmail.tcl
-```
-
-Requirement: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`, FreeBSD: `tcl86 tk86`).
-
-### Application menu
-
-This command adds KielMail to the application menu, no terminal needed:
-
-```bash
-sh tools/install-desktop.sh
-```
-
-It writes `~/.local/share/applications/kielmail.desktop` with the path of
-this folder and backs up an existing entry as `.bak`. If you move the
-folder, simply run the command again.
-
-The entry also registers KielMail as a handler for `mailto:` links. It only
-becomes the default via the button under Edit → Preferences. If you installed
-the entry before version 0.14.0, run the command once more.
-
-### Dependencies
-
-On startup KielMail checks which programs are installed.
-Help → System check shows the current state at any time.
-
-| Program       | Debian            | Arch / Artix       | FreeBSD             | If missing …                                 |
-|---------------|-------------------|--------------------|---------------------|----------------------------------------------|
-| `mbsync`      | `isync`           | `isync`            | `isync`             | **required**, KielMail does not start        |
-| `msmtp`       | `msmtp`           | `msmtp`            | `msmtp`             | **required**                                 |
-| mblaze        | `mblaze`          | `mblaze` (AUR)     | `mblaze`            | **required**                                 |
-| `secret-tool` | `libsecret-tools` | `libsecret`        | `libsecret`         | **required**                                 |
-| `notmuch`     | `notmuch`         | `notmuch-runtime`  | `notmuch`           | no search                                    |
-| `khard`       | `khard`           | `khard`            | `py312-khard`       | no CardDAV contacts                          |
-| `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | `py312-vdirsyncer`  | no CardDAV contacts                          |
-| `w3m`         | `w3m`             | `w3m`              | `w3m`               | HTML-only mails only in the browser          |
-| `gpg`         | `gnupg`           | `gnupg`            | `gnupg`             | no signing or encryption                     |
-| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | `xdg-utils`         | no “Open in browser”, no opening attachments |
-| `curl`        | `curl`            | `curl`             | `curl`              | no storage usage display                     |
-
-Package names checked on 2026-11-20: Debian 13 (package contents), Arch
-(core/extra file database, AUR) and Artix (packages.artixlinux.org).
-On Arch and Artix, mblaze is only available from the AUR.
-FreeBSD package names checked on 2026-11-28 (freshports.org). For khard and
-vdirsyncer the name starts with the Python version (`py312-`), which may change.
-
-Debian, everything at once:
-
-```bash
-sudo apt install isync msmtp mblaze libsecret-tools notmuch khard vdirsyncer w3m gnupg xdg-utils curl
-```
-
-Arch / Artix (plus mblaze from the AUR):
-
-```bash
-sudo pacman -S isync msmtp libsecret notmuch-runtime khard vdirsyncer w3m gnupg xdg-utils curl
-```
-
-FreeBSD:
-
-```bash
-sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsyncer w3m gnupg xdg-utils curl
-```
-
-### Licences
-
-- KielMail: GNU GPL, version 2 (`LICENSE`)
 - Courier Prime: SIL Open Font License 1.1 (`fonts/OFL.txt`)
 - Tabler Icons: MIT (`images/LICENSE-tabler-icons.txt`)
