@@ -32,7 +32,7 @@ vdirsyncer, w3m, gpg, xdg-open und curl.
 - **Speicher:** farbiger Punkt vor dem Kontonamen zeigt die Belegung des
   Postfachs, die genauen Werte stehen im Tooltip.
 - **Bedienung:** vollständig per Tastatur wie bei Mutt (Übersicht mit `?`),
-  heller und dunkler Modus, Deutsch, Englisch, Niederländisch, Dänisch, Französisch und Spanisch.
+  heller und dunkler Modus, Deutsch, Englisch, Niederländisch, Dänisch, Französisch, Spanisch und Italienisch.
 
 Nicht enthalten sind OAuth2 (Gmail, Microsoft-Konten), S/MIME und Drucken.
 Zum Drucken lässt sich eine Mail im Browser öffnen.
@@ -154,7 +154,7 @@ vdirsyncer, w3m, gpg, xdg-open and curl.
 - **Storage:** a coloured dot in front of the account name shows how full the
   mailbox is; the exact values are in the tooltip.
 - **Usage:** fully keyboard-driven like Mutt (overview with `?`), light and
-  dark mode, German, English, Dutch, Danish, French and Spanish.
+  dark mode, German, English, Dutch, Danish, French, Spanish and Italian.
 
 Not included: OAuth2 (Gmail, Microsoft accounts), S/MIME and printing.
 To print, open a mail in the browser.
