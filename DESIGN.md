@@ -1326,7 +1326,7 @@ aber nicht umbenennen):
 | Gesendet            | `send`          | `#2E7D4F` | `#7CC79A` |
 | Archiv, Jahresordner| `archive`, `folder` | `#A0522D` | `#E0A070` |
 | Spam                | `alert-octagon` | `#B03A3A` | `#EC8A8A` |
-| Papierkorb          | `trash`         | `#7A7A7A` | `#A0A0A0` |
+| Papierkorb          | `trash`         | `#747A80` | `#A3A7AB` |
 | Eigene Ordner       | `folder`        | `#7A3E9D` | `#C39BE0` |
 
 ### Umsetzung

@@ -21,25 +21,25 @@ ICONS = {
     "archive":    ("archive",          16, "#A0522D", "#E0A070"),
     "year":       ("folder",           16, "#A0522D", "#E0A070"),
     "spam":       ("alert-octagon",    16, "#B03A3A", "#EC8A8A"),
-    "trash":      ("trash",            16, "#7A7A7A", "#A0A0A0"),
+    "trash":      ("trash",            16, "#747A80", "#A3A7AB"),
     "folder":     ("folder",           16, "#7A3E9D", "#C39BE0"),
-    # toolbar, drawn in the normal text colour
-    "compose":    ("pencil",           18, "#3A3A3A", "#D0D0D0"),
-    "search":     ("search",           16, "#6B6B6B", "#9A9A9A"),
-    "reply":      ("arrow-back-up",    18, "#3A3A3A", "#D0D0D0"),
-    "replyall":   ("arrows-left",      18, "#3A3A3A", "#D0D0D0"),
-    "forward":    ("arrow-forward-up", 18, "#3A3A3A", "#D0D0D0"),
-    "tb-archive": ("archive",          18, "#3A3A3A", "#D0D0D0"),
-    "tb-trash":   ("trash",            18, "#3A3A3A", "#D0D0D0"),
-    "more":       ("dots",             18, "#3A3A3A", "#D0D0D0"),
-    "sun":        ("sun",              16, "#6B6B6B", "#9A9A9A"),
-    "moon":       ("moon",             16, "#6B6B6B", "#9A9A9A"),
+    # toolbar, drawn in a slightly softer text colour
+    "compose":    ("pencil",           18, "#343A40", "#CFD2D5"),
+    "search":     ("search",           16, "#6E7378", "#9C9EA0"),
+    "reply":      ("arrow-back-up",    18, "#343A40", "#CFD2D5"),
+    "replyall":   ("arrows-left",      18, "#343A40", "#CFD2D5"),
+    "forward":    ("arrow-forward-up", 18, "#343A40", "#CFD2D5"),
+    "tb-archive": ("archive",          18, "#343A40", "#CFD2D5"),
+    "tb-trash":   ("trash",            18, "#343A40", "#CFD2D5"),
+    "more":       ("dots",             18, "#343A40", "#CFD2D5"),
+    "sun":        ("sun",              16, "#6E7378", "#9C9EA0"),
+    "moon":       ("moon",             16, "#6E7378", "#9C9EA0"),
     # list of conversations (DESIGN.md, section 17): star yellow, the others
     # grey like the date. "../filled/star": the filled star of Tabler
     "star":       ("../filled/star",   14, "#B07A12", "#E8C060"),
-    "attach":     ("paperclip",        14, "#6B6B6B", "#9A9A9A"),
-    "signed":     ("signature",        14, "#6B6B6B", "#9A9A9A"),
-    "encrypted":  ("lock",             14, "#6B6B6B", "#9A9A9A"),
+    "attach":     ("paperclip",        14, "#6E7378", "#9C9EA0"),
+    "signed":     ("signature",        14, "#6E7378", "#9C9EA0"),
+    "encrypted":  ("lock",             14, "#6E7378", "#9C9EA0"),
 }
 
 def render_icon(svgname, size, colour, target):
@@ -86,10 +86,12 @@ def switch(track, knob, on, target, w=36, h=20, f=4):
     d.ellipse([x, m, x + k, m + k], fill=knob)
     im.resize((w, h), Image.LANCZOS).save(target)
 
+# Colours from the palette (DESIGN.md, section 19); the switch sits on
+# the toolbar (colour panel), so the "off" track is one step darker.
 # light mode: grey track = off (light), blue track = on (dark)
-switch("#C9C5BB", "#FFFFFF", False, os.path.join(out, "switch-off-light.png"))
+switch("#A9B0B7", "#FFFFFF", False, os.path.join(out, "switch-off-light.png"))
 switch("#1F5FA8", "#FFFFFF", True,  os.path.join(out, "switch-on-light.png"))
-# dark mode
-switch("#5A5A5A", "#E4E4E4", False, os.path.join(out, "switch-off-dark.png"))
-switch("#7FB2E8", "#242424", True,  os.path.join(out, "switch-on-dark.png"))
+# dark mode: knob of the "on" switch in the window colour bg
+switch("#4A5058", "#DCDDDC", False, os.path.join(out, "switch-off-dark.png"))
+switch("#6FA7DC", "#2C3035", True,  os.path.join(out, "switch-on-dark.png"))
 print("ok:", len(os.listdir(out)), "files in", out)
