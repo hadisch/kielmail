@@ -316,7 +316,7 @@ Gilt für das Lesefenster **und** den Editor.
 - Beginnt mit einer Zeile, die **genau** `-- ` lautet
   (zwei Striche, ein Leerzeichen, RFC 3676).
 - Alles ab dieser Zeile bis zum Ende der Mail wird grau dargestellt:
-  hell `#8A8A8A`, dunkel `#8C8C8C`.
+  hell `#8A8A8A`, dunkel `#999999`.
 - `--` ohne Leerzeichen wird bewusst **nicht** erkannt, sonst würde
   gelegentlich normaler Text grau.
 - Grau ist allein für die Signatur reserviert.
@@ -332,8 +332,8 @@ Gilt für das Lesefenster **und** den Editor.
 
 |          | Hell      | Dunkel    |
 |----------|-----------|-----------|
-| Grund    | `#FBFAF7` | `#242424` |
-| Text     | `#1E1E1E` | `#E4E4E4` |
+| Grund    | `#F9FAFA` | `#343D46` |
+| Text     | `#1E2124` | `#DCDDDC` |
 
 ### Umsetzung
 
@@ -1169,7 +1169,7 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 - **Symbole** (Tabler, 14 Pixel): Stern `star` (gefüllt) gelb wie
   Entwürfe (`#B07A12` / `#E8C060`); Anhang `paperclip`, Signatur
   `signature`, Verschlüsselung `lock` grau wie das Datum
-  (`#6B6B6B` / `#9A9A9A`).
+  (`#6E7378` / `#9C9EA0`).
 - **Menge:** Zuerst die **neuesten 200** Unterhaltungen; am Ende der
   Liste lädt „Ältere Unterhaltungen anzeigen“ die nächsten 200. Für
   ältere Mails ist die Suche gedacht.
@@ -1356,28 +1356,52 @@ und schwer an unsere Farben anzupassen, kaum noch gepflegt).
 - Karten in der Kartenansicht sind heller als ihr Hintergrund
   (`canvas`), in beiden Modi.
 
+### Stil (angelehnt an Sublime Merge)
+
+- **Kühles Blaugrau** in beiden Modi, keine warmen Beigetöne.
+- **Drei Helligkeitsstufen**, in beiden Modi in derselben Reihenfolge:
+  `panel` (Werkzeugleiste, inaktive Reiter) ist am dunkelsten, `bg`
+  (Fenster, linke und mittlere Spalte) liegt in der Mitte, `field`
+  (Mailtext, Karten, Eingabefelder) hebt sich am stärksten ab.
+  Im dunklen Modus heißt „abheben“: heller und bläulicher.
+- **Kaum Linien:** Bereiche werden durch Farbstufen getrennt, nicht durch
+  Rahmen. Die Trenner zwischen den Spalten haben die Farbe `bg`.
+  `border` nur dort, wo eine Fläche sonst nicht erkennbar wäre
+  (z. B. Eingabefeld auf gleichfarbigem Grund).
+- **Reiter:** Der aktive Reiter hat die Farbe des Bereichs darunter und
+  geht nahtlos in ihn über; inaktive Reiter haben die Farbe `panel`.
+  Keine Rahmen um Reiter.
+- **Knöpfe flach und gefüllt** (Farbe `button`), ohne 3D-Rand.
+  Werkzeugleisten-Knöpfe bleiben unsichtbar bis zum Überfahren (`hover`).
+- **Auswahl** in Listen: ganze Zeile in `selbg`.
+
 ### Palette
 
 | Schlüssel | Bedeutung                        | Hell      | Dunkel    |
 |-----------|----------------------------------|-----------|-----------|
-| `bg`      | Fensterhintergrund               | `#F3F1EC` | `#2A2A2A` |
-| `panel`   | Werkzeugleiste                   | `#ECE9E2` | `#303030` |
-| `field`   | Eingabefelder, Listen, Karten    | `#FBFAF7` | `#242424` |
-| `canvas`  | Hintergrund hinter den Karten    | `#EEEBE4` | `#1B1B1B` |
-| `fg`      | Text                             | `#1E1E1E` | `#E4E4E4` |
-| `muted`   | Nebentext (Datum, Vorschau)      | `#6B6B6B` | `#9A9A9A` |
-| `border`  | Linien, Rahmen                   | `#D4D0C6` | `#454545` |
-| `accent`  | Fokus, Ungelesen-Punkt, Schalter | `#1F5FA8` | `#7FB2E8` |
-| `selbg`   | Auswahl Hintergrund              | `#D6E2F0` | `#34465E` |
-| `selfg`   | Auswahl Text                     | `#1E1E1E` | `#E4E4E4` |
-| `hover`   | Maus über Knopf                  | `#E3DFD6` | `#3A3A3A` |
-| `pressed` | Knopf gedrückt                   | `#D7D2C7` | `#444444` |
-| `disfg`   | deaktivierter Text               | `#A8A49A` | `#6A6A6A` |
-| `trough`  | Rinne (Bildlauf)                 | `#E6E3DB` | `#2E2E2E` |
-| `thumb`   | Schieber (Bildlauf)              | `#CFCABF` | `#4A4A4A` |
+| `panel`   | Werkzeugleiste, inaktive Reiter  | `#C7CCD1` | `#1E2124` |
+| `bg`      | Fensterhintergrund, Spalten      | `#EBEDEF` | `#2C3035` |
+| `field`   | Eingabefelder, Mailtext, Karten  | `#F9FAFA` | `#343D46` |
+| `canvas`  | Hintergrund hinter den Karten    | `#EBEDEF` | `#2C3035` |
+| `button`  | flache Knöpfe                    | `#DDE0E3` | `#3F4A55` |
+| `fg`      | Text                             | `#1E2124` | `#DCDDDC` |
+| `muted`   | Nebentext (Datum, Vorschau)      | `#6E7378` | `#9C9EA0` |
+| `border`  | Linien, Rahmen (selten)          | `#C7CCD1` | `#3C4044` |
+| `accent`  | Fokus, Ungelesen-Punkt, Schalter | `#1F5FA8` | `#6FA7DC` |
+| `selbg`   | Auswahl Hintergrund              | `#D1E1EF` | `#3F4A55` |
+| `selfg`   | Auswahl Text                     | `#1E2124` | `#DCDDDC` |
+| `hover`   | Maus über Knopf                  | `#D1D5D9` | `#46525E` |
+| `pressed` | Knopf gedrückt                   | `#BCC2C8` | `#4C5966` |
+| `disfg`   | deaktivierter Text               | `#A3A8AD` | `#6A6F75` |
+| `trough`  | Rinne (Bildlauf)                 | `#EBEDEF` | `#2C3035` |
+| `thumb`   | Schieber (Bildlauf)              | `#C3C8CD` | `#4A5058` |
 | `error`   | Fehlermeldungen (Statuszeile)    | `#B03A3A` | `#EC8A8A` |
 | `good`    | Abzeichen „Signatur gültig“      | `#2E7D4F` | `#7CC79A` |
 | `warn`    | Abzeichen „nicht bestätigt“, „Schlüssel fehlt“ | `#B07A12` | `#E8C060` |
+
+Kontrast geprüft: Text und Nebentext haben auf `field`, `bg` und `selbg`
+mindestens 3:1, Zitatfarben auf `field` mindestens 4,5:1. Deshalb ist
+`selbg` bewusst zurückhaltend gewählt.
 
 Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
 
@@ -1700,6 +1724,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Dialog „Einstellungen“ in drei Reitern, passt auch auf kleine Bildschirme (Abschnitt 8)
 - [x] Eigene Kopfzeilen je Konto: eigener Reiter, beliebige Namen außer Sperrliste, auch in Entwürfen und Vorlagen (Abschnitt 13)
 - [x] Anbieterliste: nur Anbieter ohne Extrabehandlung, keine Hinweise auf App-Passwörter (Abschnitt 13)
+- [x] Neues Farbschema in Blaugrau nach dem Vorbild von Sublime Merge, flache Knöpfe und Reiter (Abschnitt 19)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
