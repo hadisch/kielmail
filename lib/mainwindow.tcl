@@ -164,7 +164,7 @@ proc mainwindow::columns {} {
     .mid.t configure -yscrollcommand {.mid.sb set}
     pack .mid.sb -side right -fill y
     pack .mid.t -fill both -expand 1
-    theme::register_text .mid.t
+    theme::register_text .mid.t bg   ;# list lies on the window background
     keys::attach .mid.t
     # Tags, colours and the empty list (lib/convlist.tcl)
     convlist::colours

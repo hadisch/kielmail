@@ -130,7 +130,7 @@ ttk::scrollbar .mid.sb -orient vertical -command {.mid.t yview}
 .mid.t configure -yscrollcommand {.mid.sb set}
 pack .mid.sb -side right -fill y
 pack .mid.t -fill both -expand 1
-theme::register_text .mid.t
+theme::register_text .mid.t bg
 
 proc list_entry {t unread who date subject preview {first 0}} {
     set tag e[incr ::entries]

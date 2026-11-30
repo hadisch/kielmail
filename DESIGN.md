@@ -1345,7 +1345,9 @@ und schwer an unsere Farben anzupassen, kaum noch gepflegt).
   - `theme::init <bilderordner>` – einmal beim Start
   - `theme::apply light|dark` – schaltet alles um (ttk-Stile, Menüs,
     Bilder, registrierte Text-Widgets)
-  - `theme::register_text <w>` – Text-Widgets, die der Palette folgen
+  - `theme::register_text <w> ?schlüssel?` – Text-Widgets, die der
+    Palette folgen; Hintergrund `field` (Vorgabe) oder z. B. `bg` für
+    die Liste der Unterhaltungen
   - `theme::on_change <script>` – eigener Code nach dem Umschalten
     (z. B. Tag-Farben in Liste und Kartenansicht)
   - `theme::color <schlüssel>` – Farbe der aktuellen Palette
@@ -1374,6 +1376,8 @@ und schwer an unsere Farben anzupassen, kaum noch gepflegt).
 - **Knöpfe flach und gefüllt** (Farbe `button`), ohne 3D-Rand.
   Werkzeugleisten-Knöpfe bleiben unsichtbar bis zum Überfahren (`hover`).
 - **Auswahl** in Listen: ganze Zeile in `selbg`.
+- Menüleiste und Statuszeile gehören zum Rahmen: Farbe `panel`.
+  Aufklappmenüs, Tooltips und Vervollständigung: `field`.
 
 ### Palette
 

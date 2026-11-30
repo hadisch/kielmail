@@ -26,7 +26,9 @@ proc menus::update_message {menu index} {
 }
 
 proc menus::build {} {
-    menu .mb -tearoff 0
+    # The menu bar has the toolbar colour (DESIGN.md, section 19);
+    # theme::apply keeps it that way after a switch
+    menu .mb -tearoff 0 -background [theme::color panel]
     . configure -menu .mb
 
     # --- File ---
