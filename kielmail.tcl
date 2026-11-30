@@ -27,8 +27,13 @@ settings::load
 # mailto: links from the desktop, handed over to a running KielMail
 source -encoding utf-8 [file join $root lib mailto.tcl]
 set start_link [mailto::link_from_args $argv]
-# A running KielMail took the link: no second program is needed
-if {$start_link ne "" && [mailto::hand_over $start_link]} {
+# Only one KielMail at a time (DESIGN.md, section 22): a running one
+# gets the link, or without a link the request to show its window
+set request $start_link
+if {$request eq ""} {
+    set request show
+}
+if {[mailto::hand_over $request]} {
     exit 0
 }
 

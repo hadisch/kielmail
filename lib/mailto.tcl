@@ -8,9 +8,13 @@
 # A link from outside is data. It is only passed on as text, and
 # links::mailto takes nothing from it but "To" and "Subject".
 #
+# The same pipe keeps KielMail to one instance: started without a link,
+# the new process writes the line "show" and ends; the running program
+# brings its main window to the front.
+#
 # Usage:
 #   mailto::link_from_args $argv   ;# the link among the arguments, or ""
-#   mailto::hand_over <link>       ;# 1 if a running KielMail took it
+#   mailto::hand_over <link|show>  ;# 1 if a running KielMail took it
 #   mailto::listen                 ;# receive links from now on
 #   mailto::open_link <link>       ;# open the compose window
 #   mailto::is_default             ;# 1 if KielMail is the default program
@@ -78,7 +82,8 @@ proc mailto::connect {} {
     return $pipe
 }
 
-# Give the link to a running KielMail. Returns 1 if that worked.
+# Give a link or the word "show" to a running KielMail.
+# Returns 1 if that worked.
 proc mailto::hand_over {link} {
     set pipe [connect]
     if {$pipe eq ""} {
@@ -120,11 +125,21 @@ proc mailto::listen {} {
 proc mailto::readable {} {
     variable channel
     while {[gets $channel line] >= 0} {
-        if {[is_link $line]} {
+        if {$line eq "show"} {
+            # A second KielMail was started: show this one instead
+            after idle mailto::show_window
+        } elseif {[is_link $line]} {
             # Later, so that a dialog does not block this handler
             after idle [list mailto::open_link $line]
         }
     }
+}
+
+# Bring the main window to the front, also when it is minimized
+proc mailto::show_window {} {
+    wm deiconify .                       ;# undo "minimized"
+    raise .                              ;# on top of other windows
+    focus -force .                       ;# the desktop may refuse this
 }
 
 # Open the compose window for a link from outside

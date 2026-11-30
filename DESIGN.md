@@ -1562,6 +1562,10 @@ hinreichend getestet ist.
   **Läuft es schon**, schreibt der neue Prozess den Link in eine Named Pipe
   und endet, bevor Tk geladen wird. Das laufende Programm öffnet das
   Schreibfenster.
+- **Nur eine Instanz:** Wird KielMail ohne Link gestartet, während es schon
+  läuft, schreibt der neue Prozess die Zeile `show` in dieselbe Pipe und
+  endet ebenfalls vor Tk. Das laufende Programm holt sein Hauptfenster nach
+  vorn, auch aus dem minimierten Zustand. Ein Hinweis erscheint nicht.
 - Die Pipe liegt in `$XDG_RUNTIME_DIR/kielmail-pipe/` (ersatzweise unter
   `~/.cache`), der Ordner hat die Rechte `0700`. Sie wird nicht blockierend
   geöffnet, eine nach einem Absturz übrige Pipe hält den Start also nicht auf.
