@@ -12,7 +12,7 @@
 KielMail is a simple mail client for Linux/BSD written in Tcl/Tk, following
 the KISS principle as far as possible.
 
-Current version: 0.16.3
+Current version: 0.17.0
 
 KielMail does not rebuild what already exists. It bundles proven tools under
 one interface: mbsync, msmtp, mblaze, secret-tool, notmuch, khard,
@@ -148,7 +148,7 @@ sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsync
 KielMail ist ein simpler Mailclient für Linux/BSD in Tcl/Tk, weitestgehend
 nach dem KISS-Prinzip.
 
-Aktuelle Version: 0.16.3
+Aktuelle Version: 0.17.0
 
 KielMail baut nichts nach, was es schon gibt. Es bündelt bewährte Werkzeuge
 unter einer Oberfläche: mbsync, msmtp, mblaze, secret-tool, notmuch, khard,
