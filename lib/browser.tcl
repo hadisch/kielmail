@@ -17,6 +17,7 @@
 #   browser::html_part <file>         ;# number of the HTML part, "" if none
 #   browser::open_mail <file> <images> ;# images: 0 = blocked, 1 = allowed
 #   browser::cleanup                  ;# delete the files (at start and quit)
+#   browser::head <images>           ;# <meta> lines put in front of the HTML
 #   browser::charset <header> <html>  ;# charset of the HTML part, "" if unknown
 #   browser::to_utf8 <bytes> <charset> ;# the HTML as a Tcl string
 #   browser::neutralize <html>        ;# HTML without refresh and <link>
@@ -40,7 +41,7 @@ proc browser::html_part {file} {
 }
 
 # Open the HTML part of a mail in the browser. images 0: nothing is
-# loaded from the net; 1: everything (only when asked for).
+# loaded from the net; 1: everything but scripts (only when asked for).
 proc browser::open_mail {file images} {
     variable dir
     set part [html_part $file]
@@ -68,14 +69,8 @@ proc browser::open_mail {file images} {
     # No automatic redirect, no early connections (also with images)
     set html [neutralize $html]
 
-    # Lines put in front of the HTML. The file is always UTF-8, and the
-    # first <meta charset> wins over any one inside the mail.
-    set head "<meta charset=\"utf-8\">\n"
-    if {!$images} {
-        # Nothing from the net: no images, scripts, fonts, frames.
-        # Styles in the mail and images inside it (data:) are allowed.
-        append head "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:\">\n"
-    }
+    # Charset and Content-Security-Policy in front of the HTML
+    set head [head $images]
 
     # A file only the user can read; its name from the uid of the mail
     file mkdir $dir
@@ -90,6 +85,24 @@ proc browser::open_mail {file images} {
     if {[catch {exec xdg-open $target >/dev/null 2>/dev/null &} err]} {
         mainwindow::status [mc "The message could not be opened in the browser: %s" $err] error
     }
+}
+
+# The lines put in front of the HTML. The file is always UTF-8, and
+# the first <meta charset> wins over any one inside the mail.
+# Scripts are always blocked: a script could send the browser to
+# another page (DESIGN.md, section 5).
+proc browser::head {images} {
+    set head "<meta charset=\"utf-8\">\n"
+    if {$images} {
+        # Images, styles and fonts from the net, but no scripts
+        set policy "script-src 'none'"
+    } else {
+        # Nothing from the net: no images, scripts, fonts, frames.
+        # Styles in the mail and images inside it (data:) are allowed.
+        set policy "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:"
+    }
+    append head "<meta http-equiv=\"Content-Security-Policy\" content=\"$policy\">\n"
+    return $head
 }
 
 # Charset of the HTML part: from its header lines (e.g. "iso-8859-1"),

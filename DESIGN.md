@@ -257,8 +257,10 @@ Für HTML-Mails, die w3m nicht brauchbar darstellt.
     eingebettete `data:`-Bilder erlaubt) an den Anfang der Datei; der
     Browser lädt keine Bilder, Skripte oder Schriften aus dem Netz.
     Links lassen sich trotzdem anklicken.
-  - **„Im Browser öffnen, mit Bildern“**: ohne Sperre, lädt alles nach
-    (auch Zählpixel). Nur auf ausdrücklichen Wunsch.
+  - **„Im Browser öffnen, mit Bildern“**: lädt Bilder, Stile und
+    Schriften nach (auch Zählpixel). Nur auf ausdrücklichen Wunsch.
+    Skripte bleiben gesperrt (CSP `script-src 'none'`), denn ein Skript
+    könnte auf eine fremde Seite umleiten.
   - **In beiden Fällen** entschärft KielMail vorher, was die CSP nicht
     abdeckt (sie verhindert keine Navigation):
     - Jedes `http-equiv` (beliebige Schreibung) wird zu
@@ -1734,7 +1736,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Suche: Aktionen auf Unterhaltungen aus mehreren Ordnern (Abschnitt 20)
 - [x] Suche: Einfache Wörter finden auch Empfänger (Abschnitt 20)
 - [x] Suche: Aktionen auf Unterhaltungen lassen Entwürfe und Vorlagen unberührt (Abschnitt 20)
-- [ ] Im Browser öffnen, mit Bildern: Skripte trotzdem sperren (CSP `script-src 'none'`)? Ohne Sperre kann ein Skript in der Mail weiterhin auf eine fremde Seite umleiten (Abschnitt 5)
+- [x] Im Browser öffnen, mit Bildern: Skripte trotzdem gesperrt (Abschnitt 5)
 - [x] Adressvervollständigung auch im Feld Blindkopie (Abschnitte 8 und 14)
 - [x] In Nachricht suchen: Treffer klappen Mails und Zitate auf (Abschnitt 4)
 - [x] Taste `c`: nur Ordner des aktuellen Kontos, wie beim Verschieben (Abschnitt 15)

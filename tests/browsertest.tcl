@@ -64,6 +64,13 @@ expect "link wird unbekanntes Tag" [browser::neutralize {<link rel="preconnect">
 expect "<a> und <linkfoo> bleiben" [browser::neutralize {<a href="x">Link</a><links>}] \
     {<a href="x">Link</a><links>}
 
+# --- Content-Security-Policy in front of the HTML ---
+expect "ohne Bilder: alles gesperrt" [regexp {default-src 'none'} [browser::head 0]] 1
+expect "ohne Bilder: default-src sperrt auch Skripte" [regexp {script-src} [browser::head 0]] 0
+expect "mit Bildern: Skripte gesperrt" [regexp {content="script-src 'none'"} [browser::head 1]] 1
+expect "mit Bildern: Bilder erlaubt" [regexp {default-src|img-src} [browser::head 1]] 0
+expect "immer UTF-8" [string match {<meta charset="utf-8">*} [browser::head 1]] 1
+
 # --- charset ---
 expect "Zeichensatz aus dem Kopf" [browser::charset "Content-Type: text/html; charset=\"ISO-8859-1\"\n" ""] ISO-8859-1
 expect "Zeichensatz aus dem HTML" [browser::charset "Content-Type: text/html\n" {<head><meta charset="windows-1252">}] windows-1252
