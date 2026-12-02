@@ -1,0 +1,75 @@
+# KielMail - icon in the system tray, only when started with -m
+# (DESIGN.md, section 22, "Start im Tray")
+#
+# Tk 8.6 cannot show a tray icon by itself; the Tk extension tktray
+# does it. Without tktray KielMail simply starts with a visible window.
+#
+# Usage:
+#   tray::wanted $argv      ;# 1 if started with -m or --minimized
+#   tray::start             ;# icon in the tray; 0 if tktray is missing
+
+namespace eval tray {}
+
+# Was KielMail started with -m or --minimized?
+proc tray::wanted {arguments} {
+    return [expr {"-m" in $arguments || "--minimized" in $arguments}]
+}
+
+# Put the icon into the tray. The main window stays hidden; closing it
+# from now on only hides it. Returns 0 if tktray is not installed.
+proc tray::start {} {
+    if {![syscheck::have tktray]} {
+        return 0
+    }
+    package require tktray
+
+    # Envelope without and with dot, always light (no light/dark version)
+    image create photo img::tray -file [file join $::root images tray.png]
+    image create photo img::tray-new -file [file join $::root images tray-new.png]
+
+    tktray::icon .tray -image img::tray
+    # Left click: show the main window. Right click: small menu.
+    bind .tray <Button-1> tray::show
+    bind .tray <Button-3> {tray::popup %X %Y}
+
+    # Closing the main window only hides it, KielMail keeps running
+    wm protocol . WM_DELETE_WINDOW tray::hide
+
+    # No tray on this desktop? Then the icon would be invisible and so
+    # would KielMail. Look after 3 seconds whether the icon found a tray.
+    after 3000 tray::check_docked
+    return 1
+}
+
+# Show the main window, from the icon or its menu
+proc tray::show {} {
+    mainwindow::show
+    focus -force .                       ;# the desktop may refuse this
+}
+
+# Hide the main window; KielMail keeps fetching mail in the background
+proc tray::hide {} {
+    wm withdraw .
+}
+
+# Right click on the icon: menu at the mouse pointer
+proc tray::popup {x y} {
+    set m .traymenu
+    destroy $m                           ;# built anew: colours of the current mode
+    menu $m -tearoff 0
+    $m add command -label [mc "Show KielMail"] -command tray::show
+    $m add separator
+    $m add command -label [mc "Quit KielMail"] -command action::quit
+    tk_popup $m $x $y
+}
+
+# The icon did not find a tray: remove it, show the window and let
+# closing quit again, as without -m
+proc tray::check_docked {} {
+    if {[.tray docked]} {
+        return                           ;# everything fine
+    }
+    destroy .tray
+    wm protocol . WM_DELETE_WINDOW action::quit
+    tray::show
+}

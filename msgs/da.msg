@@ -551,3 +551,7 @@
 ::msgcat::mcset da "Header line %d is too long." "Headerlinje %d er for lang."
 ::msgcat::mcset da "Headers" "Headere"
 ::msgcat::mcset da "Own header lines for every mail of this account, one per line in the form \"Name: value\", e.g. \"X-PGP-Key: https://…\"." "Egne headerlinjer til hver mail fra denne konto, én pr. linje i formen “Navn: værdi”, f.eks. “X-PGP-Key: https://…”."
+
+# Icon in the system tray (lib/tray.tcl)
+::msgcat::mcset da "Show KielMail" "Vis KielMail"
+::msgcat::mcset da "Quit KielMail" "Afslut KielMail"

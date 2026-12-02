@@ -551,3 +551,7 @@
 ::msgcat::mcset fr "Header line %d is too long." "L’en-tête ligne %d est trop long."
 ::msgcat::mcset fr "Headers" "En-têtes"
 ::msgcat::mcset fr "Own header lines for every mail of this account, one per line in the form \"Name: value\", e.g. \"X-PGP-Key: https://…\"." "En-têtes propres pour chaque message de ce compte, un par ligne sous la forme « Nom: valeur », par ex. « X-PGP-Key: https://… »."
+
+# Icon in the system tray (lib/tray.tcl)
+::msgcat::mcset fr "Show KielMail" "Afficher KielMail"
+::msgcat::mcset fr "Quit KielMail" "Quitter KielMail"

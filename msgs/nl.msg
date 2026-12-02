@@ -551,3 +551,7 @@
 ::msgcat::mcset nl "Header line %d is too long." "Kopregel %d is te lang."
 ::msgcat::mcset nl "Headers" "Kopregels"
 ::msgcat::mcset nl "Own header lines for every mail of this account, one per line in the form \"Name: value\", e.g. \"X-PGP-Key: https://…\"." "Eigen kopregels voor elke mail van dit account, één per regel in de vorm “Naam: waarde”, bijv. “X-PGP-Key: https://…”."
+
+# Icon in the system tray (lib/tray.tcl)
+::msgcat::mcset nl "Show KielMail" "KielMail tonen"
+::msgcat::mcset nl "Quit KielMail" "KielMail afsluiten"

@@ -146,6 +146,8 @@ source -encoding utf-8 [file join $root lib search.tcl]
 source -encoding utf-8 [file join $root lib menus.tcl]
 # Main window: toolbar and three columns
 source -encoding utf-8 [file join $root lib mainwindow.tcl]
+# Icon in the system tray when started with -m (tktray)
+source -encoding utf-8 [file join $root lib tray.tcl]
 
 # --- Start ------------------------------------------------------------------------
 fonts::setup                             ;# creates the font "mailfont"
@@ -168,15 +170,16 @@ syscheck::check_required
 
 # Main window with menus, toolbar and three columns
 mainwindow::build
-wm deiconify .
-# Column widths of the last session (needs the visible window)
-mainwindow::restore_columns
+# Started with -m: only the icon in the tray, the window stays hidden.
+# Without tktray the window is shown as usual (DESIGN.md, section 22).
+if {![tray::wanted $argv] || ![tray::start]} {
+    # Visible window; also restores the column widths of the last session
+    # and shows the notice about missing optional programs
+    mainwindow::show
+}
 # Start with the inbox of the first account (DESIGN.md, section 17)
 foldertree::select_start
 focus .mid.t
-
-# Notice about missing optional programs, shown over the main window
-after idle syscheck::notify_optional
 # Write the configuration of mbsync and msmtp anew: a newer KielMail may
 # need new settings in it (e.g. "Remove Both" since version 0.3.0).
 # Problems with single accounts are shown in "Edit accounts".

@@ -1619,7 +1619,10 @@ hinreichend getestet ist.
 - **Sicherheitsnetze**, damit KielMail nie unsichtbar und unerreichbar läuft:
   - Fehlt tktray, startet `-m` ganz normal mit sichtbarem Fenster.
   - Ist das Symbol nach 3 Sekunden nicht in einem Tray angedockt (z. B.
-    GNOME unter Wayland ohne Erweiterung), wird das Fenster gezeigt.
+    GNOME unter Wayland ohne Erweiterung), wird das Fenster gezeigt und
+    Schließen beendet KielMail wieder wie ohne `-m`.
+  - Ein mit `-m` nie gezeigtes Fenster hat keine echte Größe: Beim
+    Beenden werden Fenstergröße und Spaltenbreiten dann nicht gespeichert.
   - Ein zweiter Start holt das Fenster ohnehin immer nach vorn.
 
 ### Courier Prime

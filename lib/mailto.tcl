@@ -136,9 +136,9 @@ proc mailto::readable {} {
 }
 
 # Bring the main window to the front, also when it is minimized
+# or hidden in the tray
 proc mailto::show_window {} {
-    wm deiconify .                       ;# undo "minimized"
-    raise .                              ;# on top of other windows
+    mainwindow::show
     focus -force .                       ;# the desktop may refuse this
 }
 

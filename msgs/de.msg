@@ -552,3 +552,7 @@
 ::msgcat::mcset de "Header line %d is too long." "Kopfzeile %d ist zu lang."
 ::msgcat::mcset de "Headers" "Kopfzeilen"
 ::msgcat::mcset de "Own header lines for every mail of this account, one per line in the form \"Name: value\", e.g. \"X-PGP-Key: https://…\"." "Eigene Kopfzeilen für jede Mail dieses Kontos, eine je Zeile im Format „Name: Wert“, z. B. „X-PGP-Key: https://…“."
+
+# Icon in the system tray (lib/tray.tcl)
+::msgcat::mcset de "Show KielMail" "KielMail anzeigen"
+::msgcat::mcset de "Quit KielMail" "KielMail beenden"

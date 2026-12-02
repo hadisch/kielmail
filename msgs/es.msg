@@ -551,3 +551,7 @@
 ::msgcat::mcset es "Header line %d is too long." "La cabecera de la línea %d es demasiado larga."
 ::msgcat::mcset es "Headers" "Cabeceras"
 ::msgcat::mcset es "Own header lines for every mail of this account, one per line in the form \"Name: value\", e.g. \"X-PGP-Key: https://…\"." "Cabeceras propias para cada correo de esta cuenta, una por línea con la forma «Nombre: valor», p. ej. «X-PGP-Key: https://…»."
+
+# Icon in the system tray (lib/tray.tcl)
+::msgcat::mcset es "Show KielMail" "Mostrar KielMail"
+::msgcat::mcset es "Quit KielMail" "Salir de KielMail"

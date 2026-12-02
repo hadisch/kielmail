@@ -551,3 +551,7 @@
 ::msgcat::mcset it "Header line %d is too long." "Intestazione, riga %d: troppo lunga."
 ::msgcat::mcset it "Headers" "Intestazioni"
 ::msgcat::mcset it "Own header lines for every mail of this account, one per line in the form \"Name: value\", e.g. \"X-PGP-Key: https://…\"." "Intestazioni proprie per ogni messaggio di questo account, una per riga nella forma «Nome: valore», ad es. «X-PGP-Key: https://…»."
+
+# Icon in the system tray (lib/tray.tcl)
+::msgcat::mcset it "Show KielMail" "Mostra KielMail"
+::msgcat::mcset it "Quit KielMail" "Esci da KielMail"

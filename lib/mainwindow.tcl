@@ -8,6 +8,7 @@
 
 namespace eval mainwindow {
     variable status_kind normal   ;# status line: normal or error
+    variable shown 0              ;# 1 once the window has been visible
 }
 
 proc mainwindow::build {} {
@@ -264,8 +265,23 @@ proc mainwindow::saved_size {} {
     return ${width}x$height
 }
 
+# Show the main window and bring it to the front, also when it is
+# minimized or hidden in the tray. The first time it also does what needs
+# the visible window. With -m that is not at start (DESIGN.md, section 22).
+proc mainwindow::show {} {
+    variable shown
+    wm deiconify .                       ;# undo "minimized" and "hidden"
+    raise .                              ;# on top of other windows
+    if {!$shown} {
+        set shown 1
+        restore_columns
+        # Notice about missing optional programs, shown over the window
+        after idle syscheck::notify_optional
+    }
+}
+
 # Put the column borders back where they were. Only possible once the
-# window is visible, so it is called after "wm deiconify".
+# window is visible, so it is called by mainwindow::show.
 proc mainwindow::restore_columns {} {
     set left   [saved_number left 50]
     set middle [saved_number middle 50]
@@ -280,6 +296,11 @@ proc mainwindow::restore_columns {} {
 
 # On quit: save the size of the window and the widths of the columns
 proc mainwindow::save_geometry {} {
+    variable shown
+    # Never visible (started with -m): Tk knows no real size, keep the old one
+    if {!$shown} {
+        return
+    }
     settings::put window width  [winfo width .]
     settings::put window height [winfo height .]
     settings::put window left   [.pw sashpos 0]
