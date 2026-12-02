@@ -398,6 +398,7 @@
 ::msgcat::mcset de "Open in browser with images" "Im Browser öffnen, mit Bildern"
 ::msgcat::mcset de "This message has no HTML part." "Diese Nachricht hat keinen HTML-Teil."
 ::msgcat::mcset de "The message could not be opened in the browser: %s" "Die Nachricht konnte nicht im Browser geöffnet werden: %s"
+::msgcat::mcset de "Unknown charset: %s" "Unbekannter Zeichensatz: %s"
 ::msgcat::mcset de "This message is only available as HTML." "Diese Mail ist nur als HTML verfügbar."
 ::msgcat::mcset de "with images" "mit Bildern"
 

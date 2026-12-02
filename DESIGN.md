@@ -259,12 +259,28 @@ Für HTML-Mails, die w3m nicht brauchbar darstellt.
     Links lassen sich trotzdem anklicken.
   - **„Im Browser öffnen, mit Bildern“**: ohne Sperre, lädt alles nach
     (auch Zählpixel). Nur auf ausdrücklichen Wunsch.
+  - **In beiden Fällen** entschärft KielMail vorher, was die CSP nicht
+    abdeckt (sie verhindert keine Navigation):
+    - Jedes `http-equiv` (beliebige Schreibung) wird zu
+      `data-kielmail-removed`. Damit wirkt kein
+      `<meta http-equiv="refresh">`, der sonst sofort eine fremde Seite
+      lädt und dem Absender das Lesen der Mail und die IP-Adresse verrät.
+    - Jedes `<link>` wird zum wirkungslosen `<kielmail-removed-link>`,
+      wegen `rel="dns-prefetch"` und `rel="preconnect"`. Externe
+      Stylesheets entfallen damit; HTML-Mails setzen Stile ohnehin
+      inline.
 - **Reine HTML-Mails** (kein Textteil) zeigen über dem Text eine graue
   Zeile „Diese Mail ist nur als HTML verfügbar.“ mit den Links
   „Im Browser öffnen“ und „mit Bildern“.
 - Umsetzung: `mshow -t` findet den ersten `text/html`-Teil, `mshow -O`
   schreibt ihn dekodiert heraus, der Zeichensatz kommt aus dem Kopf des
-  Teils (`mshow -r -O`) und wird als `<meta charset>` vorangestellt.
+  Teils (`mshow -r -O`), sonst aus einem `<meta … charset=…>` im HTML.
+  `iconv` (aus libc-bin, immer vorhanden) wandelt das HTML immer nach
+  UTF-8, damit die Prüfungen oben auch bei UTF-16/UTF-32 oder
+  ISO-2022-JP greifen; vorangestellt wird `<meta charset="utf-8">`.
+  Ohne Zeichensatz gilt UTF-8, bei ungültigem UTF-8 windows-1252.
+  Kennt `iconv` den Zeichensatz nicht, wird die Mail nicht geöffnet
+  (Meldung in der Statuszeile).
   Die Datei liegt unter `~/.cache/kielmail/browser/` (nur für den
   Nutzer lesbar) und wird beim Beenden gelöscht. Geöffnet wird mit
   `xdg-open`; ohne xdg-open sind die Einträge ausgegraut.
@@ -1718,6 +1734,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Suche: Aktionen auf Unterhaltungen aus mehreren Ordnern (Abschnitt 20)
 - [x] Suche: Einfache Wörter finden auch Empfänger (Abschnitt 20)
 - [x] Suche: Aktionen auf Unterhaltungen lassen Entwürfe und Vorlagen unberührt (Abschnitt 20)
+- [ ] Im Browser öffnen, mit Bildern: Skripte trotzdem sperren (CSP `script-src 'none'`)? Ohne Sperre kann ein Skript in der Mail weiterhin auf eine fremde Seite umleiten (Abschnitt 5)
 - [x] Adressvervollständigung auch im Feld Blindkopie (Abschnitte 8 und 14)
 - [x] In Nachricht suchen: Treffer klappen Mails und Zitate auf (Abschnitt 4)
 - [x] Taste `c`: nur Ordner des aktuellen Kontos, wie beim Verschieben (Abschnitt 15)
