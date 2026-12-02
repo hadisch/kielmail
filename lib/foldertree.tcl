@@ -187,19 +187,23 @@ proc foldertree::show_counts {id standard} {
 }
 
 # Next to the account name: unread mails in the inbox, but only while
-# the account is closed (when open, the inbox row shows the number)
+# the account is closed (when open, the inbox row shows the number).
+# Also sets the dot on the tray icon (DESIGN.md, section 22).
 proc foldertree::account_counts {} {
     variable inbox_unread
     set tv .left.tv
+    set all 0                            ;# unread mails in all inboxes
     foreach id [accounts::ids] {
         set row account:$id
         set unread [expr {[info exists inbox_unread($id)] ? $inbox_unread($id) : 0}]
+        incr all $unread
         if {![$tv item $row -open] && $unread > 0} {
             $tv set $row count $unread
         } else {
             $tv set $row count ""
         }
     }
+    tray::mark_new [expr {$all > 0}]
 }
 
 # Key for sorting folder names like a German phone book:

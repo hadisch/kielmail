@@ -7,6 +7,7 @@
 # Usage:
 #   tray::wanted $argv      ;# 1 if started with -m or --minimized
 #   tray::start             ;# icon in the tray; 0 if tktray is missing
+#   tray::mark_new 1        ;# envelope with dot: unread mails in an inbox
 
 namespace eval tray {}
 
@@ -28,6 +29,8 @@ proc tray::start {} {
     image create photo img::tray-new -file [file join $::root images tray-new.png]
 
     tktray::icon .tray -image img::tray
+    # The left column has counted before the icon existed: dot now
+    foldertree::account_counts
     # Left click: show the main window. Right click: small menu.
     bind .tray <Button-1> tray::show
     bind .tray <Button-3> {tray::popup %X %Y}
@@ -39,6 +42,19 @@ proc tray::start {} {
     # would KielMail. Look after 3 seconds whether the icon found a tray.
     after 3000 tray::check_docked
     return 1
+}
+
+# Envelope with dot (new = 1) or without (new = 0). Called by the left
+# column whenever it counts the mails anew. Does nothing without icon.
+proc tray::mark_new {new} {
+    if {![winfo exists .tray]} {
+        return                           ;# not started with -m, or no tray
+    }
+    if {$new} {
+        .tray configure -image img::tray-new
+    } else {
+        .tray configure -image img::tray
+    }
 }
 
 # Show the main window, from the icon or its menu
