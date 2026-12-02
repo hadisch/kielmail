@@ -543,6 +543,7 @@
 ::msgcat::mcset da "This text is still open in the external editor. Close this window anyway? Changes in the editor are then lost." "Denne tekst er stadig åben i den eksterne editor. Luk vinduet alligevel? Ændringer i editoren går så tabt."
 ::msgcat::mcset da "Storage: %d%% used (%d of %d MB)" "Lager: %d%% brugt (%d af %d MB)"
 ::msgcat::mcset da "The storage used by an account is not shown" "Kontoernes lagerforbrug vises ikke"
+::msgcat::mcset da "No tray icon: starting with -m shows the window" "Intet ikon i statusfeltet: start med -m viser vinduet"
 ::msgcat::mcset da "Header line %d: expected \"Name: value\"; the name may only contain letters, digits and \"-\"." "Headerlinje %d: forventede “Navn: værdi”; navnet må kun indeholde bogstaver, cifre og “-”."
 ::msgcat::mcset da "Header line %d: KielMail sets \"%s\" itself." "Headerlinje %d: KielMail sætter selv “%s”."
 ::msgcat::mcset da "Header line %d: the value is empty." "Headerlinje %d: værdien er tom."

@@ -2,10 +2,11 @@
 # KielMail - generate PNG images for the Tk 8.6 GUI (Tk 8.6 cannot load SVG).
 # - Coloured Tabler icons (MIT licence) for light and dark mode
 # - Images for the light/dark switch
+# - Tray icons (envelope, with and without dot)
 # Usage: python3 tools/bilder-erzeugen.py <tabler-outline-svg-dir> images
 # File names: <name>-light.png / <name>-dark.png (DESIGN.md, section 21)
 # Needs: rsvg-convert (librsvg), Pillow
-import os, subprocess, sys
+import io, os, subprocess, sys
 from PIL import Image, ImageDraw
 
 src, out = sys.argv[1], sys.argv[2]
@@ -94,4 +95,32 @@ switch("#1F5FA8", "#FFFFFF", True,  os.path.join(out, "switch-on-light.png"))
 # dark mode: knob of the "on" switch in the window colour bg
 switch("#4A5058", "#DCDDDC", False, os.path.join(out, "switch-off-dark.png"))
 switch("#6FA7DC", "#2C3035", True,  os.path.join(out, "switch-on-dark.png"))
+# --- tray icons (DESIGN.md, section 22): 22 x 22 pixels, only one version ---
+# The envelope is always light, because KielMail does not know the colour
+# of the panel. tray-new.png has a dot in the accent colour at the bottom
+# right; a transparent ring around the dot separates it from the envelope.
+def tray(target, dot=None, size=22, f=4):
+    big = size * f                               # drawn 4x larger
+    svg = open(os.path.join(src, "../filled/mail.svg"), encoding="utf-8").read()
+    svg = svg.replace("currentColor", "#F2F3F4")  # light envelope
+    png = subprocess.run(["rsvg-convert", "-w", str(big), "-h", str(big)],
+                         input=svg.encode("utf-8"), capture_output=True,
+                         check=True).stdout
+    im = Image.open(io.BytesIO(png)).convert("RGBA")
+    if dot:
+        r = int(4.5 * f)                         # radius of the dot
+        gap = int(1.5 * f)                       # width of the transparent ring
+        cx = cy = big - r - 1                    # centre: bottom right corner
+        # cut the ring out of the envelope, then draw the dot
+        mask = Image.new("L", im.size, 0)
+        ImageDraw.Draw(mask).ellipse([cx - r - gap, cy - r - gap,
+                                      cx + r + gap, cy + r + gap], fill=255)
+        im.paste((0, 0, 0, 0), mask=mask)
+        ImageDraw.Draw(im).ellipse([cx - r, cy - r, cx + r, cy + r], fill=dot)
+    im.resize((size, size), Image.LANCZOS).save(target)
+
+tray(os.path.join(out, "tray.png"))
+# accent colour of the dark palette: stands out on dark panels
+tray(os.path.join(out, "tray-new.png"), dot="#6FA7DC")
+
 print("ok:", len(os.listdir(out)), "files in", out)

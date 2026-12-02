@@ -543,6 +543,7 @@
 ::msgcat::mcset es "This text is still open in the external editor. Close this window anyway? Changes in the editor are then lost." "Este texto sigue abierto en el editor externo. ¿Cerrar esta ventana de todos modos? Los cambios en el editor se perderán."
 ::msgcat::mcset es "Storage: %d%% used (%d of %d MB)" "Almacenamiento: %d%% usado (%d de %d MB)"
 ::msgcat::mcset es "The storage used by an account is not shown" "No se muestra el almacenamiento usado por las cuentas"
+::msgcat::mcset es "No tray icon: starting with -m shows the window" "Sin icono en la bandeja del sistema: al iniciar con -m se muestra la ventana"
 ::msgcat::mcset es "Header line %d: expected \"Name: value\"; the name may only contain letters, digits and \"-\"." "Cabecera, línea %d: se esperaba «Nombre: valor»; el nombre solo puede contener letras, cifras y «-»."
 ::msgcat::mcset es "Header line %d: KielMail sets \"%s\" itself." "Cabecera, línea %d: KielMail establece «%s» por sí mismo."
 ::msgcat::mcset es "Header line %d: the value is empty." "Cabecera, línea %d: el valor está vacío."

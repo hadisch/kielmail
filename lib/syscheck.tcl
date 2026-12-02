@@ -10,13 +10,15 @@
 namespace eval syscheck {
     # One line per program:
     #   name        name shown to the user
-    #   commands    commands that must all be found
+    #   commands    commands that must all be found; "tcl:<name>" is not a
+    #               command but a Tcl package (package require <name>)
     #   required    1 = KielMail cannot run without it
     #   debian      package name in Debian
     #   arch        package name in Arch / Artix
     #   effect      what does not work if it is missing (English, see mc)
     # Package names checked on 20.11.2026: Debian 13 (package contents),
     # Arch (files database of core/extra, AUR) and Artix (packages.artixlinux.org).
+    # tktray checked on 02.12.2026 (Debian 13, AUR).
     variable tools {
         mbsync      {mbsync}                  1 isync           isync         "Required: KielMail does not start without it"
         msmtp       {msmtp}                   1 msmtp           msmtp         "Required: KielMail does not start without it"
@@ -29,6 +31,7 @@ namespace eval syscheck {
         gpg         {gpg}                     0 gnupg           gnupg         "No signing and encryption"
         xdg-open    {xdg-open}                0 xdg-utils       xdg-utils     "\"Open in browser\" and opening attachments are not available"
         curl        {curl}                    0 curl            curl          "The storage used by an account is not shown"
+        tktray      {tcl:tktray}              0 tk-tktray       "tktray (AUR)" "No tray icon: starting with -m shows the window"
     }
     variable found          ;# found(<name>) = 1 if installed, else 0
     array set found {}
@@ -41,7 +44,12 @@ proc syscheck::run {} {
     foreach {name commands required debian arch effect} $tools {
         set found($name) 1
         foreach cmd $commands {
-            if {[auto_execok $cmd] eq ""} {
+            if {[string match tcl:* $cmd]} {
+                # A Tcl package: try to load it (needs Tk for tktray)
+                if {[catch {package require [string range $cmd 4 end]}]} {
+                    set found($name) 0
+                }
+            } elseif {[auto_execok $cmd] eq ""} {
                 set found($name) 0       ;# one command missing is enough
             }
         }

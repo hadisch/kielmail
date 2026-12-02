@@ -4,7 +4,7 @@ Dieses Dokument hält fest, **was** entschieden wurde und **warum**.
 Es ist die Grundlage für die Umsetzung. Wer etwas davon ändern will,
 ändert zuerst dieses Dokument.
 
-Stand: 25.11.2026
+Stand: 02.12.2026
 
 ---
 
@@ -1432,6 +1432,8 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
 - `tools/bilder-erzeugen.py` erzeugt alle PNGs (Tabler-Symbole in den
   Farben beider Modi, Schalterbilder) aus den SVGs von Tabler Icons.
 - Dateinamen: `<name>-light.png` / `<name>-dark.png` (siehe Abschnitt 21).
+  Ausnahme: die Tray-Symbole `tray.png` und `tray-new.png` (mit Punkt)
+  gibt es nur einmal, sie sind immer hell (Abschnitt 22, „Start im Tray“).
 - Der Lizenztext der Tabler Icons (MIT) liegt bei den Bildern
   (`LICENSE-tabler-icons.txt`) und muss mitgeliefert werden.
 
@@ -1590,6 +1592,36 @@ hinreichend getestet ist.
 - Links sind Daten: nur eine Zeile, höchstens 2000 Zeichen, nur `mailto:`.
   Wie bei Links in Mails werden nur **An und Betreff** übernommen.
 
+### Start im Tray
+
+- `kielmail.tcl -m` bzw. `--minimized` startet KielMail **ohne sichtbares
+  Fenster**; im Tray (Infobereich der Leiste) erscheint ein Symbol.
+  Ohne `-m` gibt es **kein** Tray-Symbol und alles bleibt wie bisher.
+- **Symbol:** ein heller Briefumschlag, **immer hell**,
+  unabhängig vom Hell/Dunkel-Schalter: KielMail kennt die Farbe der Leiste
+  nicht, und ein dunkler Umschlag wirkt merkwürdig. Hat irgendein
+  **Posteingang** (eines beliebigen Kontos) ungelesene Mails, trägt der
+  Umschlag unten rechts einen **Punkt in Akzentblau** (`accent` der
+  dunklen Palette, `#6FA7DC`, Abschnitt 19; hebt sich auf dunklen Leisten ab).
+  Der Umschlag ist gefüllt (Tabler „mail“, filled), 22 × 22 Pixel.
+  Der Punkt verschwindet, sobald alles gelesen ist. Aktualisiert wird er
+  zusammen mit den Zählern der linken Spalte (Abschnitt 18).
+- **Linksklick** auf das Symbol holt das Hauptfenster nach vorn (wie der
+  zweite Start, siehe „Nur eine Instanz“).
+- **Fenster schließen** versteckt das Hauptfenster nur, KielMail läuft im
+  Tray weiter (Abruf im Intervall eingeschlossen). Ganz beendet wird mit
+  `Strg+Q`, Datei → Beenden oder dem Rechtsklickmenü.
+- **Rechtsklick** öffnet ein Menü: „KielMail anzeigen“, „KielMail beenden“.
+  Beenden fragt wie immer bei offenen Schreibfenstern nach.
+- **Technik:** Tk 8.6 kann kein Tray-Symbol anzeigen. Dafür dient die
+  Tk-Erweiterung **tktray** (`package require tktray`, Protokoll von
+  freedesktop.org/XEmbed). Sie ist optional (siehe „Abhängigkeiten“).
+- **Sicherheitsnetze**, damit KielMail nie unsichtbar und unerreichbar läuft:
+  - Fehlt tktray, startet `-m` ganz normal mit sichtbarem Fenster.
+  - Ist das Symbol nach 3 Sekunden nicht in einem Tray angedockt (z. B.
+    GNOME unter Wayland ohne Erweiterung), wird das Fenster gezeigt.
+  - Ein zweiter Start holt das Fenster ohnehin immer nach vorn.
+
 ### Courier Prime
 
 - Tk liest die verfügbaren Schriften einmal beim Laden ein. Deshalb
@@ -1606,7 +1638,7 @@ hinreichend getestet ist.
 ### Abhängigkeiten
 
 Beim Start prüft KielMail mit `auto_execok`, welche Werkzeuge
-vorhanden sind.
+vorhanden sind, die Tk-Erweiterung tktray mit `package require`.
 
 | Werkzeug                         | Fehlt es …                                         |
 |----------------------------------|----------------------------------------------------|
@@ -1617,6 +1649,7 @@ vorhanden sind.
 | `gpg`                            | keine Signatur- und Verschlüsselungsfunktionen     |
 | `xdg-open`                       | „Im Browser öffnen“ und Öffnen von Anhängen nicht verfügbar |
 | `curl`                           | keine Anzeige der Speicherbelegung                 |
+| `tktray` (Tk-Erweiterung)        | `-m` startet mit sichtbarem Fenster, kein Tray-Symbol |
 
 - Fehlt ein **optionales** Werkzeug, erscheint **einmalig** ein Hinweis,
   welche Funktionen deshalb fehlen (nicht bei jedem Start). Gemerkt
@@ -1752,6 +1785,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Eigene Kopfzeilen je Konto: eigener Reiter, beliebige Namen außer Sperrliste, auch in Entwürfen und Vorlagen (Abschnitt 13)
 - [x] Anbieterliste: nur Anbieter ohne Extrabehandlung, keine Hinweise auf App-Passwörter (Abschnitt 13)
 - [x] Neues Farbschema in Blaugrau nach dem Vorbild von Sublime Merge, flache Knöpfe und Reiter (Abschnitt 19)
+- [x] Start im Tray mit `-m`: tktray, Symbol nur mit `-m`, Punkt bei Ungelesenen im Posteingang, Umschlag immer hell (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

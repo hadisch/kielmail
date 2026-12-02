@@ -543,6 +543,7 @@
 ::msgcat::mcset nl "This text is still open in the external editor. Close this window anyway? Changes in the editor are then lost." "Deze tekst is nog geopend in de externe editor. Dit venster toch sluiten? Wijzigingen in de editor gaan dan verloren."
 ::msgcat::mcset nl "Storage: %d%% used (%d of %d MB)" "Opslag: %d%% gebruikt (%d van %d MB)"
 ::msgcat::mcset nl "The storage used by an account is not shown" "Het opslaggebruik van de accounts wordt niet getoond"
+::msgcat::mcset nl "No tray icon: starting with -m shows the window" "Geen pictogram in het systeemvak: starten met -m toont het venster"
 ::msgcat::mcset nl "Header line %d: expected \"Name: value\"; the name may only contain letters, digits and \"-\"." "Kopregel %d: verwacht “Naam: waarde”; de naam mag alleen letters, cijfers en “-” bevatten."
 ::msgcat::mcset nl "Header line %d: KielMail sets \"%s\" itself." "Kopregel %d: KielMail stelt “%s” zelf in."
 ::msgcat::mcset nl "Header line %d: the value is empty." "Kopregel %d: de waarde is leeg."
