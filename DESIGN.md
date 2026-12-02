@@ -1597,13 +1597,17 @@ hinreichend getestet ist.
 - `kielmail.tcl -m` bzw. `--minimized` startet KielMail **ohne sichtbares
   Fenster**; im Tray (Infobereich der Leiste) erscheint ein Symbol.
   Ohne `-m` gibt es **kein** Tray-Symbol und alles bleibt wie bisher.
-- **Symbol:** ein heller Briefumschlag, **immer hell**,
+- **Symbol:** ein heller Briefumschlag mit dunkler Umrandung, **immer hell**,
   unabhängig vom Hell/Dunkel-Schalter: KielMail kennt die Farbe der Leiste
-  nicht, und ein dunkler Umschlag wirkt merkwürdig. Hat irgendein
-  **Posteingang** (eines beliebigen Kontos) ungelesene Mails, trägt der
-  Umschlag unten rechts einen **Punkt in Akzentblau** (`accent` der
-  dunklen Palette, `#6FA7DC`, Abschnitt 19; hebt sich auf dunklen Leisten ab).
-  Der Umschlag ist gefüllt (Tabler „mail“, filled), 22 × 22 Pixel.
+  nicht, und ein dunkler Umschlag wirkt merkwürdig. Die Umrandung macht ihn
+  auf jeder Leiste sichtbar. Er ist rechteckig (22 × 16 Pixel in einem Bild
+  von 22 × 22) und **pixelgenau ohne Kantenglättung** gezeichnet: Der Tray
+  von XFCE kann über tktray keine halbdurchsichtigen Pixel darstellen und
+  macht daraus weiße und schwarze Säume (am 02.12.2026 auf Dieters Rechner
+  gesehen). Jedes Pixel ist deshalb ganz sichtbar oder ganz durchsichtig.
+- Hat irgendein **Posteingang** (eines beliebigen Kontos) ungelesene Mails,
+  trägt der Umschlag unten rechts einen **Punkt in Akzentblau** (`accent`
+  der dunklen Palette, `#6FA7DC`, Abschnitt 19) mit dunklem Rand.
   Der Punkt verschwindet, sobald alles gelesen ist. Aktualisiert wird er
   zusammen mit den Zählern der linken Spalte (Abschnitt 18).
 - **Linksklick** auf das Symbol holt das Hauptfenster nach vorn (wie der
