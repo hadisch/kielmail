@@ -60,7 +60,14 @@ proc tray::mark_new {new} {
 # Show the main window, from the icon or its menu
 proc tray::show {} {
     mainwindow::show
-    focus -force .                       ;# the desktop may refuse this
+    # Give the focus back to the widget that had it last, so the single
+    # keys (?, j, k, ...) work at once. "focus ." would give it to the
+    # main window itself, which has no single keys (DESIGN.md, section 15).
+    set w [focus -lastfor .]
+    if {$w eq "."} {
+        set w .mid.t                     ;# nothing yet: the conversation list
+    }
+    focus -force $w                      ;# the desktop may refuse this
 }
 
 # Hide the main window; KielMail keeps fetching mail in the background
