@@ -126,6 +126,11 @@ FreeBSD:
 sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsyncer w3m gnupg xdg-utils curl tktray
 ```
 
+### Design specification
+
+The design specification (`DESIGN.md`) is written in German. Comments in
+the source code refer to its numbered sections, e.g. "DESIGN.md, section 13".
+
 ### Authors
 
 - Hans-Dieter Schlabritz <hadisch@zavb.de>
