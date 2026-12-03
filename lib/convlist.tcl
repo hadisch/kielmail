@@ -254,16 +254,22 @@ proc convlist::end_search {} {
 
 # Click in the left column. Another folder ends the search by itself
 # (selection changes); the row already selected does not report anything.
+# After a click on a folder the keyboard focus goes to the list, so that
+# the single keys (j, k, ?, ...) work there (DESIGN.md, section 15).
 proc convlist::tree_clicked {x y} {
     variable query
     variable search_row
-    if {$query eq ""} {
+    set row [.left.tv identify item $x $y]
+    # Empty space below the folders: nothing to do
+    if {$row eq ""} {
         return
     }
-    set row [.left.tv identify item $x $y]
-    # The small triangle only opens or closes the row
-    if {$row eq $search_row && $row ne ""
-            && ![string match *indicator [.left.tv identify element $x $y]]} {
+    # The small triangle only opens or closes the row, the focus stays
+    if {[string match *indicator [.left.tv identify element $x $y]]} {
+        return
+    }
+    focus .mid.t                         ;# the tree took the focus on the click
+    if {$query ne "" && $row eq $search_row} {
         end_search
     }
 }

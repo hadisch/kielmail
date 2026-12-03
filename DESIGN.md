@@ -1012,6 +1012,10 @@ der Unterhaltungen oder in der Kartenansicht liegt, nie in Eingabe-
 feldern oder im Editor. Die `Strg`-Kürzel aus den Menüs (Abschnitt 11)
 gelten zusätzlich überall. Die Belegung soll später leicht änderbar
 sein (eine zentrale Tabelle im Code, keine verstreuten `bind`-Befehle).
+Nach einem Mausklick auf einen Ordner in der linken Spalte geht der Fokus
+in die Liste der Unterhaltungen (wie nach `c`), damit die Einzeltasten
+sofort wirken. Ein Klick auf das Dreieck zum Auf- und Zuklappen ändert
+den Fokus nicht.
 
 | Taste            | Funktion                                   |
 |------------------|--------------------------------------------|
