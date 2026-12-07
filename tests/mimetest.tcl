@@ -60,5 +60,14 @@ expect "umlaut name decodes"    [decode [mime::address "Jörg" a@b.de]] "Jörg"
 expect "date in English"        [regexp {^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d\d (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d\d:\d\d:\d\d [+-]\d{4}$} [mime::date]] 1
 expect "message id"             [regexp {^<[0-9.]+@b\.de>$} [mime::message_id a@b.de]] 1
 
+# mime::feed with more than 64 KB: iconv answers while it reads.
+# Before the fix this hung for ever (HTML mail in the browser).
+set big [string repeat "<p>Hallo Welt</p>\n" 10000]
+expect "feed 180 KB through iconv" [expr {[mime::feed [list iconv -f UTF-8 -t UTF-8] $big] eq $big}] 1
+expect "feed output larger than input" [string length [mime::feed [list iconv -f UTF-8 -t UTF-16LE] $big]] [expr {2 * [string length $big]}]
+expect "feed program ends early" [mime::feed [list head -c 5] $big] "<p>Ha"
+mime::feed [list false] $big
+expect "feed reports failure" $mime::failed 1
+
 puts [expr {$failed ? "\n$failed Fehler" : "\nAlle Tests bestanden"}]
 exit [expr {$failed > 0}]

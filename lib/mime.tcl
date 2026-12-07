@@ -16,39 +16,78 @@
 
 namespace eval mime {
     variable failed 0          ;# 1 if the last mime::feed ended with an error
+    variable feeds             ;# state of running mime::feed calls
+    array set feeds {}
 }
 
 # Run a program, give it the bytes on standard input and return what it
-# writes. Writing and reading take turns in small pieces: a program that
-# already answers while it reads would otherwise wait for us for ever.
+# writes. Writing and reading take turns: a program that already answers
+# while it reads would otherwise wait for us for ever.
+#
+# Why the event loop (vwait): on a non-blocking channel Tcl keeps bytes
+# the pipe cannot take yet and writes them only from the event loop.
+# Without it, they never arrive, and the program waits for them for
+# ever (KielMail froze for HTML parts over 64 KB). The window stays
+# usable meanwhile.
+#
+# The state of each call is kept in mime::feeds(<channel>,...), so
+# that a second call during the vwait does not disturb the first one.
 proc mime::feed {command data} {
-    variable failed 0
+    variable failed
+    variable feeds
     set fd [open |[concat $command [list 2>/dev/null]] r+]
-    fconfigure $fd -translation binary -blocking 0 -buffering full
-    set output ""
-    set size [string length $data]
-    # The program may end early without reading everything
-    catch {
-        for {set position 0} {$position < $size} {incr position 4096} {
-            puts -nonewline $fd [string range $data $position $position+4095]
-            flush $fd
-            while {[chan pending output $fd] > 0} {
-                append output [read $fd]
-                flush $fd
-                if {[chan pending output $fd] > 0} {
-                    after 1
-                }
-            }
-            append output [read $fd]
-        }
-    }
+    fconfigure $fd -translation binary -blocking 0 -buffering none
+    set feeds($fd,data) $data      ;# the bytes for the program
+    set feeds($fd,position) 0      ;# how many of them are written
+    set feeds($fd,output) ""       ;# what the program wrote so far
+    set feeds($fd,done) 0          ;# 1 when the program has finished
+    # Write when the pipe takes bytes, read when the program answers
+    chan event $fd writable [list mime::feed_write $fd]
+    chan event $fd readable [list mime::feed_read $fd]
+    # Wait until the program has closed its output
+    vwait mime::feeds($fd,done)
+    # Stop writing if the program ended early (the input may be closed)
+    catch {chan event $fd writable {}}
+    set output $feeds($fd,output)
+    array unset feeds $fd,*
+    # close reports an exit code other than 0 as an error
     fconfigure $fd -blocking 1
-    catch {chan close $fd write}
-    append output [read $fd]
-    if {[catch {close $fd}]} {
-        set failed 1
-    }
+    set failed [catch {close $fd}]
     return $output
+}
+
+# Called by the event loop when the program can take more bytes
+proc mime::feed_write {fd} {
+    variable feeds
+    # Tcl still holds bytes of the last piece: wait until they are out
+    if {[chan pending output $fd] > 0} {
+        return
+    }
+    set position $feeds($fd,position)
+    if {$position >= [string length $feeds($fd,data)]} {
+        # Everything written: close the input, the program sees its end
+        chan event $fd writable {}
+        catch {chan close $fd write}
+        return
+    }
+    # The next piece of 4096 bytes
+    set piece [string range $feeds($fd,data) $position $position+4095]
+    incr feeds($fd,position) 4096
+    # The program may end early without reading everything
+    if {[catch {puts -nonewline $fd $piece}]} {
+        chan event $fd writable {}
+    }
+}
+
+# Called by the event loop when the program has written something
+proc mime::feed_read {fd} {
+    variable feeds
+    append feeds($fd,output) [read $fd]
+    if {[eof $fd]} {
+        # The program has closed its output: the call is over
+        chan event $fd readable {}
+        set feeds($fd,done) 1
+    }
 }
 
 # Only printable ASCII characters (and spaces)?
