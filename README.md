@@ -12,6 +12,8 @@
 KielMail is a simple mail client for Linux/BSD written in Tcl/Tk, following
 the KISS principle as far as possible.
 
+Website: [kielmail.org](https://kielmail.org/)
+
 Current version: 0.17.3
 
 KielMail does not rebuild what already exists. It bundles proven tools under
@@ -169,6 +171,8 @@ the source code refer to its numbered sections, e.g. "DESIGN.md, section 13".
 
 KielMail ist ein simpler Mailclient für Linux/BSD in Tcl/Tk, weitestgehend
 nach dem KISS-Prinzip.
+
+Website: [kielmail.org](https://kielmail.org/de/)
 
 Aktuelle Version: 0.17.3
 
