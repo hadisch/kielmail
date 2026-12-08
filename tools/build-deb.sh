@@ -6,9 +6,11 @@
 # a small start script to /usr/bin, plus menu entry, icons and licences.
 # tools/, tests/ and the documentation for developers are left out.
 #
-# Usage: sh tools/build-deb.sh [tag]
+# Usage: sh tools/build-deb.sh [tag [revision]]
 #        Without a tag the newest tag is used (e.g. v0.17.3).
-#        The package is written to dist/kielmail_<version>_all.deb.
+#        The revision counts changes to the package only, not to KielMail
+#        (default 1). It starts at 1 again for every new KielMail version.
+#        The package is written to dist/kielmail_<version>-<revision>_all.deb.
 
 # Stop at the first error
 set -e
@@ -20,6 +22,8 @@ cd "$repo"
 # Which release: given as argument, otherwise the newest tag
 tag=${1:-$(git describe --tags --abbrev=0)}
 version=${tag#v}
+# Version of the package: KielMail version plus revision, e.g. 0.17.3-1
+debversion="$version-${2:-1}"
 
 # Package files belong to root and have fixed permissions, whatever the
 # umask of the person building it is
@@ -121,13 +125,13 @@ indent() {
 # Date of the release, in the format Debian expects
 date=$(LC_ALL=C git log -1 --format=%aD "$tag")
 cat > "$work/changelog" <<EOF
-kielmail ($version) unstable; urgency=medium
+kielmail ($debversion) unstable; urgency=medium
 
   * KielMail $version, see the Git history for the changes.
 
  -- Hans-Dieter Schlabritz <hadisch@zavb.de>  $date
 EOF
-gzip -9n -c "$work/changelog" > "$doc/changelog.gz"
+gzip -9n -c "$work/changelog" > "$doc/changelog.Debian.gz"
 
 # --- Permissions --------------------------------------------------------------------
 
@@ -138,16 +142,17 @@ chmod 755 "$pkg/usr/bin/kielmail" "$app/kielmail.tcl"
 # --- Control file -------------------------------------------------------------------
 
 mkdir -p "$pkg/DEBIAN"
+# All tools are "Depends", also the optional ones: some systems (e.g. MX
+# Linux) do not install "Recommends", and then half of KielMail is missing
 # Size of the installed files in KiB
 size=$(du -sk --exclude=DEBIAN "$pkg" | cut -f1)
 cat > "$pkg/DEBIAN/control" <<EOF
 Package: kielmail
-Version: $version
+Version: $debversion
 Architecture: all
 Maintainer: Hans-Dieter Schlabritz <hadisch@zavb.de>
 Installed-Size: $size
-Depends: tcl8.6, tk8.6, fontconfig, isync, msmtp, mblaze, libsecret-tools
-Recommends: notmuch, khard, vdirsyncer, w3m, gnupg, xdg-utils, curl, tk-tktray
+Depends: tcl8.6, tk8.6, fontconfig, isync, msmtp, mblaze, libsecret-tools, notmuch, khard, vdirsyncer, w3m, gnupg, xdg-utils, curl, tk-tktray
 Section: mail
 Priority: optional
 Homepage: https://github.com/hadisch/kielmail
@@ -162,6 +167,6 @@ EOF
 # --- Build ------------------------------------------------------------------------
 
 mkdir -p "$repo/dist"
-deb="$repo/dist/kielmail_${version}_all.deb"
+deb="$repo/dist/kielmail_${debversion}_all.deb"
 dpkg-deb --root-owner-group -Zxz --build "$pkg" "$deb"
 echo "Paket gebaut: $deb"

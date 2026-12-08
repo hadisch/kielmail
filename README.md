@@ -51,10 +51,10 @@ mbsync setup, KielMail can safely run alongside it.
 ### Debian package
 
 For Debian 13 and similar systems, each release on Forgejo/GitHub comes
-with a package `kielmail_<version>_all.deb`. It installs KielMail to
-`/usr/share/kielmail/`, the command `kielmail`, the menu entry, the icon
-and the font. The required programs are installed with it, the optional
-ones as recommendations:
+with a package `kielmail_<version>-<revision>_all.deb`. It installs
+KielMail to `/usr/share/kielmail/`, the command `kielmail`, the menu entry,
+the icon and the font. All programs from “Dependencies” are installed with
+it, the optional ones too, so every feature works right away:
 
 ```bash
 sudo apt install ./kielmail_*_all.deb
@@ -211,10 +211,11 @@ gefahrlos daneben verwenden.
 ### Debian-Paket
 
 Für Debian 13 und ähnliche Systeme liegt jedem Release auf Forgejo/GitHub
-ein Paket `kielmail_<version>_all.deb` bei. Es installiert KielMail nach
-`/usr/share/kielmail/`, dazu den Befehl `kielmail`, den Menüeintrag, das
-Icon und die Schrift. Die Pflichtprogramme werden mitinstalliert, die
-optionalen als Empfehlung:
+ein Paket `kielmail_<version>-<revision>_all.deb` bei. Es installiert
+KielMail nach `/usr/share/kielmail/`, dazu den Befehl `kielmail`, den
+Menüeintrag, das Icon und die Schrift. Alle Programme aus „Abhängigkeiten“
+werden mitinstalliert, auch die optionalen, damit gleich alles
+funktioniert:
 
 ```bash
 sudo apt install ./kielmail_*_all.deb

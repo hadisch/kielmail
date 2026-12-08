@@ -1548,10 +1548,15 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
 
 ### Debian-Paket
 
-- `sh tools/build-deb.sh [tag]` baut `dist/kielmail_<version>_all.deb`
-  aus einem **Release-Tag** (ohne Angabe: der neueste), per `git archive`,
-  also nie aus der Arbeitskopie. `dist/` steht in `.gitignore`.
+- `sh tools/build-deb.sh [tag [revision]]` baut
+  `dist/kielmail_<version>-<revision>_all.deb` aus einem **Release-Tag**
+  (ohne Angabe: der neueste), per `git archive`, also nie aus der
+  Arbeitskopie. `dist/` steht in `.gitignore`.
   Weicht `set version` in `kielmail.tcl` vom Tag ab, bricht das Skript ab.
+- **Paketrevision** (Standard `1`): zählt nur Änderungen am Paket, nicht
+  am Programm, z. B. `0.17.3-1`. Mit jeder neuen KielMail-Version beginnt
+  sie wieder bei `1`. Ohne sie hielte `apt` ein geändertes Paket derselben
+  Version für schon installiert.
 - Ins Paket kommt nur, was zum Betrieb nötig ist:
 
   | Ziel                                         | Inhalt |
@@ -1561,7 +1566,7 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
   | `/usr/share/fonts/truetype/kielmail/`        | Courier Prime aus `fonts/` |
   | `/usr/share/applications/kielmail.desktop`   | aus der Vorlage, `Exec=kielmail %u`, `Icon=kielmail` |
   | `/usr/share/icons/hicolor/{48x48,256x256}/apps/kielmail.png` | Menü-Icon |
-  | `/usr/share/doc/kielmail/`                   | `copyright` (GPL-2, OFL-1.1, Tabler/MIT), `changelog.gz` |
+  | `/usr/share/doc/kielmail/`                   | `copyright` (GPL-2, OFL-1.1, Tabler/MIT), `changelog.Debian.gz` |
 
   `tools/`, `tests/`, DESIGN.md, CLAUDE.md, README und Screenshots
   kommen nicht hinein.
@@ -1571,12 +1576,16 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
   Deshalb liefert das Paket die eigenen TTFs systemweit aus. KielMail findet
   sie über `fc-list` und kopiert nichts ins Home. Neben dem Debian-Paket
   gewinnt die eigene Kopie, weil ihre Gewichte stimmen.
-- **Depends:** `tcl8.6`, `tk8.6`, `fontconfig` und die Pflichtwerkzeuge
-  `isync`, `msmtp`, `mblaze`, `libsecret-tools`.
-  **Recommends:** die optionalen (`notmuch`, `khard`, `vdirsyncer`, `w3m`,
-  `gnupg`, `xdg-utils`, `curl`, `tk-tktray`).
+- **Depends:** `tcl8.6`, `tk8.6`, `fontconfig` und **alle** Werkzeuge aus
+  „Abhängigkeiten“, auch die optionalen (`isync`, `msmtp`, `mblaze`,
+  `libsecret-tools`, `notmuch`, `khard`, `vdirsyncer`, `w3m`, `gnupg`,
+  `xdg-utils`, `curl`, `tk-tktray`). Kein `Recommends`: Manche Systeme
+  (z. B. MX Linux) installieren Empfehlungen nicht mit, und unerfahrene
+  Nutzer hielten KielMail dann für halb kaputt (von Dieter entschieden
+  08.12.2026). Die Prüfung beim Start bleibt für den Betrieb aus dem Repo.
 - Keine Maintainer-Skripte: Schrift-, Menü- und Icon-Cache aktualisiert
-  Debian über Trigger selbst. `lintian` meldet nur die fehlende Manpage.
+  Debian über Trigger selbst. `lintian` meldet nur die fehlende Manpage
+  und `initial-upload-closes-no-bugs` (betrifft nur das Debian-Archiv).
 
 ### Anwendungsmenü
 
