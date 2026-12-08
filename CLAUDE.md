@@ -120,3 +120,12 @@ Beim Erhöhen der Versionsnummer:
    git tag vX.Y.Z
    git push origin main --tags
    ```
+5. Debian-Paket bauen und an das Release hängen (DESIGN.md, Abschnitt 22):
+   ```bash
+   sh tools/build-deb.sh
+   lintian dist/kielmail_X.Y.Z-1_all.deb
+   ```
+   Das Paket an das Forgejo-Release des Tags hängen, Dieter die Prüfsumme
+   (`sha256sum`) nennen und an das GitHub-Release erinnern (macht Dieter selbst).
+   Ändert sich nur das Paket, nicht KielMail: Revision erhöhen
+   (`sh tools/build-deb.sh vX.Y.Z 2`) und das alte Paket im Release ersetzen.
