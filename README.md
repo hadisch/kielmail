@@ -48,6 +48,23 @@ never read or changed. Mail is stored separately under
 `~/.local/share/kielmail/` as well. If you already use Mutt, aerc or your own
 mbsync setup, KielMail can safely run alongside it.
 
+### Debian package
+
+For Debian 13 and similar systems, each release on Forgejo/GitHub comes
+with a package `kielmail_<version>_all.deb`. It installs KielMail to
+`/usr/share/kielmail/`, the command `kielmail`, the menu entry, the icon
+and the font. The required programs are installed with it, the optional
+ones as recommendations:
+
+```bash
+sudo apt install ./kielmail_*_all.deb
+```
+
+Then start KielMail from the application menu or with `kielmail`
+(`kielmail -m` for the tray). The sections “Running” and “Application
+menu” below are only needed when running from the repository. Developers
+build the package with `sh tools/build-deb.sh` from the newest tag.
+
 ### Running
 
 KielMail runs straight from the repository:
@@ -190,6 +207,24 @@ oder die von notmuch, khard und vdirsyncer, werden nie gelesen oder
 verändert. Auch die Mails liegen getrennt unter `~/.local/share/kielmail/`.
 Wer schon Mutt, aerc oder ein eigenes mbsync nutzt, kann KielMail also
 gefahrlos daneben verwenden.
+
+### Debian-Paket
+
+Für Debian 13 und ähnliche Systeme liegt jedem Release auf Forgejo/GitHub
+ein Paket `kielmail_<version>_all.deb` bei. Es installiert KielMail nach
+`/usr/share/kielmail/`, dazu den Befehl `kielmail`, den Menüeintrag, das
+Icon und die Schrift. Die Pflichtprogramme werden mitinstalliert, die
+optionalen als Empfehlung:
+
+```bash
+sudo apt install ./kielmail_*_all.deb
+```
+
+Danach startet KielMail über das Anwendungsmenü oder mit `kielmail`
+(`kielmail -m` für den Tray). Die Abschnitte „Starten“ und „Im
+Anwendungsmenü“ weiter unten braucht man nur, wenn KielMail direkt aus dem
+Repo läuft. Entwickler bauen das Paket mit `sh tools/build-deb.sh` aus dem
+neuesten Tag.
 
 ### Starten
 
