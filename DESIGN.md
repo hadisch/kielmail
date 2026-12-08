@@ -1511,7 +1511,7 @@ kielmail/
 ├── images/          PNGs + LICENSE-tabler-icons.txt
 ├── fonts/           Courier Prime + Lizenztext (OFL)
 ├── data/            Anbieterliste (Abschnitt 13)
-├── tools/           Erzeugungsskripte und Quellen (SVGs), nur für Entwickler
+├── tools/           Erzeugungsskripte, Quellen (SVGs) und Paketbau, nur für Entwickler
 ├── tests/           Testprogramme und Tests
 ├── DESIGN.md
 ├── CLAUDE.md
@@ -1543,9 +1543,40 @@ weiterhin laufen.
 
 ## 22. Installation und Abhängigkeiten
 
-Vorerst keine Pakete. KielMail läuft direkt aus dem Repo und setzt die
-externen Werkzeuge voraus (KISS). Pakete erst, wenn alles läuft und
-hinreichend getestet ist.
+KielMail läuft direkt aus dem Repo und setzt die externen Werkzeuge
+voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
+
+### Debian-Paket
+
+- `sh tools/build-deb.sh [tag]` baut `dist/kielmail_<version>_all.deb`
+  aus einem **Release-Tag** (ohne Angabe: der neueste), per `git archive`,
+  also nie aus der Arbeitskopie. `dist/` steht in `.gitignore`.
+  Weicht `set version` in `kielmail.tcl` vom Tag ab, bricht das Skript ab.
+- Ins Paket kommt nur, was zum Betrieb nötig ist:
+
+  | Ziel                                         | Inhalt |
+  |----------------------------------------------|--------|
+  | `/usr/share/kielmail/`                       | `kielmail.tcl`, `lib/`, `msgs/`, `images/`, `data/` |
+  | `/usr/bin/kielmail`                          | Startskript `exec tclsh8.6 /usr/share/kielmail/kielmail.tcl "$@"` (ein Symlink geht nicht, `kielmail.tcl` findet seine Dateien über den eigenen Pfad) |
+  | `/usr/share/fonts/truetype/kielmail/`        | Courier Prime aus `fonts/` |
+  | `/usr/share/applications/kielmail.desktop`   | aus der Vorlage, `Exec=kielmail %u`, `Icon=kielmail` |
+  | `/usr/share/icons/hicolor/{48x48,256x256}/apps/kielmail.png` | Menü-Icon |
+  | `/usr/share/doc/kielmail/`                   | `copyright` (GPL-2, OFL-1.1, Tabler/MIT), `changelog.gz` |
+
+  `tools/`, `tests/`, DESIGN.md, CLAUDE.md, README und Screenshots
+  kommen nicht hinein.
+- **Schrift:** Das Debian-Paket `fonts-courier-prime` taugt nicht: Alle
+  Dateien melden dasselbe Gewicht, fontconfig liefert dann für normalen
+  Text die fette Datei (geprüft 08.12.2026, Version 0+git20190115-4).
+  Deshalb liefert das Paket die eigenen TTFs systemweit aus. KielMail findet
+  sie über `fc-list` und kopiert nichts ins Home. Neben dem Debian-Paket
+  gewinnt die eigene Kopie, weil ihre Gewichte stimmen.
+- **Depends:** `tcl8.6`, `tk8.6`, `fontconfig` und die Pflichtwerkzeuge
+  `isync`, `msmtp`, `mblaze`, `libsecret-tools`.
+  **Recommends:** die optionalen (`notmuch`, `khard`, `vdirsyncer`, `w3m`,
+  `gnupg`, `xdg-utils`, `curl`, `tk-tktray`).
+- Keine Maintainer-Skripte: Schrift-, Menü- und Icon-Cache aktualisiert
+  Debian über Trigger selbst. `lintian` meldet nur die fehlende Manpage.
 
 ### Anwendungsmenü
 
