@@ -343,6 +343,11 @@ proc theme::_walk {w} {
                 -selectcolor $c(accent) -relief flat -borderwidth 1 \
                 -activeborderwidth 0 -disabledforeground $c(disfg)
         }
+        TrayIcon {
+            # The tray icon (tktray) is a window of its own, but it has
+            # no colours to set: its picture is the same in both modes
+            return
+        }
         default {
             # Toplevel windows, including ".": its class depends on how
             # the program was started (e.g. "Tk" with wish, "Tclsh" with tclsh)
