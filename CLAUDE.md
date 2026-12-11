@@ -13,7 +13,7 @@ Das Hauptprogramm heißt `kielmail.tcl` und bindet alle Module per `source` ein.
 **Vor Änderungen an Oberfläche oder Verhalten `DESIGN.md` lesen. Sie ist verbindlich.**
 Weicht eine Aufgabe davon ab, erst nachfragen, dann `DESIGN.md` anpassen, dann programmieren.
 Taucht beim Programmieren eine neue Designfrage auf, sie in `DESIGN.md` unter
-„Offene Punkte“ eintragen und Dieter fragen, statt selbst zu entscheiden.
+„Offene Punkte“ eintragen und nachfragen, statt selbst zu entscheiden.
 
 ## Programm starten
 
