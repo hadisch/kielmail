@@ -14,7 +14,7 @@
 ::msgcat::mcset da "No CardDAV contacts; address completion only from collected addresses" "Ingen CardDAV-kontakter; adresseudfyldning kun fra indsamlede adresser"
 ::msgcat::mcset da "Messages that contain only HTML can only be viewed with \"Open in browser\"" "Beskeder med kun HTML kan kun læses med “Åbn i browser”"
 ::msgcat::mcset da "No signing and encryption" "Ingen signering og kryptering"
-::msgcat::mcset da "\"Open in browser\" and opening attachments are not available" "“Åbn i browser” og åbning af vedhæftede filer er ikke tilgængelige"
+::msgcat::mcset da "\"Open in browser\", opening attachments and the check for updates are not available" "“Åbn i browser”, åbning af vedhæftede filer og søgning efter opdateringer er ikke tilgængelige"
 ::msgcat::mcset da "%s (package in Debian: %s, in Arch: %s)" "%s (pakke i Debian: %s, i Arch: %s)"
 ::msgcat::mcset da "Programs missing" "Programmer mangler"
 ::msgcat::mcset da "KielMail needs the following programs, which are not installed:" "KielMail har brug for følgende programmer, som ikke er installeret:"
@@ -35,6 +35,7 @@
 # --- Menus (lib/menus.tcl), "&" marks the underlined letter ---
 ::msgcat::mcset da "&Help" "&Hjælp"
 ::msgcat::mcset da "S&ystem check" "S&ystemtjek"
+::msgcat::mcset da "Check for &updates" "Søg efter op&dateringer"
 
 # --- Keys (lib/keys.tcl) ---
 ::msgcat::mcset da "Ctrl" "Ctrl"
@@ -542,8 +543,8 @@
 ::msgcat::mcset da "This text is open in the external editor. Close the editor to continue here." "Denne tekst er åben i den eksterne editor. Luk editoren for at fortsætte her."
 ::msgcat::mcset da "This text is still open in the external editor. Close this window anyway? Changes in the editor are then lost." "Denne tekst er stadig åben i den eksterne editor. Luk vinduet alligevel? Ændringer i editoren går så tabt."
 ::msgcat::mcset da "Storage: %d%% used (%d of %d MB)" "Lager: %d%% brugt (%d af %d MB)"
-::msgcat::mcset da "The storage used by an account is not shown" "Kontoernes lagerforbrug vises ikke"
-::msgcat::mcset da "No tray icon: starting with -m shows the window" "Intet ikon i statusfeltet: start med -m viser vinduet"
+::msgcat::mcset da "The storage used by an account is not shown; no check for updates" "Kontoernes lagerforbrug vises ikke; ingen søgning efter opdateringer"
+::msgcat::mcset da "No tray icon: starting with -m shows the window; no start in the tray when logging in" "Intet ikon i statusfeltet: start med -m viser vinduet; ingen start i statusfeltet ved login"
 ::msgcat::mcset da "Header line %d: expected \"Name: value\"; the name may only contain letters, digits and \"-\"." "Headerlinje %d: forventede “Navn: værdi”; navnet må kun indeholde bogstaver, cifre og “-”."
 ::msgcat::mcset da "Header line %d: KielMail sets \"%s\" itself." "Headerlinje %d: KielMail sætter selv “%s”."
 ::msgcat::mcset da "Header line %d: the value is empty." "Headerlinje %d: værdien er tom."
@@ -555,3 +556,23 @@
 # Icon in the system tray (lib/tray.tcl)
 ::msgcat::mcset da "Show KielMail" "Vis KielMail"
 ::msgcat::mcset da "Quit KielMail" "Afslut KielMail"
+
+# Start in the tray when logging in (lib/autostart.tcl, lib/prefs.tcl)
+::msgcat::mcset da "Start" "Start"
+::msgcat::mcset da "Start KielMail in the tray when logging in" "Start KielMail i statusfeltet ved login"
+::msgcat::mcset da "Start KielMail in the tray" "Start KielMail i statusfeltet"
+::msgcat::mcset da "Not available: the Tk extension tktray is not installed." "Ikke tilgængelig: Tk-udvidelsen tktray er ikke installeret."
+::msgcat::mcset da "Not available: the name of the KielMail folder contains special characters." "Ikke tilgængelig: Navnet på KielMail-mappen indeholder specialtegn."
+::msgcat::mcset da "The autostart could not be switched on: %s" "Autostart kunne ikke slås til: %s"
+::msgcat::mcset da "The autostart could not be switched off: %s" "Autostart kunne ikke slås fra: %s"
+
+# Help -> Check for updates (lib/update.tcl)
+::msgcat::mcset da "Check for updates" "Søg efter opdateringer"
+::msgcat::mcset da "Checking for updates …" "Søger efter opdateringer …"
+::msgcat::mcset da "No new version available." "Ingen ny version tilgængelig."
+::msgcat::mcset da "Installed version: %s" "Installeret version: %s"
+::msgcat::mcset da "Version %s is available (installed: %s)." "Version %s er tilgængelig (installeret: %s)."
+::msgcat::mcset da "Open the page of the release in the browser?" "Åbn udgivelsens side i browseren?"
+::msgcat::mcset da "GitHub could not be reached. Please try again later." "GitHub kunne ikke nås. Prøv igen senere."
+::msgcat::mcset da "GitHub sent an unexpected answer." "GitHub sendte et uventet svar."
+::msgcat::mcset da "The browser could not be started." "Browseren kunne ikke startes."

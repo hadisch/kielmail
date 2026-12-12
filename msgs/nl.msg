@@ -14,7 +14,7 @@
 ::msgcat::mcset nl "No CardDAV contacts; address completion only from collected addresses" "Geen CardDAV-contacten; adressen aanvullen alleen uit verzamelde adressen"
 ::msgcat::mcset nl "Messages that contain only HTML can only be viewed with \"Open in browser\"" "Berichten met alleen HTML zijn alleen te lezen via “In browser openen”"
 ::msgcat::mcset nl "No signing and encryption" "Geen ondertekening en versleuteling"
-::msgcat::mcset nl "\"Open in browser\" and opening attachments are not available" "“In browser openen” en het openen van bijlagen zijn niet beschikbaar"
+::msgcat::mcset nl "\"Open in browser\", opening attachments and the check for updates are not available" "“In browser openen”, het openen van bijlagen en zoeken naar updates zijn niet beschikbaar"
 ::msgcat::mcset nl "%s (package in Debian: %s, in Arch: %s)" "%s (pakket in Debian: %s, in Arch: %s)"
 ::msgcat::mcset nl "Programs missing" "Programma’s ontbreken"
 ::msgcat::mcset nl "KielMail needs the following programs, which are not installed:" "KielMail heeft de volgende programma’s nodig, die niet geïnstalleerd zijn:"
@@ -35,6 +35,7 @@
 # --- Menus (lib/menus.tcl), "&" marks the underlined letter ---
 ::msgcat::mcset nl "&Help" "&Help"
 ::msgcat::mcset nl "S&ystem check" "S&ysteemcontrole"
+::msgcat::mcset nl "Check for &updates" "Naar &updates zoeken"
 
 # --- Keys (lib/keys.tcl) ---
 ::msgcat::mcset nl "Ctrl" "Ctrl"
@@ -542,8 +543,8 @@
 ::msgcat::mcset nl "This text is open in the external editor. Close the editor to continue here." "Deze tekst is geopend in de externe editor. Sluit de editor om hier verder te gaan."
 ::msgcat::mcset nl "This text is still open in the external editor. Close this window anyway? Changes in the editor are then lost." "Deze tekst is nog geopend in de externe editor. Dit venster toch sluiten? Wijzigingen in de editor gaan dan verloren."
 ::msgcat::mcset nl "Storage: %d%% used (%d of %d MB)" "Opslag: %d%% gebruikt (%d van %d MB)"
-::msgcat::mcset nl "The storage used by an account is not shown" "Het opslaggebruik van de accounts wordt niet getoond"
-::msgcat::mcset nl "No tray icon: starting with -m shows the window" "Geen pictogram in het systeemvak: starten met -m toont het venster"
+::msgcat::mcset nl "The storage used by an account is not shown; no check for updates" "Het opslaggebruik van de accounts wordt niet getoond; niet zoeken naar updates"
+::msgcat::mcset nl "No tray icon: starting with -m shows the window; no start in the tray when logging in" "Geen pictogram in het systeemvak: starten met -m toont het venster; niet starten in het systeemvak bij aanmelden"
 ::msgcat::mcset nl "Header line %d: expected \"Name: value\"; the name may only contain letters, digits and \"-\"." "Kopregel %d: verwacht “Naam: waarde”; de naam mag alleen letters, cijfers en “-” bevatten."
 ::msgcat::mcset nl "Header line %d: KielMail sets \"%s\" itself." "Kopregel %d: KielMail stelt “%s” zelf in."
 ::msgcat::mcset nl "Header line %d: the value is empty." "Kopregel %d: de waarde is leeg."
@@ -555,3 +556,23 @@
 # Icon in the system tray (lib/tray.tcl)
 ::msgcat::mcset nl "Show KielMail" "KielMail tonen"
 ::msgcat::mcset nl "Quit KielMail" "KielMail afsluiten"
+
+# Start in the tray when logging in (lib/autostart.tcl, lib/prefs.tcl)
+::msgcat::mcset nl "Start" "Starten"
+::msgcat::mcset nl "Start KielMail in the tray when logging in" "KielMail bij aanmelden in het systeemvak starten"
+::msgcat::mcset nl "Start KielMail in the tray" "KielMail in het systeemvak starten"
+::msgcat::mcset nl "Not available: the Tk extension tktray is not installed." "Niet beschikbaar: de Tk-uitbreiding tktray is niet geïnstalleerd."
+::msgcat::mcset nl "Not available: the name of the KielMail folder contains special characters." "Niet beschikbaar: de naam van de KielMail-map bevat speciale tekens."
+::msgcat::mcset nl "The autostart could not be switched on: %s" "Automatisch starten kon niet worden ingeschakeld: %s"
+::msgcat::mcset nl "The autostart could not be switched off: %s" "Automatisch starten kon niet worden uitgeschakeld: %s"
+
+# Help -> Check for updates (lib/update.tcl)
+::msgcat::mcset nl "Check for updates" "Naar updates zoeken"
+::msgcat::mcset nl "Checking for updates …" "Zoeken naar updates …"
+::msgcat::mcset nl "No new version available." "Geen nieuwe versie beschikbaar."
+::msgcat::mcset nl "Installed version: %s" "Geïnstalleerde versie: %s"
+::msgcat::mcset nl "Version %s is available (installed: %s)." "Versie %s is beschikbaar (geïnstalleerd: %s)."
+::msgcat::mcset nl "Open the page of the release in the browser?" "De pagina van de release in de browser openen?"
+::msgcat::mcset nl "GitHub could not be reached. Please try again later." "GitHub is niet bereikbaar. Probeer het later opnieuw."
+::msgcat::mcset nl "GitHub sent an unexpected answer." "GitHub gaf een onverwacht antwoord."
+::msgcat::mcset nl "The browser could not be started." "De browser kon niet worden gestart."

@@ -14,7 +14,7 @@
 ::msgcat::mcset fr "No CardDAV contacts; address completion only from collected addresses" "Pas de contacts CardDAV ; complétion des adresses uniquement à partir des adresses collectées"
 ::msgcat::mcset fr "Messages that contain only HTML can only be viewed with \"Open in browser\"" "Les messages en HTML seul ne peuvent être lus qu’avec « Ouvrir dans le navigateur »"
 ::msgcat::mcset fr "No signing and encryption" "Pas de signature ni de chiffrement"
-::msgcat::mcset fr "\"Open in browser\" and opening attachments are not available" "« Ouvrir dans le navigateur » et l’ouverture des pièces jointes ne sont pas disponibles"
+::msgcat::mcset fr "\"Open in browser\", opening attachments and the check for updates are not available" "« Ouvrir dans le navigateur », l’ouverture des pièces jointes et la recherche de mises à jour ne sont pas disponibles"
 ::msgcat::mcset fr "%s (package in Debian: %s, in Arch: %s)" "%s (paquet sous Debian : %s, sous Arch : %s)"
 ::msgcat::mcset fr "Programs missing" "Programmes manquants"
 ::msgcat::mcset fr "KielMail needs the following programs, which are not installed:" "KielMail a besoin des programmes suivants, qui ne sont pas installés :"
@@ -35,6 +35,7 @@
 # --- Menus (lib/menus.tcl), "&" marks the underlined letter ---
 ::msgcat::mcset fr "&Help" "A&ide"
 ::msgcat::mcset fr "S&ystem check" "&Vérification du système"
+::msgcat::mcset fr "Check for &updates" "Rechercher des mises à &jour"
 
 # --- Keys (lib/keys.tcl) ---
 ::msgcat::mcset fr "Ctrl" "Ctrl"
@@ -542,8 +543,8 @@
 ::msgcat::mcset fr "This text is open in the external editor. Close the editor to continue here." "Ce texte est ouvert dans l’éditeur externe. Fermez l’éditeur pour continuer ici."
 ::msgcat::mcset fr "This text is still open in the external editor. Close this window anyway? Changes in the editor are then lost." "Ce texte est encore ouvert dans l’éditeur externe. Fermer quand même cette fenêtre ? Les modifications dans l’éditeur seront alors perdues."
 ::msgcat::mcset fr "Storage: %d%% used (%d of %d MB)" "Stockage : %d%% utilisé (%d sur %d Mo)"
-::msgcat::mcset fr "The storage used by an account is not shown" "L’espace de stockage utilisé par les comptes n’est pas affiché"
-::msgcat::mcset fr "No tray icon: starting with -m shows the window" "Pas d’icône dans la zone de notification : le démarrage avec -m affiche la fenêtre"
+::msgcat::mcset fr "The storage used by an account is not shown; no check for updates" "L’espace de stockage utilisé par les comptes n’est pas affiché ; pas de recherche de mises à jour"
+::msgcat::mcset fr "No tray icon: starting with -m shows the window; no start in the tray when logging in" "Pas d’icône dans la zone de notification : le démarrage avec -m affiche la fenêtre ; pas de démarrage dans la zone de notification à l’ouverture de session"
 ::msgcat::mcset fr "Header line %d: expected \"Name: value\"; the name may only contain letters, digits and \"-\"." "En-tête ligne %d : « Nom: valeur » attendu ; le nom ne peut contenir que des lettres, des chiffres et « - »."
 ::msgcat::mcset fr "Header line %d: KielMail sets \"%s\" itself." "En-tête ligne %d : KielMail définit lui-même « %s »."
 ::msgcat::mcset fr "Header line %d: the value is empty." "En-tête ligne %d : la valeur est vide."
@@ -555,3 +556,23 @@
 # Icon in the system tray (lib/tray.tcl)
 ::msgcat::mcset fr "Show KielMail" "Afficher KielMail"
 ::msgcat::mcset fr "Quit KielMail" "Quitter KielMail"
+
+# Start in the tray when logging in (lib/autostart.tcl, lib/prefs.tcl)
+::msgcat::mcset fr "Start" "Démarrage"
+::msgcat::mcset fr "Start KielMail in the tray when logging in" "Démarrer KielMail dans la zone de notification à l’ouverture de session"
+::msgcat::mcset fr "Start KielMail in the tray" "Démarrer KielMail dans la zone de notification"
+::msgcat::mcset fr "Not available: the Tk extension tktray is not installed." "Non disponible : l’extension Tk tktray n’est pas installée."
+::msgcat::mcset fr "Not available: the name of the KielMail folder contains special characters." "Non disponible : le nom du dossier de KielMail contient des caractères spéciaux."
+::msgcat::mcset fr "The autostart could not be switched on: %s" "Le démarrage automatique n’a pas pu être activé : %s"
+::msgcat::mcset fr "The autostart could not be switched off: %s" "Le démarrage automatique n’a pas pu être désactivé : %s"
+
+# Help -> Check for updates (lib/update.tcl)
+::msgcat::mcset fr "Check for updates" "Rechercher des mises à jour"
+::msgcat::mcset fr "Checking for updates …" "Recherche de mises à jour …"
+::msgcat::mcset fr "No new version available." "Aucune nouvelle version disponible."
+::msgcat::mcset fr "Installed version: %s" "Version installée : %s"
+::msgcat::mcset fr "Version %s is available (installed: %s)." "La version %s est disponible (installée : %s)."
+::msgcat::mcset fr "Open the page of the release in the browser?" "Ouvrir la page de la version dans le navigateur ?"
+::msgcat::mcset fr "GitHub could not be reached. Please try again later." "GitHub est injoignable. Veuillez réessayer plus tard."
+::msgcat::mcset fr "GitHub sent an unexpected answer." "GitHub a envoyé une réponse inattendue."
+::msgcat::mcset fr "The browser could not be started." "Le navigateur n’a pas pu être lancé."
