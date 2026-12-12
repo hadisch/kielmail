@@ -31,7 +31,7 @@ namespace eval syscheck {
         gpg         {gpg}                     0 gnupg           gnupg         "No signing and encryption"
         xdg-open    {xdg-open}                0 xdg-utils       xdg-utils     "\"Open in browser\" and opening attachments are not available"
         curl        {curl}                    0 curl            curl          "The storage used by an account is not shown"
-        tktray      {tcl:tktray}              0 tk-tktray       "tktray (AUR)" "No tray icon: starting with -m shows the window"
+        tktray      {tcl:tktray}              0 tk-tktray       "tktray (AUR)" "No tray icon: starting with -m shows the window; no start in the tray when logging in"
     }
     variable found          ;# found(<name>) = 1 if installed, else 0
     array set found {}

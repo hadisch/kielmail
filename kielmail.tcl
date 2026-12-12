@@ -148,6 +148,8 @@ source -encoding utf-8 [file join $root lib menus.tcl]
 source -encoding utf-8 [file join $root lib mainwindow.tcl]
 # Icon in the system tray when started with -m (tktray)
 source -encoding utf-8 [file join $root lib tray.tcl]
+# Start in the tray when the user logs in (file in ~/.config/autostart)
+source -encoding utf-8 [file join $root lib autostart.tcl]
 
 # --- Start ------------------------------------------------------------------------
 fonts::setup                             ;# creates the font "mailfont"
@@ -167,12 +169,14 @@ theme::apply $mode
 wm withdraw .
 syscheck::run
 syscheck::check_required
+# Autostart file with the path of a moved repository: write it anew
+autostart::repair
 
 # Main window with menus, toolbar and three columns
 mainwindow::build
 # Started with -m: only the icon in the tray, the window stays hidden.
 # Without tktray the window is shown as usual (DESIGN.md, section 22).
-if {![tray::wanted $argv] || ![tray::start]} {
+if {![tray::wanted $argv] || ![tray::start [tray::wait_time $argv]]} {
     # Visible window; also restores the column widths of the last session
     # and shows the notice about missing optional programs
     mainwindow::show

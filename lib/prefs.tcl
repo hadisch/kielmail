@@ -1,7 +1,7 @@
 # KielMail - dialog "Preferences" (Ctrl+,, DESIGN.md, sections 8 and 11)
 #
 # Three tabs, so that the dialog also fits on small screens:
-#   General   language, default mail program
+#   General   language, default mail program, start when logging in
 #   Writing   where a reply is written, size of attachments
 #   Editor    external editor
 #
@@ -35,6 +35,8 @@ proc prefs::show {} {
     }
     set form(language) [language_label [settings::get general language]]
     set form(limit) [settings::get general attachment_limit ""]
+    # Not in the settings file: the autostart file is the setting
+    set form(autostart) [autostart::enabled]
 
     toplevel $d -background [theme::color bg]
     wm withdraw $d
@@ -96,8 +98,24 @@ proc prefs::show {} {
         -command prefs::make_default
     pack $m.state -anchor w
     pack $m.set -anchor w -pady {6 0}
-    pack $m -fill x
+    pack $m -fill x -pady {0 10}
     show_default
+
+    # --- Tab "General": start in the tray when logging in ---
+    set s $tabs.general.autostart
+    ttk::labelframe $s -text [mc "Start"] -padding 10
+    ttk::checkbutton $s.on -text [mc "Start KielMail in the tray when logging in"] \
+        -variable ::prefs::form(autostart)
+    pack $s.on -anchor w
+    # Without tktray (or with a difficult folder name) only the reason
+    set problem [autostart::problem]
+    if {$problem ne ""} {
+        $s.on state disabled
+        ttk::label $s.hint -style Muted.TLabel -wraplength 430 -justify left \
+            -text $problem
+        pack $s.hint -anchor w -pady {6 0}
+    }
+    pack $s -fill x
 
     # --- Tab "Editor": external editor ---
     set e $tabs.editor.external
@@ -159,6 +177,15 @@ proc prefs::save {} {
         tk_messageBox -parent $d -icon warning -title [mc "Preferences"] -message $problem
         show_field editor $d.f.tabs.editor.external.command
         return
+    }
+    # Autostart: only touch the file if the check box was changed, so that
+    # a file switched off by the desktop stays as it is
+    if {$form(autostart) != [autostart::enabled]} {
+        set problem [autostart::set_enabled $form(autostart)]
+        if {$problem ne ""} {
+            tk_messageBox -parent $d -icon warning -title [mc "Preferences"] -message $problem
+            return
+        }
     }
     settings::put general external_editor $command
     settings::put general external_terminal [expr {$form(terminal) ? 1 : 0}]

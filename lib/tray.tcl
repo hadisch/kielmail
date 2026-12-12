@@ -5,20 +5,33 @@
 # does it. Without tktray KielMail simply starts with a visible window.
 #
 # Usage:
-#   tray::wanted $argv      ;# 1 if started with -m or --minimized
-#   tray::start             ;# icon in the tray; 0 if tktray is missing
+#   tray::wanted $argv      ;# 1 if started with -m, --minimized or --autostart
+#   tray::start 3000        ;# icon in the tray; 0 if tktray is missing
+#   tray::wait_time $argv   ;# how long to wait for a tray, in ms
 #   tray::mark_new 1        ;# envelope with dot: unread mails in an inbox
 
 namespace eval tray {}
 
-# Was KielMail started with -m or --minimized?
+# Was KielMail started with -m or --minimized? --autostart (when the
+# user logs in, lib/autostart.tcl) means the same.
 proc tray::wanted {arguments} {
-    return [expr {"-m" in $arguments || "--minimized" in $arguments}]
+    return [expr {"-m" in $arguments || "--minimized" in $arguments
+        || "--autostart" in $arguments}]
+}
+
+# How long to wait for a tray, in milliseconds. When the user logs in,
+# the panel with the tray often starts after KielMail: then 20 seconds.
+proc tray::wait_time {arguments} {
+    if {"--autostart" in $arguments} {
+        return 20000
+    }
+    return 3000
 }
 
 # Put the icon into the tray. The main window stays hidden; closing it
 # from now on only hides it. Returns 0 if tktray is not installed.
-proc tray::start {} {
+# wait: milliseconds until KielMail looks whether the icon found a tray.
+proc tray::start {wait} {
     if {![syscheck::have tktray]} {
         return 0
     }
@@ -39,8 +52,9 @@ proc tray::start {} {
     wm protocol . WM_DELETE_WINDOW tray::hide
 
     # No tray on this desktop? Then the icon would be invisible and so
-    # would KielMail. Look after 3 seconds whether the icon found a tray.
-    after 3000 tray::check_docked
+    # would KielMail. Look after a while whether the icon found a tray;
+    # tktray docks by itself as soon as a tray appears.
+    after $wait tray::check_docked
     return 1
 }
 

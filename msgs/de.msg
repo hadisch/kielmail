@@ -544,7 +544,7 @@
 ::msgcat::mcset de "This text is still open in the external editor. Close this window anyway? Changes in the editor are then lost." "Dieser Text ist noch im externen Editor geöffnet. Dieses Fenster trotzdem schließen? Änderungen im Editor gehen dann verloren."
 ::msgcat::mcset de "Storage: %d%% used (%d of %d MB)" "Speicher: %d %% belegt (%d von %d MB)"
 ::msgcat::mcset de "The storage used by an account is not shown" "Die Speicherbelegung der Konten wird nicht angezeigt"
-::msgcat::mcset de "No tray icon: starting with -m shows the window" "Kein Symbol im Tray: Start mit -m zeigt das Fenster"
+::msgcat::mcset de "No tray icon: starting with -m shows the window; no start in the tray when logging in" "Kein Symbol im Tray: Start mit -m zeigt das Fenster; kein Start im Tray beim Anmelden"
 ::msgcat::mcset de "Header line %d: expected \"Name: value\"; the name may only contain letters, digits and \"-\"." "Kopfzeile %d: erwartet wird „Name: Wert“; der Name darf nur Buchstaben, Ziffern und „-“ enthalten."
 ::msgcat::mcset de "Header line %d: KielMail sets \"%s\" itself." "Kopfzeile %d: „%s“ setzt KielMail selbst."
 ::msgcat::mcset de "Header line %d: the value is empty." "Kopfzeile %d: der Wert ist leer."
@@ -556,3 +556,12 @@
 # Icon in the system tray (lib/tray.tcl)
 ::msgcat::mcset de "Show KielMail" "KielMail anzeigen"
 ::msgcat::mcset de "Quit KielMail" "KielMail beenden"
+
+# Start in the tray when logging in (lib/autostart.tcl, lib/prefs.tcl)
+::msgcat::mcset de "Start" "Start"
+::msgcat::mcset de "Start KielMail in the tray when logging in" "KielMail beim Anmelden im Tray starten"
+::msgcat::mcset de "Start KielMail in the tray" "KielMail im Tray starten"
+::msgcat::mcset de "Not available: the Tk extension tktray is not installed." "Nicht verfügbar: Die Tk-Erweiterung tktray ist nicht installiert."
+::msgcat::mcset de "Not available: the name of the KielMail folder contains special characters." "Nicht verfügbar: Der Name des KielMail-Ordners enthält Sonderzeichen."
+::msgcat::mcset de "The autostart could not be switched on: %s" "Der Autostart konnte nicht eingeschaltet werden: %s"
+::msgcat::mcset de "The autostart could not be switched off: %s" "Der Autostart konnte nicht ausgeschaltet werden: %s"
