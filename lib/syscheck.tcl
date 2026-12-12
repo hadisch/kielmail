@@ -29,8 +29,8 @@ namespace eval syscheck {
         vdirsyncer  {vdirsyncer}              0 vdirsyncer      vdirsyncer    "No CardDAV contacts; address completion only from collected addresses"
         w3m         {w3m}                     0 w3m             w3m           "Messages that contain only HTML can only be viewed with \"Open in browser\""
         gpg         {gpg}                     0 gnupg           gnupg         "No signing and encryption"
-        xdg-open    {xdg-open}                0 xdg-utils       xdg-utils     "\"Open in browser\" and opening attachments are not available"
-        curl        {curl}                    0 curl            curl          "The storage used by an account is not shown"
+        xdg-open    {xdg-open}                0 xdg-utils       xdg-utils     "\"Open in browser\", opening attachments and the check for updates are not available"
+        curl        {curl}                    0 curl            curl          "The storage used by an account is not shown; no check for updates"
         tktray      {tcl:tktray}              0 tk-tktray       "tktray (AUR)" "No tray icon: starting with -m shows the window; no start in the tray when logging in"
     }
     variable found          ;# found(<name>) = 1 if installed, else 0

@@ -78,10 +78,14 @@ KielMail runs straight from the repository:
 Requirement: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`, FreeBSD: `tcl86 tk86`).
 
 To start KielMail hidden, with only an envelope icon in the system tray, use
-`./kielmail.tcl -m` (or `--minimized`), e.g. in the autostart of your desktop.
-A click on the icon shows the window; closing the window hides it again, and
+`./kielmail.tcl -m` (or `--minimized`). To start it like this whenever you
+log in, tick “Start KielMail in the tray when logging in” under
+Edit → Preferences. A click on the icon shows the window; closing the window hides it again, and
 KielMail keeps fetching mail. A blue dot on the envelope means unread mail in
 an inbox. Right-click the icon to quit. This needs tktray (see below).
+
+Help → Check for updates asks GitHub whether there is a newer version and
+offers to open its release page. KielMail only does this when you click it.
 
 ### Application menu
 
@@ -116,9 +120,9 @@ Help → System check shows the current state at any time.
 | `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | `py312-vdirsyncer`  | no CardDAV contacts                          |
 | `w3m`         | `w3m`             | `w3m`              | `w3m`               | HTML-only mails only in the browser          |
 | `gpg`         | `gnupg`           | `gnupg`            | `gnupg`             | no signing or encryption                     |
-| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | `xdg-utils`         | no “Open in browser”, no opening attachments |
-| `curl`        | `curl`            | `curl`             | `curl`              | no storage usage display                     |
-| tktray        | `tk-tktray`       | `tktray` (AUR)     | `tktray`            | no tray icon, `-m` shows the window          |
+| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | `xdg-utils`         | no “Open in browser”, no opening attachments, no check for updates |
+| `curl`        | `curl`            | `curl`             | `curl`              | no storage usage display, no check for updates |
+| tktray        | `tk-tktray`       | `tktray` (AUR)     | `tktray`            | no tray icon, `-m` shows the window, no start in the tray when logging in |
 
 Package names checked on 2026-11-20: Debian 13 (package contents), Arch
 (core/extra file database, AUR) and Artix (packages.artixlinux.org).
@@ -242,11 +246,15 @@ KielMail läuft direkt aus dem Repo:
 Voraussetzung: Tcl/Tk 8.6 (Debian: `tcl tk`, Arch: `tcl tk`, FreeBSD: `tcl86 tk86`).
 
 Mit `./kielmail.tcl -m` (oder `--minimized`) startet KielMail unsichtbar, nur
-mit einem Briefumschlag im Tray, z. B. im Autostart der Arbeitsumgebung.
+mit einem Briefumschlag im Tray. Damit das bei jeder Anmeldung passiert, unter
+Bearbeiten → Einstellungen „KielMail beim Anmelden im Tray starten“ ankreuzen.
 Ein Klick auf das Symbol zeigt das Fenster; Schließen versteckt es wieder, und
 KielMail ruft weiter Mails ab. Ein blauer Punkt auf dem Umschlag bedeutet
 ungelesene Mails in einem Posteingang. Beenden per Rechtsklick auf das Symbol.
 Dafür wird tktray gebraucht (siehe unten).
+
+Hilfe → Nach Updates suchen fragt bei GitHub nach einer neueren Version und
+bietet an, ihre Release-Seite zu öffnen. KielMail tut das nur auf Klick.
 
 ### Im Anwendungsmenü
 
@@ -281,9 +289,9 @@ Hilfe → Systemprüfung zeigt jederzeit den Stand.
 | `vdirsyncer`  | `vdirsyncer`      | `vdirsyncer`       | `py312-vdirsyncer`  | keine CardDAV-Kontakte                         |
 | `w3m`         | `w3m`             | `w3m`              | `w3m`               | reine HTML-Mails nur im Browser                |
 | `gpg`         | `gnupg`           | `gnupg`            | `gnupg`             | kein Signieren und Verschlüsseln               |
-| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | `xdg-utils`         | kein „Im Browser öffnen“, keine Anhänge öffnen |
-| `curl`        | `curl`            | `curl`             | `curl`              | keine Anzeige der Speicherbelegung             |
-| tktray        | `tk-tktray`       | `tktray` (AUR)     | `tktray`            | kein Tray-Symbol, `-m` zeigt das Fenster       |
+| `xdg-open`    | `xdg-utils`       | `xdg-utils`        | `xdg-utils`         | kein „Im Browser öffnen“, keine Anhänge öffnen, keine Suche nach Updates |
+| `curl`        | `curl`            | `curl`             | `curl`              | keine Anzeige der Speicherbelegung, keine Suche nach Updates |
+| tktray        | `tk-tktray`       | `tktray` (AUR)     | `tktray`            | kein Tray-Symbol, `-m` zeigt das Fenster, kein Start im Tray beim Anmelden |
 
 Paketnamen geprüft am 20.11.2026: Debian 13 (Paketinhalte), Arch
 (Dateidatenbank von core/extra, AUR) und Artix (packages.artixlinux.org).

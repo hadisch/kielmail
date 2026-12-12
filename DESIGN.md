@@ -1756,10 +1756,13 @@ vorhanden sind, die Tk-Erweiterung tktray mit `package require`.
 - **Keine neue Version:** Meldung „Keine neue Version vorhanden.“ mit der
   installierten Version.
 - **Neue Version:** Rückfrage „Version X ist verfügbar (installiert: Y).
-  Seite des Releases öffnen?“ mit [Öffnen] und [Abbrechen]. „Öffnen“ gibt
-  die Seite des Releases an `xdg-open`.
+  Seite des Releases im Browser öffnen?“ mit [Ja] und [Nein], wie alle
+  Rückfragen in KielMail (`tk_messageBox` kennt keine eigenen
+  Beschriftungen). „Ja“ gibt die Seite des Releases an `xdg-open`.
 - **Fehler** (kein Netz, Zeitlimit, unerwartete Antwort): verständliche
-  Meldung, z. B. „GitHub ist nicht erreichbar.“
+  Meldung, z. B. „GitHub ist nicht erreichbar.“, darunter die Meldung von
+  `curl`. Aus der Antwort wird nur die Versionsnummer übernommen (feste
+  Form `…/releases/tag/v1.2.3`); die geöffnete Adresse baut KielMail selbst.
 - Ohne `curl` oder `xdg-open` ist der Menüeintrag ausgegraut.
 - Das GitHub-Release legt Dieter von Hand an. Es kann kurz hinter dem Tag
   auf Forgejo liegen; das ist gewollt.

@@ -14,7 +14,7 @@
 ::msgcat::mcset de "No CardDAV contacts; address completion only from collected addresses" "Keine CardDAV-Kontakte; Adressvervollständigung nur aus gesammelten Adressen"
 ::msgcat::mcset de "Messages that contain only HTML can only be viewed with \"Open in browser\"" "Reine HTML-Mails nur über „Im Browser öffnen“ lesbar"
 ::msgcat::mcset de "No signing and encryption" "Kein Signieren und Verschlüsseln"
-::msgcat::mcset de "\"Open in browser\" and opening attachments are not available" "„Im Browser öffnen“ und Öffnen von Anhängen nicht verfügbar"
+::msgcat::mcset de "\"Open in browser\", opening attachments and the check for updates are not available" "„Im Browser öffnen“, Öffnen von Anhängen und Suche nach Updates nicht verfügbar"
 ::msgcat::mcset de "%s (package in Debian: %s, in Arch: %s)" "%s (Paket in Debian: %s, in Arch: %s)"
 ::msgcat::mcset de "Programs missing" "Programme fehlen"
 ::msgcat::mcset de "KielMail needs the following programs, which are not installed:" "KielMail braucht folgende Programme, die nicht installiert sind:"
@@ -35,6 +35,7 @@
 # --- Menus (lib/menus.tcl), "&" marks the underlined letter ---
 ::msgcat::mcset de "&Help" "&Hilfe"
 ::msgcat::mcset de "S&ystem check" "&Systemprüfung"
+::msgcat::mcset de "Check for &updates" "Nach &Updates suchen"
 
 # --- Keys (lib/keys.tcl) ---
 ::msgcat::mcset de "Ctrl" "Strg"
@@ -543,7 +544,7 @@
 ::msgcat::mcset de "This text is open in the external editor. Close the editor to continue here." "Dieser Text ist im externen Editor geöffnet. Schließe den Editor, um hier weiterzuschreiben."
 ::msgcat::mcset de "This text is still open in the external editor. Close this window anyway? Changes in the editor are then lost." "Dieser Text ist noch im externen Editor geöffnet. Dieses Fenster trotzdem schließen? Änderungen im Editor gehen dann verloren."
 ::msgcat::mcset de "Storage: %d%% used (%d of %d MB)" "Speicher: %d %% belegt (%d von %d MB)"
-::msgcat::mcset de "The storage used by an account is not shown" "Die Speicherbelegung der Konten wird nicht angezeigt"
+::msgcat::mcset de "The storage used by an account is not shown; no check for updates" "Die Speicherbelegung der Konten wird nicht angezeigt; keine Suche nach Updates"
 ::msgcat::mcset de "No tray icon: starting with -m shows the window; no start in the tray when logging in" "Kein Symbol im Tray: Start mit -m zeigt das Fenster; kein Start im Tray beim Anmelden"
 ::msgcat::mcset de "Header line %d: expected \"Name: value\"; the name may only contain letters, digits and \"-\"." "Kopfzeile %d: erwartet wird „Name: Wert“; der Name darf nur Buchstaben, Ziffern und „-“ enthalten."
 ::msgcat::mcset de "Header line %d: KielMail sets \"%s\" itself." "Kopfzeile %d: „%s“ setzt KielMail selbst."
@@ -565,3 +566,14 @@
 ::msgcat::mcset de "Not available: the name of the KielMail folder contains special characters." "Nicht verfügbar: Der Name des KielMail-Ordners enthält Sonderzeichen."
 ::msgcat::mcset de "The autostart could not be switched on: %s" "Der Autostart konnte nicht eingeschaltet werden: %s"
 ::msgcat::mcset de "The autostart could not be switched off: %s" "Der Autostart konnte nicht ausgeschaltet werden: %s"
+
+# Help -> Check for updates (lib/update.tcl)
+::msgcat::mcset de "Check for updates" "Nach Updates suchen"
+::msgcat::mcset de "Checking for updates …" "Suche nach Updates …"
+::msgcat::mcset de "No new version available." "Keine neue Version vorhanden."
+::msgcat::mcset de "Installed version: %s" "Installierte Version: %s"
+::msgcat::mcset de "Version %s is available (installed: %s)." "Version %s ist verfügbar (installiert: %s)."
+::msgcat::mcset de "Open the page of the release in the browser?" "Seite des Releases im Browser öffnen?"
+::msgcat::mcset de "GitHub could not be reached. Please try again later." "GitHub ist nicht erreichbar. Bitte später noch einmal versuchen."
+::msgcat::mcset de "GitHub sent an unexpected answer." "GitHub hat unerwartet geantwortet."
+::msgcat::mcset de "The browser could not be started." "Der Browser konnte nicht gestartet werden."

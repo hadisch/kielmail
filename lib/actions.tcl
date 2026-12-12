@@ -175,6 +175,9 @@ proc action::sync_contacts {} { carddav::sync_all }
 # ?, Help -> Keyboard shortcuts (lib/shortcuts.tcl)
 proc action::shortcuts {} { shortcuts::show }
 
+# Help -> Check for updates (lib/update.tcl)
+proc action::check_updates {} { update::check }
+
 # Help -> About KielMail (lib/about.tcl)
 proc action::about {} { about::show }
 

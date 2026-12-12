@@ -105,6 +105,9 @@ proc menus::build {} {
     set m [cascade help "&Help"]
     item $m "&Keyboard shortcuts"  shortcuts
     item $m "S&ystem check"        system_check
+    # Only possible with curl and xdg-open (DESIGN.md, section 22)
+    item $m "Check for &updates"   check_updates \
+        -state [expr {[syscheck::have curl] && [syscheck::have xdg-open] ? "normal" : "disabled"}]
     $m add separator
     item $m "&About KielMail"      about
 }

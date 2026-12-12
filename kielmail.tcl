@@ -150,6 +150,8 @@ source -encoding utf-8 [file join $root lib mainwindow.tcl]
 source -encoding utf-8 [file join $root lib tray.tcl]
 # Start in the tray when the user logs in (file in ~/.config/autostart)
 source -encoding utf-8 [file join $root lib autostart.tcl]
+# Help -> Check for updates: asks GitHub with curl
+source -encoding utf-8 [file join $root lib update.tcl]
 
 # --- Start ------------------------------------------------------------------------
 fonts::setup                             ;# creates the font "mailfont"
