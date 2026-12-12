@@ -417,7 +417,7 @@ Von oben nach unten:
   des Editors warten lassen. Aufruf ohne Shell, mit einzelnen Argumenten,
   die Datei als letztes Argument.
 - Der Dialog „Einstellungen“ hat drei Reiter: **Allgemein** (Sprache,
-  Standard-Mailprogramm), **Schreiben** (Antworten, Anhänge) und **Editor**
+  Standard-Mailprogramm, Start beim Anmelden), **Schreiben** (Antworten, Anhänge) und **Editor**
   (externer Editor). Bei einem Fehler zeigt er den Reiter des Feldes.
 - Der Dialog „Einstellungen“ prüft beim Speichern, ob der Befehl lesbar
   und vorhanden ist und ob es bei Bedarf ein Terminal gibt. Sonst bleibt
@@ -730,6 +730,7 @@ deutsche Text, in Klammern der englische Originaltext im Code.
 **Hilfe** (Help)
 - Tastenkürzel (Keyboard shortcuts)
 - Systemprüfung (System check) – siehe Abschnitt 22
+- Nach Updates suchen (Check for updates) – siehe Abschnitt 22
 - Über KielMail (About KielMail) – Logo, Version, Autoren, Copyright mit
   aktuellem Jahr und Lizenz, untereinander und mittig, 500 Pixel breit;
   Aufbau wie im SVM Journal, Farben aus dem Theme
@@ -1673,6 +1674,30 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
     Beenden werden Fenstergröße und Spaltenbreiten dann nicht gespeichert.
   - Ein zweiter Start holt das Fenster ohnehin immer nach vorn.
 
+### Beim Anmelden im Tray starten
+
+- Unter Bearbeiten → Einstellungen, Reiter „Allgemein“, gibt es den Haken
+  „KielMail beim Anmelden im Tray starten“. Er wirkt beim Speichern.
+- **Technik:** Autostart nach freedesktop.org: KielMail legt
+  `~/.config/autostart/kielmail.desktop` an (bzw. unter
+  `$XDG_CONFIG_HOME`) und löscht die Datei beim Abschalten wieder.
+  Das verstehen XFCE, KDE, MATE, LXQt, Cinnamon und GNOME.
+- **Die Datei ist die Einstellung**, in `kielmail.conf` steht nichts
+  dazu. Der Haken ist gesetzt, wenn die Datei da ist und nicht
+  `Hidden=true` enthält. So schreibt XFCE unter „Sitzung und
+  Startverhalten“ das Abschalten in die Datei; KielMail zeigt dann keinen
+  Haken. Wird der Haken wieder gesetzt, schreibt KielMail die Datei neu.
+- **Befehl:** `Exec=<programm> --autostart`. Beim Debian-Paket ist das
+  Programm `kielmail` (KielMail liegt in `/usr/share/kielmail`), sonst der
+  Pfad zu `kielmail.tcl`, in Anführungszeichen, wenn er sie braucht.
+- **Verschobenes Repo:** Ist der Autostart eingeschaltet und stimmt der
+  Befehl in der Datei nicht mehr, schreibt KielMail sie beim Start still neu.
+- `--autostart` wirkt wie `-m`, wartet aber **20 Sekunden** statt 3 auf
+  einen Tray: Beim Anmelden startet die Leiste oft erst nach KielMail.
+  tktray dockt von selbst an, sobald ein Tray erscheint.
+- **Fehlt tktray**, ist der Haken ausgegraut, darunter steht ein Hinweis.
+  Eine schon vorhandene Datei bleibt dann unberührt.
+
 ### Courier Prime
 
 - Tk liest die verfügbaren Schriften einmal beim Laden ein. Deshalb
@@ -1699,8 +1724,8 @@ vorhanden sind, die Tk-Erweiterung tktray mit `package require`.
 | `w3m`                            | reine HTML-Mails nur über „Im Browser öffnen“      |
 | `gpg`                            | keine Signatur- und Verschlüsselungsfunktionen     |
 | `xdg-open`                       | „Im Browser öffnen“ und Öffnen von Anhängen nicht verfügbar |
-| `curl`                           | keine Anzeige der Speicherbelegung                 |
-| `tktray` (Tk-Erweiterung)        | `-m` startet mit sichtbarem Fenster, kein Tray-Symbol |
+| `curl`                           | keine Anzeige der Speicherbelegung, keine Suche nach Updates |
+| `tktray` (Tk-Erweiterung)        | `-m` startet mit sichtbarem Fenster, kein Tray-Symbol, kein Start im Tray beim Anmelden |
 
 - Fehlt ein **optionales** Werkzeug, erscheint **einmalig** ein Hinweis,
   welche Funktionen deshalb fehlen (nicht bei jedem Start). Gemerkt
@@ -1714,6 +1739,30 @@ vorhanden sind, die Tk-Erweiterung tktray mit `package require`.
   `README.md`. Sie unterscheiden sich teilweise (z. B. `secret-tool` in
   Debian-Paket `libsecret-tools`) und werden beim Schreiben **geprüft**,
   nicht aus dem Gedächtnis übernommen.
+
+### Nach Updates suchen
+
+- **Hilfe → Nach Updates suchen** fragt GitHub, ob es eine neuere Version
+  gibt. **Nur auf Klick**, nie automatisch: KielMail lädt von sich aus
+  nichts aus dem Netz.
+- **Technik:** `curl` fragt `https://github.com/hadisch/kielmail/releases/latest`
+  ab, ohne der Umleitung zu folgen. GitHub leitet auf
+  `…/releases/tag/vX.Y.Z` des neuesten Releases um; die Version steht also
+  in der Adresse. Kein HTML, kein JSON. Entwürfe und Vorabversionen zählt
+  GitHub dabei nicht mit.
+- Die Abfrage läuft **im Hintergrund** mit Zeitlimit (15 Sekunden), die
+  Oberfläche bleibt bedienbar. Die Statuszeile zeigt „Suche nach Updates …“.
+- Verglichen wird mit `package vcompare` (0.10.0 ist neuer als 0.9.0).
+- **Keine neue Version:** Meldung „Keine neue Version vorhanden.“ mit der
+  installierten Version.
+- **Neue Version:** Rückfrage „Version X ist verfügbar (installiert: Y).
+  Seite des Releases öffnen?“ mit [Öffnen] und [Abbrechen]. „Öffnen“ gibt
+  die Seite des Releases an `xdg-open`.
+- **Fehler** (kein Netz, Zeitlimit, unerwartete Antwort): verständliche
+  Meldung, z. B. „GitHub ist nicht erreichbar.“
+- Ohne `curl` oder `xdg-open` ist der Menüeintrag ausgegraut.
+- Das GitHub-Release legt Dieter von Hand an. Es kann kurz hinter dem Tag
+  auf Forgejo liegen; das ist gewollt.
 
 ## 23. Vorlagen
 
@@ -1837,6 +1886,8 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Anbieterliste: nur Anbieter ohne Extrabehandlung, keine Hinweise auf App-Passwörter (Abschnitt 13)
 - [x] Neues Farbschema in Blaugrau nach dem Vorbild von Sublime Merge, flache Knöpfe und Reiter (Abschnitt 19)
 - [x] Start im Tray mit `-m`: tktray, Symbol nur mit `-m`, Punkt bei Ungelesenen im Posteingang, Umschlag immer hell (Abschnitt 22)
+- [x] Beim Anmelden im Tray starten: Autostart-Datei ist die Einstellung, `--autostart` wartet 20 Sekunden (Abschnitt 22)
+- [x] Nach Updates suchen: nur auf Klick, Umleitung von `releases/latest`, Rückfrage vor dem Browser (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
