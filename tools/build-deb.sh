@@ -152,7 +152,7 @@ Version: $debversion
 Architecture: all
 Maintainer: Hans-Dieter Schlabritz <hadisch@zavb.de>
 Installed-Size: $size
-Depends: tcl8.6, tk8.6, fontconfig, isync, msmtp, mblaze, libsecret-tools, notmuch, khard, vdirsyncer, w3m, gnupg, xdg-utils, curl, tk-tktray
+Depends: tcl8.6, tk8.6, fontconfig, isync (>= 1.5), msmtp, mblaze, libsecret-tools, notmuch, khard, vdirsyncer, w3m, gnupg, xdg-utils, curl, tk-tktray
 Section: mail
 Priority: optional
 Homepage: https://github.com/hadisch/kielmail

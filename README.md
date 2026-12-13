@@ -111,7 +111,7 @@ Help → System check shows the current state at any time.
 
 | Program       | Debian            | Arch / Artix       | FreeBSD             | If missing …                                 |
 |---------------|-------------------|--------------------|---------------------|----------------------------------------------|
-| `mbsync`      | `isync`           | `isync`            | `isync`             | **required**, KielMail does not start        |
+| `mbsync`      | `isync`           | `isync`            | `isync`             | **required** (1.5+), KielMail does not start |
 | `msmtp`       | `msmtp`           | `msmtp`            | `msmtp`             | **required**                                 |
 | mblaze        | `mblaze`          | `mblaze` (AUR)     | `mblaze`            | **required**                                 |
 | `secret-tool` | `libsecret-tools` | `libsecret`        | `libsecret`         | **required**                                 |
@@ -280,7 +280,7 @@ Hilfe → Systemprüfung zeigt jederzeit den Stand.
 
 | Programm      | Debian            | Arch / Artix       | FreeBSD             | Fehlt es …                                     |
 |---------------|-------------------|--------------------|---------------------|------------------------------------------------|
-| `mbsync`      | `isync`           | `isync`            | `isync`             | **Pflicht**, KielMail startet nicht            |
+| `mbsync`      | `isync`           | `isync`            | `isync`             | **Pflicht** (ab 1.5), KielMail startet nicht   |
 | `msmtp`       | `msmtp`           | `msmtp`            | `msmtp`             | **Pflicht**                                    |
 | mblaze        | `mblaze`          | `mblaze` (AUR)     | `mblaze`            | **Pflicht**                                    |
 | `secret-tool` | `libsecret-tools` | `libsecret`        | `libsecret`         | **Pflicht**                                    |

@@ -1584,6 +1584,12 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
   (z. B. MX Linux) installieren Empfehlungen nicht mit, und unerfahrene
   Nutzer hielten KielMail dann für halb kaputt (von Dieter entschieden
   08.12.2026). Die Prüfung beim Start bleibt für den Betrieb aus dem Repo.
+- **isync ab 1.5:** `Depends` verlangt `isync (>= 1.5)`, denn KielMail
+  schreibt in seine mbsyncrc `TLSType`. mbsync 1.4 (z. B. Debian 12) kennt
+  nur `SSLType` und bricht ab, es könnte also keine Mail abgerufen werden.
+  Ältere Versionen werden nicht unterstützt (von Dieter entschieden
+  13.12.2026). Die README nennt die Mindestversion in der Tabelle
+  „Abhängigkeiten“.
 - Keine Maintainer-Skripte: Schrift-, Menü- und Icon-Cache aktualisiert
   Debian über Trigger selbst. `lintian` meldet nur die fehlende Manpage
   und `initial-upload-closes-no-bugs` (betrifft nur das Debian-Archiv).
