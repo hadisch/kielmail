@@ -1683,7 +1683,11 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
     im Xvfb nachgestellt). Enthält `XDG_CURRENT_DESKTOP` `Cinnamon` oder
     `X-Cinnamon` und ist tktray höchstens 1.3.9, gilt deshalb dasselbe wie
     ohne tktray: `-m` zeigt das Fenster, kein Symbol. Ein repariertes
-    tktray (neuer als 1.3.9) hebt das von selbst auf.
+    tktray (neuer als 1.3.9) hebt das von selbst auf. Der Patch dafür
+    liegt in `tools/tktray-cinnamon-klicks.patch` (Format für
+    `debian/patches`): Der generische Handler von tktray reicht Klicks
+    auf das äußere Fenster an das Symbol weiter und erhöht die Version
+    auf 1.3.10.
   - Ein mit `-m` nie gezeigtes Fenster hat keine echte Größe: Beim
     Beenden werden Fenstergröße und Spaltenbreiten dann nicht gespeichert.
   - Ein zweiter Start holt das Fenster ohnehin immer nach vorn.

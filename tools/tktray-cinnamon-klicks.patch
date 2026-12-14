@@ -1,0 +1,51 @@
+Description: Pass on clicks that the tray sends to the wrapper window
+ Some system trays (e.g. the one of Cinnamon) draw the icon themselves
+ and forward clicks with XSendEvent to the XEmbed plug window. For tktray
+ this is the wrapper window, not the drawing window inside it. Tk drops
+ these events, as the wrapper has no bindings, so the icon does not
+ react to any click. The generic handler now retargets pointer events
+ on the wrapper to the icon widget, like the events on the drawing window.
+ .
+ The version is raised to 1.3.10, so that applications can find out with
+ "package require tktray" whether the fix is present.
+Author: Claude (Anthropic) for KielMail
+Forwarded: not-needed (upstream is no longer maintained)
+Last-Update: 2026-12-14
+---
+--- a/configure.in
++++ b/configure.in
+@@ -19,7 +19,7 @@
+ # so you can encode the package version directly into the source files.
+ #-----------------------------------------------------------------------
+ 
+-AC_INIT([tktray], [1.3.9])
++AC_INIT([tktray], [1.3.10])
+ 
+ #--------------------------------------------------------------------
+ # Call TEA_INIT as the first TEA_ macro to set up initial vars.
+--- a/tktray.c
++++ b/tktray.c
+@@ -1001,6 +1001,23 @@
+ {
+     DockIcon *icon = (DockIcon*)cd;
+ 
++    /* Some trays (e.g. Cinnamon) draw the icon themselves and forward
++       clicks with XSendEvent to the XEmbed plug window, which is our
++       wrapper, not the drawing window inside it. Tk would drop these
++       events, as the wrapper has no bindings. Retarget them to the
++       icon widget like events on the drawing window. */
++    if (icon->wrapper != None && ev->xany.window == icon->wrapper) {
++	switch (ev->type) {
++	case ButtonPress:
++	case ButtonRelease:
++	case MotionNotify:
++	case EnterNotify:
++	case LeaveNotify:
++	    RetargetEvent(icon, ev);
++	    return 1;
++	}
++    }
++
+     if ((ev->type == ClientMessage) &&
+ 	(ev->xclient.message_type == icon->aMANAGER) &&
+ 	((Atom)ev->xclient.data.l[1] == icon->a_NET_SYSTEM_TRAY_Sn)) {
