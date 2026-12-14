@@ -562,6 +562,7 @@
 ::msgcat::mcset fr "Start KielMail in the tray when logging in" "Démarrer KielMail dans la zone de notification à l’ouverture de session"
 ::msgcat::mcset fr "Start KielMail in the tray" "Démarrer KielMail dans la zone de notification"
 ::msgcat::mcset fr "Not available: the Tk extension tktray is not installed." "Non disponible : l’extension Tk tktray n’est pas installée."
+::msgcat::mcset fr "Not available: on Cinnamon the tray icon does not react to clicks." "Non disponible : sous Cinnamon, l’icône de la zone de notification ne réagit pas aux clics."
 ::msgcat::mcset fr "Not available: the name of the KielMail folder contains special characters." "Non disponible : le nom du dossier de KielMail contient des caractères spéciaux."
 ::msgcat::mcset fr "The autostart could not be switched on: %s" "Le démarrage automatique n’a pas pu être activé : %s"
 ::msgcat::mcset fr "The autostart could not be switched off: %s" "Le démarrage automatique n’a pas pu être désactivé : %s"

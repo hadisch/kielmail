@@ -53,8 +53,10 @@ proc autostart::from_package {} {
 
 # Why the autostart cannot be switched on; "" if it can
 proc autostart::problem {} {
-    if {![syscheck::have tktray]} {
-        return [mc "Not available: the Tk extension tktray is not installed."]
+    # Without a usable tray icon (no tktray, Cinnamon) the same reason
+    set problem [tray::problem]
+    if {$problem ne ""} {
+        return $problem
     }
     # These characters would need special escaping in a .desktop file.
     # tools/install-desktop.sh refuses them as well.

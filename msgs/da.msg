@@ -562,6 +562,7 @@
 ::msgcat::mcset da "Start KielMail in the tray when logging in" "Start KielMail i statusfeltet ved login"
 ::msgcat::mcset da "Start KielMail in the tray" "Start KielMail i statusfeltet"
 ::msgcat::mcset da "Not available: the Tk extension tktray is not installed." "Ikke tilgængelig: Tk-udvidelsen tktray er ikke installeret."
+::msgcat::mcset da "Not available: on Cinnamon the tray icon does not react to clicks." "Ikke tilgængelig: Under Cinnamon reagerer ikonet i statusfeltet ikke på klik."
 ::msgcat::mcset da "Not available: the name of the KielMail folder contains special characters." "Ikke tilgængelig: Navnet på KielMail-mappen indeholder specialtegn."
 ::msgcat::mcset da "The autostart could not be switched on: %s" "Autostart kunne ikke slås til: %s"
 ::msgcat::mcset da "The autostart could not be switched off: %s" "Autostart kunne ikke slås fra: %s"

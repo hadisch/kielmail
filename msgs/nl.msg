@@ -562,6 +562,7 @@
 ::msgcat::mcset nl "Start KielMail in the tray when logging in" "KielMail bij aanmelden in het systeemvak starten"
 ::msgcat::mcset nl "Start KielMail in the tray" "KielMail in het systeemvak starten"
 ::msgcat::mcset nl "Not available: the Tk extension tktray is not installed." "Niet beschikbaar: de Tk-uitbreiding tktray is niet geïnstalleerd."
+::msgcat::mcset nl "Not available: on Cinnamon the tray icon does not react to clicks." "Niet beschikbaar: onder Cinnamon reageert het pictogram in het systeemvak niet op klikken."
 ::msgcat::mcset nl "Not available: the name of the KielMail folder contains special characters." "Niet beschikbaar: de naam van de KielMail-map bevat speciale tekens."
 ::msgcat::mcset nl "The autostart could not be switched on: %s" "Automatisch starten kon niet worden ingeschakeld: %s"
 ::msgcat::mcset nl "The autostart could not be switched off: %s" "Automatisch starten kon niet worden uitgeschakeld: %s"

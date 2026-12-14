@@ -1676,6 +1676,14 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
   - Ist das Symbol nach 3 Sekunden nicht in einem Tray angedockt (z. B.
     GNOME unter Wayland ohne Erweiterung), wird das Fenster gezeigt und
     Schließen beendet KielMail wieder wie ohne `-m`.
+  - **Cinnamon:** Dessen Tray schickt Klicks künstlich (`XSendEvent`) an
+    das äußere Fenster des Symbols; tktray 1.3.9 wertet Klicks nur im
+    inneren Fenster aus. Das Symbol erschiene, ließe sich aber weder mit
+    links noch mit rechts anklicken (am 14.12.2026 unter LMDE 7 gesehen,
+    im Xvfb nachgestellt). Enthält `XDG_CURRENT_DESKTOP` `Cinnamon` oder
+    `X-Cinnamon` und ist tktray höchstens 1.3.9, gilt deshalb dasselbe wie
+    ohne tktray: `-m` zeigt das Fenster, kein Symbol. Ein repariertes
+    tktray (neuer als 1.3.9) hebt das von selbst auf.
   - Ein mit `-m` nie gezeigtes Fenster hat keine echte Größe: Beim
     Beenden werden Fenstergröße und Spaltenbreiten dann nicht gespeichert.
   - Ein zweiter Start holt das Fenster ohnehin immer nach vorn.
@@ -1701,8 +1709,9 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
 - `--autostart` wirkt wie `-m`, wartet aber **20 Sekunden** statt 3 auf
   einen Tray: Beim Anmelden startet die Leiste oft erst nach KielMail.
   tktray dockt von selbst an, sobald ein Tray erscheint.
-- **Fehlt tktray**, ist der Haken ausgegraut, darunter steht ein Hinweis.
-  Eine schon vorhandene Datei bleibt dann unberührt.
+- **Fehlt tktray** oder läuft **Cinnamon** (siehe „Start im Tray“), ist
+  der Haken ausgegraut, darunter steht der Grund. Eine schon vorhandene
+  Datei bleibt dann unberührt.
 
 ### Courier Prime
 
@@ -1897,6 +1906,8 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Start im Tray mit `-m`: tktray, Symbol nur mit `-m`, Punkt bei Ungelesenen im Posteingang, Umschlag immer hell (Abschnitt 22)
 - [x] Beim Anmelden im Tray starten: Autostart-Datei ist die Einstellung, `--autostart` wartet 20 Sekunden (Abschnitt 22)
 - [x] Nach Updates suchen: nur auf Klick, Umleitung von `releases/latest`, Rückfrage vor dem Browser (Abschnitt 22)
+- [x] Tray unter Cinnamon: kein Symbol und kein Autostart, solange tktray höchstens 1.3.9 ist; Patch für tktray (Abschnitt 22)
+- [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.

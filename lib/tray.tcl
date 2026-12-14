@@ -2,13 +2,15 @@
 # (DESIGN.md, section 22, "Start im Tray")
 #
 # Tk 8.6 cannot show a tray icon by itself; the Tk extension tktray
-# does it. Without tktray KielMail simply starts with a visible window.
+# does it. Without tktray (and on Cinnamon, see tray::cinnamon_bug)
+# KielMail simply starts with a visible window.
 #
 # Usage:
 #   tray::wanted $argv      ;# 1 if started with -m, --minimized or --autostart
-#   tray::start 3000        ;# icon in the tray; 0 if tktray is missing
+#   tray::start 3000        ;# icon in the tray; 0 if tray::problem says no
 #   tray::wait_time $argv   ;# how long to wait for a tray, in ms
 #   tray::mark_new 1        ;# envelope with dot: unread mails in an inbox
+#   tray::problem           ;# why there can be no icon; "" if there can
 
 namespace eval tray {}
 
@@ -29,11 +31,12 @@ proc tray::wait_time {arguments} {
 }
 
 # Put the icon into the tray. The main window stays hidden; closing it
-# from now on only hides it. Returns 0 if tktray is not installed.
+# from now on only hides it. Returns 0 if there can be no icon
+# (tktray missing, Cinnamon: see tray::problem).
 # wait: milliseconds until KielMail looks whether the icon found a tray.
 proc tray::start {wait} {
-    if {![syscheck::have tktray]} {
-        return 0
+    if {[problem] ne ""} {
+        return 0                         ;# no tktray, or Cinnamon (see below)
     }
     package require tktray
 
@@ -56,6 +59,36 @@ proc tray::start {wait} {
     # tktray docks by itself as soon as a tray appears.
     after $wait tray::check_docked
     return 1
+}
+
+# Why KielMail cannot put an icon into the tray; "" if it can.
+# Also used for the autostart switch in the settings.
+proc tray::problem {} {
+    if {![syscheck::have tktray]} {
+        return [mc "Not available: the Tk extension tktray is not installed."]
+    }
+    if {[cinnamon_bug]} {
+        return [mc "Not available: on Cinnamon the tray icon does not react to clicks."]
+    }
+    return ""
+}
+
+# The tray of Cinnamon does not pass clicks on to the icon of tktray
+# 1.3.9: it sends them to the outer window of the icon, tktray only
+# listens on the inner one. The icon would show up, but KielMail could
+# not be opened from it. A tktray newer than 1.3.9 is expected to be
+# fixed (DESIGN.md, section 22, "Start im Tray").
+proc tray::cinnamon_bug {} {
+    if {![info exists ::env(XDG_CURRENT_DESKTOP)]} {
+        return 0                         ;# desktop unknown
+    }
+    # Desktop names, separated by colons, e.g. "X-Cinnamon" on Linux Mint
+    set desktops [split [string tolower $::env(XDG_CURRENT_DESKTOP)] :]
+    if {"cinnamon" ni $desktops && "x-cinnamon" ni $desktops} {
+        return 0                         ;# another desktop: no problem
+    }
+    # syscheck has already loaded tktray, so its version is known
+    return [expr {[package vcompare [package present tktray] 1.3.9] <= 0}]
 }
 
 # Envelope with dot (new = 1) or without (new = 0). Called by the left

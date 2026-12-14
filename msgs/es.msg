@@ -562,6 +562,7 @@
 ::msgcat::mcset es "Start KielMail in the tray when logging in" "Iniciar KielMail en la bandeja del sistema al iniciar sesión"
 ::msgcat::mcset es "Start KielMail in the tray" "Iniciar KielMail en la bandeja del sistema"
 ::msgcat::mcset es "Not available: the Tk extension tktray is not installed." "No disponible: la extensión de Tk tktray no está instalada."
+::msgcat::mcset es "Not available: on Cinnamon the tray icon does not react to clicks." "No disponible: en Cinnamon el icono de la bandeja del sistema no responde a los clics."
 ::msgcat::mcset es "Not available: the name of the KielMail folder contains special characters." "No disponible: el nombre de la carpeta de KielMail contiene caracteres especiales."
 ::msgcat::mcset es "The autostart could not be switched on: %s" "No se pudo activar el inicio automático: %s"
 ::msgcat::mcset es "The autostart could not be switched off: %s" "No se pudo desactivar el inicio automático: %s"
