@@ -104,6 +104,12 @@ becomes the default via the button under Edit → Preferences. The entry has
 included `mailto:` since version 0.14.0. If you created it with an older
 version, run the command once more.
 
+`kielmail mailto:…` opens a new message with recipients, subject and text
+from the link, also in a KielMail that is already running. Files can be
+attached with `kielmail --attach file …`; this is also how `xdg-email` and
+Thunar's “Send To → Mail Recipient” work. Hidden files (e.g. in `~/.ssh`)
+are never attached this way.
+
 ### Dependencies
 
 On startup KielMail checks which programs are installed.
@@ -272,6 +278,12 @@ Der Eintrag meldet KielMail auch als Programm für `mailto:`-Links an. Zum
 Standard wird es erst über den Knopf unter Bearbeiten → Einstellungen.
 Seit Version 0.14.0 meldet der Eintrag auch `mailto:` an. Wer ihn mit einer
 älteren Version angelegt hat, führt den Befehl einmal neu aus.
+
+`kielmail mailto:…` öffnet eine neue Mail mit Empfängern, Betreff und Text aus
+dem Link, auch in einem schon laufenden KielMail. Dateien hängt
+`kielmail --attach Datei …` an; so arbeiten auch `xdg-email` und Thunars
+„Senden an → E-Mail-Empfänger“. Versteckte Dateien (z. B. in `~/.ssh`) werden
+auf diesem Weg nie angehängt.
 
 ### Abhängigkeiten
 

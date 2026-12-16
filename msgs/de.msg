@@ -519,6 +519,7 @@
 ::msgcat::mcset de "KielMail could not be set as the default mail program: %s" "KielMail konnte nicht als Standard-Mailprogramm festgelegt werden: %s"
 ::msgcat::mcset de "The desktop did not accept the setting." "Der Desktop hat die Einstellung nicht übernommen."
 ::msgcat::mcset de "This mailto link is not valid." "Dieser mailto-Link ist nicht gültig."
+::msgcat::mcset de "These files were not attached: %s" "Diese Dateien wurden nicht angehängt: %s"
 ::msgcat::mcset de "Attachments" "Anhänge"
 ::msgcat::mcset de "Ask above:" "Nachfragen ab:"
 ::msgcat::mcset de "MB" "MB"

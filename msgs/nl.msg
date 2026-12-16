@@ -518,6 +518,7 @@
 ::msgcat::mcset nl "KielMail could not be set as the default mail program: %s" "KielMail kon niet als standaard mailprogramma worden ingesteld: %s"
 ::msgcat::mcset nl "The desktop did not accept the setting." "De desktop heeft de instelling niet aanvaard."
 ::msgcat::mcset nl "This mailto link is not valid." "Deze mailto-link is niet geldig."
+::msgcat::mcset nl "These files were not attached: %s" "Deze bestanden zijn niet bijgevoegd: %s"
 ::msgcat::mcset nl "Attachments" "Bijlagen"
 ::msgcat::mcset nl "Ask above:" "Vragen boven:"
 ::msgcat::mcset nl "MB" "MB"

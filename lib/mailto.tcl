@@ -5,24 +5,28 @@
 # already, the new process writes the link into a private named pipe and
 # ends at once; the running program opens the compose window.
 #
-# A link from outside is data. It is only passed on as text, and
-# links::mailto takes nothing from it but "To" and "Subject".
+# A link from outside is data. It is only passed on as text. KielMail
+# takes To, Cc, Bcc, Subject, Body and attach= from it (RFC 6068); files
+# to attach must pass mailto::checked_file. Links in mails are handled by
+# links::mailto and give only To and Subject.
 #
 # The same pipe keeps KielMail to one instance: started without a link,
 # the new process writes the line "show" and ends; the running program
 # brings its main window to the front.
 #
 # Usage:
-#   mailto::link_from_args $argv   ;# the link among the arguments, or ""
+#   mailto::link_from_args $argv   ;# link among the arguments (with --attach), or ""
 #   mailto::hand_over <link|show>  ;# 1 if a running KielMail took it
 #   mailto::listen                 ;# receive links from now on
 #   mailto::open_link <link>       ;# open the compose window
+#   mailto::fields <link>          ;# the parts of a link as a dict
+#   mailto::checked_file <path>    ;# the real path if it may be attached, else ""
 #   mailto::is_default             ;# 1 if KielMail is the default program
 #   mailto::make_default           ;# "" if it worked, otherwise the problem
 
 namespace eval mailto {
     variable channel ""                 ;# open pipe while listening
-    variable max_length 2000            ;# fits into one atomic pipe write
+    variable max_length 4000            ;# bytes; fits into one atomic pipe write (4096)
     variable scheme x-scheme-handler/mailto
     variable entry kielmail.desktop
 }
@@ -30,19 +34,171 @@ namespace eval mailto {
 # 1 if the text is a usable link: starts with mailto:, one line, not too long
 proc mailto::is_link {text} {
     variable max_length
-    return [expr {[string length $text] <= $max_length
+    return [expr {[string length [encoding convertto utf-8 $text]] <= $max_length
         && [regexp -nocase {^mailto:} $text]
         && ![regexp {[[:cntrl:]]} $text]}]
 }
 
-# The first usable link among the program arguments, or ""
+# The link to open, built from the program arguments, or "" if there is none.
+#   kielmail mailto:anna@example.org?subject=Hallo
+#   kielmail --attach a.pdf b.pdf [mailto:…]
+# The files after --attach become attach= parts of the link, with their
+# full path: the running KielMail may have another working folder.
+# A link that gets too long for the pipe counts as no link.
 proc mailto::link_from_args {arguments} {
+    set link ""
+    set files {}
+    set collecting 0                     ;# 1 = after --attach
     foreach argument $arguments {
-        if {[is_link $argument]} {
-            return $argument
+        if {[regexp -nocase {^mailto:} $argument]} {
+            if {$link eq ""} {
+                set link $argument
+            }
+            set collecting 0
+        } elseif {$argument eq "--attach"} {
+            set collecting 1
+        } elseif {$collecting && [string index $argument 0] ne "-"} {
+            lappend files [file normalize $argument]
+        } else {
+            set collecting 0             ;# another option, e.g. -m
         }
     }
-    return ""
+    if {[llength $files] > 0} {
+        if {$link eq ""} {
+            set link mailto:
+        }
+        foreach file $files {
+            # "?" before the first part, "&" before every other one
+            set joiner [expr {[string first ? $link] < 0 ? "?" : "&"}]
+            append link "${joiner}attach=[encode $file]"
+        }
+    }
+    if {![is_link $link]} {
+        return ""
+    }
+    return $link
+}
+
+# Percent-encode a text for a link: everything but letters, digits and
+# / . _ ~ - becomes %XX, byte by byte in UTF-8
+proc mailto::encode {text} {
+    set result ""
+    foreach byte [split [encoding convertto utf-8 $text] ""] {
+        if {[regexp {[A-Za-z0-9/._~-]} $byte]} {
+            append result $byte
+        } else {
+            binary scan $byte H2 hex
+            append result %[string toupper $hex]
+        }
+    }
+    return $result
+}
+
+# --- Parts of a link (RFC 6068) -------------------------------------------------
+
+# The parts of a link as a dict with to, cc, bcc, subject, body (text)
+# and attach (list of paths, not checked yet). Several addresses are
+# joined with ", ". Unknown parts (e.g. in-reply-to) are ignored.
+proc mailto::fields {link} {
+    set rest [string range $link 7 end]  ;# text after "mailto:"
+    set query ""
+    set mark [string first ? $rest]
+    if {$mark >= 0} {
+        set query [string range $rest $mark+1 end]
+        set rest [string range $rest 0 $mark-1]
+    }
+    set result [dict create to {} cc {} bcc {} subject "" body "" attach {}]
+    # The addresses before "?" belong to "To"
+    add_addresses result to $rest
+    foreach pair [split $query &] {
+        set mark [string first = $pair]
+        if {$mark <= 0} {
+            continue
+        }
+        set name [string tolower [links::decode [string range $pair 0 $mark-1]]]
+        set value [string range $pair $mark+1 end]
+        switch -- $name {
+            to - cc - bcc {
+                add_addresses result $name $value
+            }
+            subject {
+                # Only the first one, on one line, not endless
+                if {[dict get $result subject] eq ""} {
+                    set subject [one_line [links::decode $value]]
+                    dict set result subject [string range $subject 0 199]
+                }
+            }
+            body {
+                # Only the first one. Line breaks are %0D%0A in a link.
+                if {[dict get $result body] eq ""} {
+                    set body [string map {\r\n \n \r \n} [links::decode $value]]
+                    # Other control characters are dropped (tab stays)
+                    regsub -all {[\x00-\x08\x0b-\x1f\x7f]} $body "" body
+                    dict set result body $body
+                }
+            }
+            attach {
+                dict lappend result attach [links::decode $value]
+            }
+        }
+    }
+    # Lists of addresses become the text of the field
+    foreach key {to cc bcc} {
+        dict set result $key [join [dict get $result $key] ", "]
+    }
+    return $result
+}
+
+# Add the addresses of one part (encoded, separated by commas) to the
+# list "key" of the dict in the variable "var". They are only text for
+# the field: the compose window checks them before sending.
+proc mailto::add_addresses {var key text} {
+    upvar 1 $var result
+    foreach entry [send::split_addresses [one_line [links::decode $text]]] {
+        dict lappend result $key $entry
+    }
+}
+
+# Control characters (line breaks!) become spaces: a header has one line
+proc mailto::one_line {text} {
+    regsub -all {[[:cntrl:]]+} $text " " text
+    return [string trim $text]
+}
+
+# --- Files from a link ------------------------------------------------------------
+
+# A file named by attach=. A web page could name ~/.ssh/id_rsa, so only
+# ordinary files are allowed (DESIGN.md, section 22):
+#   - a full path, also as file:///… or file://localhost/…
+#   - after following all symbolic links: no part of the path starts
+#     with "." (hidden files and folders like ~/.ssh, ~/.gnupg)
+#   - not in /proc, /sys or /dev
+#   - an ordinary file that can be read
+# Returns the real path, or "" if the file may not be attached.
+proc mailto::checked_file {path} {
+    if {[regexp -nocase {^file://(localhost)?(/.*)$} $path -> host local]} {
+        set path $local
+    }
+    if {[file pathtype $path] ne "absolute"} {
+        return ""
+    }
+    # realpath -e: the path with all links followed; fails if it is missing
+    if {[catch {exec realpath -e -- $path 2>/dev/null} real]} {
+        return ""
+    }
+    set parts [file split $real]
+    if {[lindex $parts 1] in {proc sys dev}} {
+        return ""
+    }
+    foreach part [lrange $parts 1 end] {
+        if {[string index $part 0] eq "."} {
+            return ""
+        }
+    }
+    if {![file isfile $real] || ![file readable $real]} {
+        return ""
+    }
+    return $real
 }
 
 # --- Named pipe -----------------------------------------------------------------
@@ -144,16 +300,32 @@ proc mailto::show_window {} {
 
 # Open the compose window for a link from outside
 proc mailto::open_link {link} {
-    # Only mailto: here: links::follow would open anything else in the browser
-    if {![is_link $link] || [links::mailto $link] eq ""} {
+    if {![is_link $link]} {
         mainwindow::status [mc "This mailto link is not valid."] error
         return
     }
-    links::follow $link
-    # The newest compose window to the front
-    set windows [compose::windows]
-    if {[llength $windows] > 0} {
-        raise [lindex $windows end]
+    set fields [fields $link]
+    # Only files that pass the check; the others are named afterwards
+    set accepted {}
+    set refused {}
+    foreach path [dict get $fields attach] {
+        set real [checked_file $path]
+        if {$real eq ""} {
+            lappend refused [file tail $path]
+        } elseif {$real ni $accepted} {
+            lappend accepted $real
+        }
+    }
+    dict unset fields attach
+    dict set fields attachments $accepted
+    set id [links::account]
+    if {$id eq ""} {
+        return
+    }
+    set w [compose::open_window $id $fields]
+    raise $w
+    if {[llength $refused] > 0} {
+        mainwindow::status [mc "These files were not attached: %s" [join $refused ", "]] error
     }
 }
 

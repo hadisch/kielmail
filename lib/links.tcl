@@ -127,16 +127,10 @@ proc links::follow {url} {
         if {$fields eq ""} {
             return
         }
-        set id $convlist::id
-        if {$id eq ""} {
-            set id [lindex [accounts::ids] 0]
+        set id [account]
+        if {$id ne ""} {
+            compose::open_window $id $fields
         }
-        if {$id eq ""} {
-            tk_messageBox -parent . -icon info -title "KielMail" \
-                -message [mc "Please set up an account first (Accounts -> Edit accounts)."]
-            return
-        }
-        compose::open_window $id $fields
         return
     }
     if {![usable $url]} {
@@ -150,6 +144,20 @@ proc links::follow {url} {
     if {[catch {exec xdg-open $url >/dev/null 2>/dev/null &} err]} {
         mainwindow::status [mc "The link could not be opened: %s" $err]
     }
+}
+
+# The account a new mail from a link is written with: the shown one,
+# otherwise the first. "" (with a note) if there is no account yet.
+proc links::account {} {
+    set id $convlist::id
+    if {$id eq ""} {
+        set id [lindex [accounts::ids] 0]
+    }
+    if {$id eq ""} {
+        tk_messageBox -parent . -icon info -title "KielMail" \
+            -message [mc "Please set up an account first (Accounts -> Edit accounts)."]
+    }
+    return $id
 }
 
 # Click on the message about the missing program

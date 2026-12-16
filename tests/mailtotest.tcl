@@ -14,7 +14,7 @@ set env(XDG_RUNTIME_DIR) $home
 set env(XDG_DATA_HOME) [file join $home user]
 set env(XDG_DATA_DIRS) [file join $home system]
 
-foreach module {settings i18n mailto} {
+foreach module {settings i18n mailto links send} {
     source -encoding utf-8 [file join $root lib $module.tcl]
 }
 i18n::init [file join $root msgs] de
@@ -35,9 +35,54 @@ expect "normaler Link" [mailto::is_link mailto:a@example.org] 1
 expect "Großschreibung" [mailto::is_link MAILTO:a@example.org] 1
 expect "Webadresse" [mailto::is_link https://example.org] 0
 expect "Zeilenumbruch" [mailto::is_link "mailto:a@example.org\nmailto:b@example.org"] 0
-expect "zu lang" [mailto::is_link mailto:[string repeat a 2000]] 0
+expect "nicht zu lang" [mailto::is_link mailto:[string repeat a 3990]] 1
+expect "zu lang" [mailto::is_link mailto:[string repeat a 4000]] 0
+expect "zu lang in Bytes" [mailto::is_link mailto:[string repeat ä 2000]] 0
 expect "Argumente" [mailto::link_from_args {--x datei.txt mailto:a@example.org}] mailto:a@example.org
 expect "keine Links" [mailto::link_from_args {--x datei.txt}] ""
+
+# --attach: full paths, encoded, added to the link (or to "mailto:")
+expect "--attach mit Link" \
+    [mailto::link_from_args {--attach /x/a.pdf "/x/b c.pdf" -m mailto:a@example.org?subject=x}] \
+    "mailto:a@example.org?subject=x&attach=/x/a.pdf&attach=/x/b%20c.pdf"
+expect "--attach ohne Link" [mailto::link_from_args {--attach /x/Grüße.txt}] \
+    "mailto:?attach=/x/Gr%C3%BC%C3%9Fe.txt"
+expect "--attach relativ" [mailto::link_from_args {--attach a.txt}] \
+    "mailto:?attach=[mailto::encode [file join [pwd] a.txt]]"
+expect "Option beendet --attach" [mailto::link_from_args {--attach /x/a.txt -m b.txt}] \
+    "mailto:?attach=/x/a.txt"
+
+# Parts of a link (RFC 6068)
+set f [mailto::fields "mailto:a@example.org,b@example.org?cc=c%40example.org&cc=%22M%C3%BCller%2C%20Eva%22%20%3Ce%40example.org%3E&bcc=geheim@example.org&subject=Gr%C3%BC%C3%9Fe%0D%0Aneu&body=Zeile%201%0D%0AZeile%202&to=d@example.org&in-reply-to=%3Cx%40y%3E"]
+expect "An mit Parameter to" [dict get $f to] "a@example.org, b@example.org, d@example.org"
+expect "Kopie mehrfach, Komma im Namen" [dict get $f cc] {c@example.org, "Müller, Eva" <e@example.org>}
+expect "Blindkopie" [dict get $f bcc] geheim@example.org
+expect "Betreff einzeilig" [dict get $f subject] "Grüße neu"
+expect "Text mit Umbruch" [dict get $f body] "Zeile 1\nZeile 2"
+expect "Pluszeichen bleibt" [dict get [mailto::fields "mailto:x@example.org?SUBJECT=a+b"] subject] a+b
+expect "nur Anhang" [mailto::fields "mailto:?attach=%2Fx%2Fa.txt&attach=file:///x/b.txt"] \
+    [dict create to {} cc {} bcc {} subject {} body {} attach {/x/a.txt file:///x/b.txt}]
+
+# Files from links: only ordinary, visible files
+set folder [file join $home dateien]
+file mkdir $folder [file join $home .ssh]
+foreach name {ok.txt .versteckt.txt} {
+    close [open [file join $folder $name] w]
+}
+close [open [file join $home .ssh id_test] w]
+file link -symbolic [file join $folder link.txt] [file join $home .ssh id_test]
+set real [exec realpath -e [file join $folder ok.txt]]
+expect "normale Datei" [mailto::checked_file [file join $folder ok.txt]] $real
+expect "file://" [mailto::checked_file file://[file join $folder ok.txt]] $real
+expect "file://localhost" [mailto::checked_file file://localhost[file join $folder ok.txt]] $real
+expect "versteckte Datei" [mailto::checked_file [file join $folder .versteckt.txt]] ""
+expect "versteckter Ordner" [mailto::checked_file [file join $home .ssh id_test]] ""
+expect "Link in versteckten Ordner" [mailto::checked_file [file join $folder link.txt]] ""
+expect "relativer Pfad" [mailto::checked_file ok.txt] ""
+expect "Ordner" [mailto::checked_file $folder] ""
+expect "fehlt" [mailto::checked_file [file join $folder fehlt.txt]] ""
+expect "/proc" [mailto::checked_file /proc/self/status] ""
+expect "fremder Rechner" [mailto::checked_file file://server/etc/hostname] ""
 
 # Write a menu entry below the given data folder
 proc write_entry {data lines} {

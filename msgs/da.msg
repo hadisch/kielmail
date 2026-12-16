@@ -518,6 +518,7 @@
 ::msgcat::mcset da "KielMail could not be set as the default mail program: %s" "KielMail kunne ikke gøres til standardmailprogram: %s"
 ::msgcat::mcset da "The desktop did not accept the setting." "Skrivebordet accepterede ikke indstillingen."
 ::msgcat::mcset da "This mailto link is not valid." "Dette mailto-link er ikke gyldigt."
+::msgcat::mcset da "These files were not attached: %s" "Disse filer blev ikke vedhæftet: %s"
 ::msgcat::mcset da "Attachments" "Vedhæftede filer"
 ::msgcat::mcset da "Ask above:" "Spørg over:"
 ::msgcat::mcset da "MB" "MB"

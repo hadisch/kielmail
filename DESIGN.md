@@ -1640,8 +1640,36 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
 - Die Pipe liegt in `$XDG_RUNTIME_DIR/kielmail-pipe/` (ersatzweise unter
   `~/.cache`), der Ordner hat die Rechte `0700`. Sie wird nicht blockierend
   geöffnet, eine nach einem Absturz übrige Pipe hält den Start also nicht auf.
-- Links sind Daten: nur eine Zeile, höchstens 2000 Zeichen, nur `mailto:`.
-  Wie bei Links in Mails werden nur **An und Betreff** übernommen.
+- Links sind Daten: nur eine Zeile, höchstens 4000 Bytes (passt in ein
+  unteilbares Schreiben in die Pipe), nur `mailto:`.
+- **Was aus einem Link von außen übernommen wird** (RFC 6068, von Dieter
+  entschieden 16.12.2026): `to` (vor dem `?` und als Parameter), `cc`, `bcc`,
+  `subject`, `body` und `attach=` (so übergeben `xdg-email` und Thunars
+  „Senden an → E-Mail-Empfänger“ Dateien). Prozent-Kodierung wird aufgelöst,
+  mehrere Empfänger und mehrfache Parameter werden zusammengefasst, `+` bleibt
+  ein Pluszeichen. Betreff nur einzeilig und höchstens 200 Zeichen, im Text
+  wird `%0D%0A` zum Zeilenumbruch. Andere Parameter werden übergangen. Steht
+  eine Blindkopie im Link, ist das Feld sichtbar. Gesendet wird nie von selbst.
+- Links **in Mails** übernehmen weiterhin nur An und Betreff (Abschnitt 4,
+  „Links“).
+- **`--attach <Datei …>`:** Alle folgenden Argumente bis zur nächsten Option
+  oder zum Link sind Dateien. Der neue Prozess macht daraus volle Pfade und
+  hängt sie als `attach=` an den Link an. Es gibt also nur einen Weg, und
+  dieselben Regeln gelten. Ohne Link entsteht `mailto:?attach=…`.
+- **Schutzregeln für Anhänge aus Links:** KielMail kann einen Aufruf aus dem
+  Browser nicht von einem aus Thunar unterscheiden, und eine Webseite könnte
+  `attach=~/.ssh/id_rsa` anbieten (bekannte Angriffsart, 2020 u. a. bei
+  Thunderbird und Evolution). Deshalb wird nur angehängt, was nach dem
+  Auflösen aller symbolischen Links (`realpath -e`):
+  - ein voller Pfad ist (auch `file:///…`, `file://localhost/…`),
+  - keinen Pfadteil hat, der mit `.` beginnt (versteckte Dateien und Ordner
+    wie `~/.ssh`, `~/.gnupg`),
+  - nicht unter `/proc`, `/sys` oder `/dev` liegt,
+  - eine normale, lesbare Datei ist.
+
+  Angehängt wird der echte Pfad. Abgelehnte Dateien nennt die Statuszeile
+  („Diese Dateien wurden nicht angehängt: …“), es gibt keinen Dialog. Die
+  Grenze für große Anhänge fragt erst beim Senden (Abschnitt 8).
 
 ### Start im Tray
 
@@ -1911,6 +1939,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Beim Anmelden im Tray starten: Autostart-Datei ist die Einstellung, `--autostart` wartet 20 Sekunden (Abschnitt 22)
 - [x] Nach Updates suchen: nur auf Klick, Umleitung von `releases/latest`, Rückfrage vor dem Browser (Abschnitt 22)
 - [x] Tray unter Cinnamon: kein Symbol und kein Autostart, solange tktray höchstens 1.3.9 ist; Patch für tktray (Abschnitt 22)
+- [x] mailto von außen: An, Kopie, Blindkopie, Betreff, Text und `attach=` mit Schutzregeln, `--attach` (Abschnitt 22)
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
