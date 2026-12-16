@@ -89,6 +89,7 @@ proc outgoing::fix_signature {text} {
 
 # Build the mail. fields is a dict with the keys
 #   id           account (sender name and address come from it)
+#   from         optional: another address of this account (DESIGN.md, section 13)
 #   to cc bcc    recipients as typed, e.g. "Jürgen <j@x.de>, anna@x.de"
 #   subject body text of the fields
 #   attachments  list of file paths (may be empty)
@@ -98,6 +99,15 @@ proc outgoing::fix_signature {text} {
 proc outgoing::build {fields} {
     set id [dict get $fields id]
     set address [accounts::get $id address]
+    # Another address of the same account, if one was chosen. Only an
+    # address of the account counts; anything else gives the main address.
+    if {[dict exists $fields from]} {
+        foreach own [accounts::aliases $id] {
+            if {[string equal -nocase [dict get $fields from] $own]} {
+                set address $own
+            }
+        }
+    }
     set name [accounts::get $id sender_name]
 
     # --- Header lines. From and Subject are encoded here (mime.tcl);

@@ -599,12 +599,7 @@ proc cardview::own {from} {
     if {![regexp {<([^>]+)>} $from -> address]} {
         set address [string trim $from]
     }
-    foreach id [accounts::ids] {
-        if {[string equal -nocase $address [accounts::get $id address]]} {
-            return 1
-        }
-    }
-    return 0
+    return [accounts::is_own_address $address]
 }
 
 # Space between card edge and text, in pixels

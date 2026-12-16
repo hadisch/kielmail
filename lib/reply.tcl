@@ -88,15 +88,29 @@ proc reply::parse_entry {raw} {
 
 # --- Recipients ---------------------------------------------------------------------------
 
-# 1 if the entry is an address of one of our accounts
+# 1 if the entry is an address of one of our accounts, also one of the
+# other addresses
 proc reply::is_own {entry} {
-    set address [send::address_of $entry]
-    foreach id [accounts::ids] {
-        if {[string equal -nocase $address [accounts::get $id address]]} {
-            return 1
+    return [accounts::is_own_address [send::address_of $entry]]
+}
+
+# The sender address for a reply or a forward of this mail (DESIGN.md,
+# section 8): the first address of account id found in To, then in Cc,
+# then in Delivered-To. Capital letters do not matter. Returns the
+# address as written in the account; "" if there is none (= main address).
+proc reply::sender {file id} {
+    set own [accounts::addresses $id]
+    foreach header {to cc delivered-to} {
+        foreach entry [addresses $file $header] {
+            set address [send::address_of $entry]
+            foreach candidate $own {
+                if {[string equal -nocase $address $candidate]} {
+                    return $candidate
+                }
+            }
         }
     }
-    return 0
+    return ""
 }
 
 # Entries without our own addresses
@@ -256,6 +270,7 @@ proc reply::fields {file all {plain ""}} {
     set header [message::header $file]
     set fields [recipients $file $all]
     dict set fields id [account_of $file]
+    dict set fields from [sender $file [dict get $fields id]]
     dict set fields subject [subject [dict get $header subject]]
     set fields [dict merge $fields [thread_headers $file]]
     set line [intro [dict get $header date] [sender_name $file]]

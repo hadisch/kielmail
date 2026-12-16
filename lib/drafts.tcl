@@ -153,6 +153,9 @@ proc drafts::fields {file id folder} {
     foreach key {to cc bcc} {
         dict set result $key [recipients $file $key]
     }
+    # The sender address; the window only takes it if it belongs to the account
+    set from [lindex [send::split_addresses [reply::raw_header $file from]] 0]
+    dict set result from [send::address_of $from]
     # The thread headers come back as they were saved
     dict set result in_reply_to [lindex [reply::message_ids [reply::raw_header $file in-reply-to]] 0]
     dict set result references [join [reply::message_ids [reply::raw_header $file references]] " "]

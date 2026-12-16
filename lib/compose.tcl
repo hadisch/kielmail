@@ -37,6 +37,16 @@ proc compose::open_window {id {fields {}}} {
         set data($w,$key) [expr {[dict exists $fields $key] ? [dict get $fields $key] : ""}]
     }
     set data($w,id) $id
+    # Sender address: one of the account, given by a reply, forward or
+    # draft; otherwise the main address (DESIGN.md, section 8)
+    set data($w,from) [accounts::get $id address]
+    if {[dict exists $fields from]} {
+        foreach own [accounts::addresses $id] {
+            if {[string equal -nocase [dict get $fields from] $own]} {
+                set data($w,from) $own
+            }
+        }
+    }
     # Attachments given by "Forward", and their temporary folder
     set data($w,attachments) [expr {[dict exists $fields attachments]
         ? [dict get $fields attachments] : {}}]
@@ -160,10 +170,10 @@ proc compose::header {w} {
     ttk::frame $h -padding {10 8}
     pack $h -fill x
 
-    # From: all accounts as "Name <address>"
+    # From: every address of every account as "Name <address>"
     ttk::label $h.lfrom -text [mc "From:"]
-    ttk::combobox $h.from -state readonly -values [account_labels]
-    $h.from current [lsearch [accounts::ids] $data($w,id)]
+    ttk::combobox $h.from -state readonly -values [sender_labels]
+    $h.from current [lsearch -exact [senders] [list $data($w,id) $data($w,from)]]
     bind $h.from <<ComboboxSelected>> [list compose::account_changed $w]
     grid $h.lfrom $h.from - -sticky ew -pady 2
 
@@ -227,12 +237,24 @@ proc compose::editor {w} {
     editmenu::attach $w.text             ;# right click on marked text
 }
 
-# "From" shows the accounts like this
-proc compose::account_labels {} {
+# All choices of "From", as pairs {id address}: for every account its
+# main address, then its other addresses
+proc compose::senders {} {
     set result {}
     foreach id [accounts::ids] {
+        foreach address [accounts::addresses $id] {
+            lappend result [list $id $address]
+        }
+    }
+    return $result
+}
+
+# "From" shows the choices like this: "Name <address>"
+proc compose::sender_labels {} {
+    set result {}
+    foreach pair [senders] {
+        lassign $pair id address
         set name [accounts::get $id sender_name]
-        set address [accounts::get $id address]
         lappend result [expr {$name eq "" ? $address : "$name <$address>"}]
     }
     return $result
@@ -320,11 +342,17 @@ proc compose::adopt_signature {w text} {
     $t mark gravity sigend left
 }
 
-# Another account in "From": replace the signature (DESIGN.md section 8)
+# Another choice in "From". Only another account replaces the signature
+# (DESIGN.md section 8); another address of the same account changes
+# nothing but the From line.
 proc compose::account_changed {w} {
     variable data
-    set index [$w.h.from current]
-    set data($w,id) [lindex [accounts::ids] $index]
+    lassign [lindex [senders] [$w.h.from current]] id address
+    set data($w,from) $address
+    if {$id eq $data($w,id)} {
+        return
+    }
+    set data($w,id) $id
     set t $w.text
     set start [$t index sigstart]
     $t delete sigstart sigend
@@ -640,7 +668,7 @@ proc compose::show_attachments {w} {
 # The values of the window for outgoing::build
 proc compose::fields {w} {
     variable data
-    set fields [dict create id $data($w,id) \
+    set fields [dict create id $data($w,id) from $data($w,from) \
         body [$w.text get 1.0 end-1c] attachments $data($w,attachments)]
     foreach key {to cc bcc subject in_reply_to references} {
         dict set fields $key $data($w,$key)

@@ -387,8 +387,14 @@ Von oben nach unten:
    ihr Symbol, ihr Name steht im Tooltip. So passt die Leiste in die
    Standardbreite des Fensters.
 2. **Kopffelder:**
-   - Von: Auswahlliste der Konten. Bei Antworten ist das Konto
-     vorgewählt, auf dem die beantwortete Mail eingegangen ist.
+   - Von: Auswahlliste mit jeder Adresse jedes Kontos als
+     „Name <Adresse>“: erst die Hauptadresse, dann die weiteren Adressen
+     des Kontos (Abschnitt 13). Bei Antworten und Weiterleiten ist das
+     Konto vorgewählt, auf dem die Mail eingegangen ist, und die Adresse
+     nach „Absender bei Antworten“ (unten). Beim neuen Verfassen, aus
+     einem Link und aus einer Vorlage gilt die Hauptadresse. Nur ein
+     anderes Konto tauscht die Signatur; eine andere Adresse desselben
+     Kontos ändert nur die Zeile `From`. Ein Entwurf behält seine Adresse.
    - An, Kopie, Blindkopie: mit Adressvervollständigung (Abschnitt 14).
    - Blindkopie: normalerweise ausgeblendet, bei Bedarf einblendbar
      (Knopf „Blindkopie“ rechts neben Kopie). Ihre Adressen werden nie
@@ -449,6 +455,16 @@ Von oben nach unten:
 - **Welche Mail:** Die Knöpfe einer Karte gelten für genau diese Karte.
   Menü, Werkzeugleiste und die Tasten `r` und `g` antworten auf die
   neueste **fremde** Mail der Unterhaltung.
+- **Absender bei Antworten** (von Dieter entschieden 16.12.2026): Unter den
+  Adressen des Kontos (Hauptadresse und weitere Adressen, Abschnitt 13)
+  gewinnt die erste, die in `To` der Originalmail steht, dann in `Cc`, dann
+  in `Delivered-To`. Groß- und Kleinschreibung zählen nicht; übernommen wird
+  die Schreibweise aus dem Konto. Steht die Hauptadresse in `To` vor einem
+  Alias, bleibt es also bei der Hauptadresse. Findet sich nichts, gilt die
+  Hauptadresse. Weiterleiten wählt den Absender genauso.
+- Weitere Adressen zählen überall als **eigene Adressen**: „Allen
+  antworten“ lässt sie weg, und eine Mail von einem Alias gilt als eigene
+  Mail (Antwortziel, Kartenansicht).
 
 ### Weiterleiten
 
@@ -817,7 +833,8 @@ abschreckend. Damit KISS dabei nicht verloren geht:
   Beenden geschrieben; ungültige oder zu kleine Werte werden beim Start
   übergangen, zu große auf die Bildschirmgröße begrenzt.
 - Ein Abschnitt `[account <kürzel>]` pro Konto mit den Feldern aus
-  Abschnitt 13, u. a. `address`, `imap_user` und `smtp_user` (der
+  Abschnitt 13, u. a. `address`, `aliases` (weitere Adressen),
+  `imap_user` und `smtp_user` (der
   Benutzername ist bei manchen Anbietern nicht die Mailadresse).
 - Mehrzeiliges steht nicht in der INI-Datei: Signaturen liegen je Konto
   in `~/.config/kielmail/signatures/<kürzel>.txt`, eigene Kopfzeilen in
@@ -875,13 +892,30 @@ Aufruf: Menü Konten → Konten bearbeiten …
 
 | Reiter    | Inhalt |
 |-----------|--------|
-| Allgemein | Kontoname, Absendername, E-Mail-Adresse, automatischer Abruf (Intervall in Minuten oder nur von Hand) |
+| Allgemein | Kontoname, Absendername, E-Mail-Adresse, weitere Adressen, automatischer Abruf (Intervall in Minuten oder nur von Hand) |
 | Server    | IMAP: Server, Port, Sicherheit (SSL/TLS oder STARTTLS), Benutzer. SMTP: dasselbe. Ein gemeinsames Passwort (im Schlüsselbund). Benutzer ist mit der E-Mail-Adresse vorbelegt. |
 | Ordner    | Zuordnung der Serverordner zu Gesendet, Entwürfe, Vorlagen, Papierkorb, Archiv, Spam. Auswahllisten mit den Ordnern vom Server; KielMail schlägt eine Zuordnung anhand der Namen vor. |
 | Signatur  | Textfeld, eine Signatur pro Konto. Den Trenner `-- ` fügt KielMail selbst ein; er steht nicht im Textfeld. |
 | GnuPG     | Schlüssel für dieses Konto, „Standardmäßig signieren“. Reiter nur sichtbar, wenn `gpg` installiert ist. |
 | Kontakte  | CardDAV-Adresse, Benutzer, Passwort (im Schlüsselbund, vorbelegt mit dem Passwort des Mailkontos), Abgleich-Intervall. Leer = kein CardDAV. Siehe Abschnitt 14. |
 | Kopfzeilen | Textfeld für eigene Kopfzeilen, eine je Zeile im Format `Name: Wert`. Siehe unten „Eigene Kopfzeilen“. |
+
+### Weitere Adressen
+
+- Genau ein Textfeld „Weitere Adressen“ im Reiter „Allgemein“: weitere
+  Absenderadressen (Aliase) desselben Kontos, durch Kommas getrennt
+  (von Dieter entschieden 16.12.2026). Keine Identitäten, keine Signatur
+  und keine Einstellungen je Adresse.
+- Gespeichert als `aliases` im Abschnitt des Kontos (Abschnitt 12), so wie
+  eingegeben.
+- Beim Speichern des Dialogs wird jede Adresse geprüft wie die
+  Hauptadresse. Nicht in `accounts::check`: Eine von Hand in die Datei
+  geschriebene ungültige Adresse soll nicht den Abruf des Kontos stoppen;
+  sie wird nur übergangen. Doppelte und die Hauptadresse selbst werden
+  ebenfalls übergangen.
+- Gesendet wird weiter über dasselbe Konto (`msmtp -a <kürzel>`, Umschlag-
+  Absender bleibt die Hauptadresse). Nur die Kopfzeile `From` ändert sich.
+- Verwendung: Absenderfeld und Antworten (Abschnitt 8).
 
 ### Voreinstellungen für bekannte Anbieter
 
@@ -1959,6 +1993,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Tray unter Cinnamon: kein Symbol und kein Autostart, solange tktray höchstens 1.3.9 ist; Patch für tktray (Abschnitt 22)
 - [x] mailto von außen: An, Kopie, Blindkopie, Betreff, Text und `attach=` mit Schutzregeln, `--attach` (Abschnitt 22)
 - [x] Fehlgeschlagenes Senden: Mail in die Entwürfe, Fenster bleibt offen, bei „Verschlüsseln“ kein Entwurf (Abschnitt 8)
+- [x] Weitere Absenderadressen: ein Feld je Konto, Wahl beim Antworten und Weiterleiten, Auswahl im Absenderfeld (Abschnitte 8 und 13)
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim

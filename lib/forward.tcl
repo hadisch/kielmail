@@ -44,7 +44,9 @@ proc forward::fields {file {plain ""}} {
     set header [message::header $file]
     # Two empty lines at the start: the first one is for our own text
     set body "\n\n[block $header]\n\n[message::own_text $file 0 $plain]\n"
-    set result [dict create id [reply::account_of $file] to "" cc "" \
+    set id [reply::account_of $file]
+    # Sent to another address of ours: forward from it (DESIGN.md, section 8)
+    set result [dict create id $id from [reply::sender $file $id] to "" cc "" \
         subject [subject [dict get $header subject]] body $body]
     # Forwarding an encrypted mail stays encrypted (DESIGN.md, section 8)
     if {$plain ne ""} {

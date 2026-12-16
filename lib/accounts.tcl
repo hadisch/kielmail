@@ -18,6 +18,10 @@
 #   accounts::check_headers <text>  ;# list of problems ("" = all fine)
 #   accounts::header_lines <id>     ;# valid own header lines {name value ...}
 #   accounts::maildir <id>          ;# folder with the mails of the account
+#   accounts::aliases <id>          ;# other sender addresses (valid ones only)
+#   accounts::addresses <id>        ;# main address, then the other addresses
+#   accounts::check_aliases <text>  ;# list of problems ("" = all fine)
+#   accounts::is_own_address <a>    ;# 1 if an account has this address
 #
 # Changes are written with settings::save; toolconf::write_all then
 # creates the configuration files for mbsync and msmtp anew.
@@ -28,6 +32,7 @@ namespace eval accounts {
         name            ""
         sender_name     ""
         address         ""
+        aliases         ""
         provider        ""
         fetch_minutes   15
         imap_server     ""
@@ -316,6 +321,57 @@ proc accounts::valid_port {port} {
 # User name: no spaces, quotes, backslashes or control characters
 proc accounts::valid_user {user} {
     return [regexp {^[^\s"\\[:cntrl:]]+$} $user]
+}
+
+# --- Other sender addresses (DESIGN.md, section 13) ----------------------------------
+#
+# Field "Other addresses": addresses separated by commas. Mail goes out
+# through the same account; only the From line changes.
+
+# The other addresses of an account: only valid ones, without duplicates
+# and without the main address. Capital letters do not make an address
+# different. Invalid ones can only come from editing the file by hand.
+proc accounts::aliases {id} {
+    set seen [list [string tolower [get $id address]]]
+    set result {}
+    foreach part [split [get $id aliases] ,] {
+        set address [string trim $part]
+        if {[valid_address $address] && [string tolower $address] ni $seen} {
+            lappend result $address
+            lappend seen [string tolower $address]
+        }
+    }
+    return $result
+}
+
+# All sender addresses of an account: the main address first
+proc accounts::addresses {id} {
+    return [concat [list [get $id address]] [aliases $id]]
+}
+
+# Check the text of the field "Other addresses". Returns a list of
+# problems as translated sentences; empty parts are no problem.
+proc accounts::check_aliases {text} {
+    set problems {}
+    foreach part [split $text ,] {
+        set address [string trim $part]
+        if {$address ne "" && ![valid_address $address]} {
+            lappend problems [mc "Other addresses: \"%s\" is not a valid mail address." $address]
+        }
+    }
+    return $problems
+}
+
+# 1 if the address is the main or another address of one of our accounts
+proc accounts::is_own_address {address} {
+    foreach id [ids] {
+        foreach own [addresses $id] {
+            if {[string equal -nocase $address $own]} {
+                return 1
+            }
+        }
+    }
+    return 0
 }
 
 # Check all values of an account. Returns a list of problems,

@@ -35,7 +35,7 @@ namespace eval accdlg {
 
     # Account keys shown 1:1 in an entry, radio button or checkbutton
     variable fields {
-        name sender_name address
+        name sender_name address aliases
         imap_server imap_port imap_security imap_user
         smtp_server smtp_port smtp_security smtp_user
         gpg_sign carddav_url carddav_user carddav_minutes
@@ -174,6 +174,11 @@ proc accdlg::tab_general {t} {
         -textvariable ::accdlg::form(sender_name)]
     row $t 2 [mc "Mail address"] [ttk::entry $t.address -width 32 \
         -textvariable ::accdlg::form(address)]
+    # Other sender addresses of the same account (DESIGN.md, section 13)
+    row $t 3 [mc "Other addresses"] [ttk::entry $t.aliases -width 32 \
+        -textvariable ::accdlg::form(aliases)]
+    grid [note $t.aliasnote [mc "Separated by commas. A reply to a mail sent to one of these addresses is sent from it."]] \
+        -row 4 -column 0 -columnspan 2 -sticky w
     # Automatic fetching: interval in minutes, or only by hand (0)
     ttk::frame $t.fetch
     ttk::checkbutton $t.fetch.auto -text [mc "Fetch mail automatically every"] \
@@ -182,7 +187,7 @@ proc accdlg::tab_general {t} {
         -textvariable ::accdlg::form(fetch_minutes)
     ttk::label $t.fetch.l -text [mc "minutes"]
     pack $t.fetch.auto $t.fetch.min $t.fetch.l -side left -padx {0 6}
-    grid $t.fetch -row 3 -column 0 -columnspan 2 -sticky w -pady {12 3}
+    grid $t.fetch -row 5 -column 0 -columnspan 2 -sticky w -pady {12 3}
 
     # The user names follow the address (DESIGN.md, section 13)
     trace add variable ::accdlg::form(address) write accdlg::address_changed
@@ -702,6 +707,9 @@ proc accdlg::save {} {
     }
     foreach id $keep {
         set problems [accounts::check $id]
+        # Checked here and not in accounts::check: a bad address typed by
+        # hand into the file must not stop the fetching of the account
+        lappend problems {*}[accounts::check_aliases [accounts::get $id aliases]]
         set new_pw [expr {[info exists passwords($id)] ? $passwords($id) : ""}]
         if {$new_pw eq "" && [old_password $id] eq ""} {
             lappend problems [mc "No password has been entered."]

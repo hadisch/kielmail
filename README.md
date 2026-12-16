@@ -25,7 +25,8 @@ vdirsyncer, w3m, gpg, xdg-open and curl.
 - **Reading:** conversations shown as cards, collapsible quotes, clickable
   links, select and copy text. Remote content is never loaded.
 - **Writing:** built-in editor or an external one, reply, forward,
-  attachments, drafts and templates. Custom header lines per account.
+  attachments, drafts and templates. Custom header lines and additional
+  sender addresses per account; replies use the address the mail was sent to.
 - **Organising:** archive by year, move, star, multiple selection with
   `Ctrl+Click` and `Shift+Click`.
 - **Search:** across all folders of an account, using notmuch.
@@ -195,7 +196,8 @@ vdirsyncer, w3m, gpg, xdg-open und curl.
 - **Lesen:** Unterhaltungen als Karten, Zitate zum Aufklappen, klickbare
   Links, Text markieren und kopieren. Fremde Inhalte werden nicht nachgeladen.
 - **Schreiben:** eigener Editor, auf Wunsch ein externer, Antworten,
-  Weiterleiten, Anhänge, Entwürfe und Vorlagen. Eigene Kopfzeilen je Konto.
+  Weiterleiten, Anhänge, Entwürfe und Vorlagen. Eigene Kopfzeilen und weitere
+  Absenderadressen je Konto; Antworten gehen von der Adresse, an die die Mail ging.
 - **Ordnen:** Archiv nach Jahren, Verschieben, Stern, Mehrfachauswahl mit
   `Strg+Klick` und `Umschalt+Klick`.
 - **Suchen:** in allen Ordnern eines Kontos, mit notmuch.
