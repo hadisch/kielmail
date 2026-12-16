@@ -10,6 +10,7 @@
 #
 # Usage:
 #   drafts::store <fields> <old> ?sync?  ;# save, replace draft <old>; returns reference
+#   drafts::store_mail <id> <mail> <old> ;# the same for a mail that is built already
 #   drafts::remove <reference> ?sync?    ;# delete it (waits for a running fetch)
 #   drafts::read_file <reference>        ;# the saved mail as bytes, "" if missing
 #   drafts::restore <reference> <bytes>  ;# write a saved mail back as a draft
@@ -45,14 +46,19 @@ proc drafts::find {reference} {
 # deleted only after the new one is safely written, so a failure never
 # loses text. Raises an error with a translated text on a problem.
 proc drafts::store {fields old {sync 1}} {
+    return [store_mail [dict get $fields id] [outgoing::build $fields] $old $sync]
+}
+
+# Save a mail built by outgoing::build as a new draft of account id and
+# delete the draft <old> afterwards. Used by store, and by send.tcl when
+# sending failed (DESIGN.md, section 8).
+proc drafts::store_mail {id mail old {sync 1}} {
     variable counter
-    set id [dict get $fields id]
     set standard [folders::standard $id]
     if {![dict exists $standard drafts]} {
         error [mc "This account has no drafts folder."]
     }
     set folder [dict get $standard drafts]
-    set mail [outgoing::build $fields]
 
     set dir [folders::path $id $folder]
     folderops::make_maildir $dir

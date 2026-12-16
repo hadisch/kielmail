@@ -5,7 +5,8 @@
 # -t: msmtp takes the recipients from To, Cc and Bcc of the mail and
 # removes the Bcc line before sending. msmtp only sends; the copy in the
 # sent folder is written by KielMail itself, mbsync uploads it with the
-# next fetch.
+# next fetch. If msmtp fails, the mail goes into the drafts folder
+# (DESIGN.md, section 8).
 #
 # Usage:
 #   send::start <w>     ;# called by the button "Send" of the window w
@@ -14,6 +15,8 @@ namespace eval send {
     variable output            ;# output(<w>) = what msmtp wrote so far
     array set output {}
     variable counter 0         ;# for unique file names in the sent folder
+    variable pending           ;# pending(<w>) = {id mail fields encrypt} while sending
+    array set pending {}
 }
 
 # --- Checking the recipients ------------------------------------------------------------
@@ -141,6 +144,11 @@ proc send::start {w} {
     # The same for the recipients: they are remembered once the mail is out
     variable recipients
     set recipients($w) [dict create to [dict get $fields to] cc [dict get $fields cc]]
+    # And the mail as it is now, not yet signed or encrypted: if sending
+    # fails, exactly this goes into the drafts, with its attachments.
+    # (Copies of forwarded attachments are deleted when the window closes.)
+    variable pending
+    set pending($w) [list $id $mail $fields [compose::wants_encrypting $w]]
 
     # The window waits, the program goes on
     busy $w 1
@@ -264,7 +272,8 @@ proc send::encryption_plan {w fields} {
 proc send::forget {w} {
     variable draft_of
     variable recipients
-    unset -nocomplain draft_of($w) recipients($w)
+    variable pending
+    unset -nocomplain draft_of($w) recipients($w) pending($w)
 }
 
 # Give the finished mail to msmtp, in the background
@@ -300,11 +309,9 @@ proc send::on_output {fd w id mail} {
         set text [expr {$text eq "" ? [mc "msmtp ended with an error."] : $text}]
         if {[winfo exists $w]} {
             busy $w 0
-            failed $w $text
-        } else {
-            # The window was closed while sending: at least say so
-            mainwindow::status [mc "The mail could not be sent."] error
         }
+        # Also when the window was closed while sending
+        failed $w $text
         return
     }
     # Sent: the copy is kept even if the window was closed meanwhile
@@ -325,6 +332,8 @@ proc send::sent {w id mail} {
     if {[winfo exists $w]} {
         compose::discard $w
     }
+    variable pending
+    unset -nocomplain pending($w)
     # The mail is out, so its draft is no longer needed
     variable draft_of
     if {[info exists draft_of($w)]} {
@@ -372,11 +381,35 @@ proc send::write_mail {dir name mail} {
     file rename $tmp [file join $dir cur $name]
 }
 
-# Sending failed: show the message of msmtp (untranslated, DESIGN.md
-# section 10); the window stays open, nothing is lost
+# Sending failed (DESIGN.md, section 8): the mail goes unchanged into the
+# drafts folder and replaces the window's draft. The window, if still
+# open, stays open and now has this draft, so "Send" can simply be tried
+# again. A mail to be encrypted is never saved as a draft. The message of
+# msmtp is shown untranslated (section 10). No outbox, no second try.
 proc send::failed {w text} {
-    tk_messageBox -parent $w -icon error -title [mc "Send"] \
-        -message [mc "The mail could not be sent."] -detail $text
+    variable pending
+    variable draft_of
+    mainwindow::status [mc "The mail could not be sent."] error
+    set parent [expr {[winfo exists $w] ? $w : "."}]
+    set message [mc "The mail could not be sent."]
+    if {[info exists pending($w)]} {
+        lassign $pending($w) id mail fields encrypt
+        set old [expr {[info exists draft_of($w)] ? $draft_of($w) : ""}]
+        if {$encrypt} {
+            set message [mc "Sending failed. The mail was not saved as a draft, because it is to be encrypted."]
+        } elseif {[catch {drafts::store_mail $id $mail $old} reference]} {
+            # The old draft stays: store_mail deletes it only after success
+            set message [mc "Sending failed. The mail could not be saved as a draft either: %s" $reference]
+        } else {
+            if {[winfo exists $w]} {
+                compose::draft_stored $w $reference $fields
+            }
+            set message [mc "Sending failed. The mail is in the drafts."]
+        }
+    }
+    forget $w
+    tk_messageBox -parent $parent -icon error -title [mc "Send"] \
+        -message $message -detail $text
 }
 
 # While msmtp runs: watch cursor, buttons disabled, a note in the title

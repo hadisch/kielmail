@@ -679,14 +679,21 @@ proc compose::save_draft {w} {
             -message [mc "The draft could not be saved."] -detail $result
         return 0
     }
-    set data($w,draft) $result
-    set data($w,saved) $now
-    # Saved on purpose: this is now the version that counts
-    set data($w,auto) 0
-    set data($w,original) ""
+    draft_stored $w $result $now
     drafts::refresh $data($w,id) [lindex $result 1]
     mainwindow::status [mc "The draft was saved."]
     return 1
+}
+
+# The window's draft is now <reference>, saved on purpose with the values
+# <fields>. Also called by send.tcl when sending failed.
+proc compose::draft_stored {w reference fields} {
+    variable data
+    set data($w,draft) $reference
+    set data($w,saved) $fields
+    # Saved on purpose: this is now the version that counts
+    set data($w,auto) 0
+    set data($w,original) ""
 }
 
 # Button "Save as template": a copy of the content. The window stays

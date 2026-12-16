@@ -576,8 +576,26 @@ Von oben nach unten:
 - Vorher geprüft: mindestens ein Empfänger, jede Adresse gültig
   (Kommas in Anführungszeichen trennen nicht), ohne Betreff eine
   Rückfrage.
-- Schlägt der Versand fehl, zeigt KielMail die Meldung von msmtp
-  (unübersetzt) und das Fenster bleibt offen. Nach Erfolg schließt es,
+- **Schlägt der Versand fehl** (msmtp endet mit Fehler, z. B. kein Netz oder
+  SMTP-Fehler), legt KielMail die Mail **unverändert samt Anhängen im
+  Entwürfe-Ordner** ab, nicht in „Gesendet“ (von Dieter entschieden
+  16.12.2026). Gespeichert wird die Fassung, die beim Klick auf „Senden“
+  gebaut wurde (vor Signieren und Verschlüsseln). So ist sie auch dann
+  vollständig, wenn das Fenster während des Sendens geschlossen wurde und
+  die Kopien weitergeleiteter Anhänge schon gelöscht sind. Der neue Entwurf
+  ersetzt den bisherigen Entwurf des Fensters.
+  - Meldung: „Senden fehlgeschlagen. Die Mail liegt in den Entwürfen.“, darunter
+    die Meldung von msmtp (unübersetzt).
+  - Das Fenster **bleibt offen** und hat jetzt diesen Entwurf: Ein neuer
+    Versuch geht direkt mit „Senden“, danach wird der Entwurf gelöscht.
+    Schließen ohne weitere Änderung fragt nicht nach, der Entwurf bleibt.
+  - **Mit „Verschlüsseln“** wird nichts gespeichert (siehe „Verschlüsseln“).
+    Meldung: „Senden fehlgeschlagen. Die Mail wurde nicht als Entwurf
+    gespeichert, weil sie verschlüsselt werden soll.“
+  - Lässt sich der Entwurf nicht speichern, sagt die Meldung das; ein
+    älterer Entwurf bleibt dann erhalten.
+  - Kein Postausgang, kein automatisches erneutes Senden.
+- Nach Erfolg schließt das Fenster,
   die Kopie liegt mit Flag `S` in `cur/` des Gesendet-Ordners, Abruf
   nach 5 Sekunden. Wird das Fenster während des Sendens geschlossen,
   wird die Kopie trotzdem angelegt.
@@ -1940,6 +1958,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Nach Updates suchen: nur auf Klick, Umleitung von `releases/latest`, Rückfrage vor dem Browser (Abschnitt 22)
 - [x] Tray unter Cinnamon: kein Symbol und kein Autostart, solange tktray höchstens 1.3.9 ist; Patch für tktray (Abschnitt 22)
 - [x] mailto von außen: An, Kopie, Blindkopie, Betreff, Text und `attach=` mit Schutzregeln, `--attach` (Abschnitt 22)
+- [x] Fehlgeschlagenes Senden: Mail in die Entwürfe, Fenster bleibt offen, bei „Verschlüsseln“ kein Entwurf (Abschnitt 8)
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
