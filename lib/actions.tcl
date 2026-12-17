@@ -15,6 +15,11 @@ proc action::quit {} {
         return
     }
     mainwindow::save_geometry            ;# size and column widths for next time
+    # A mail is still on its way to msmtp: this can take a moment, so the
+    # window disappears first
+    wm withdraw .
+    update idletasks
+    send::finish_all
     browser::cleanup                     ;# files written for the browser
     attach::cleanup                      ;# attachments copied for opening
     exteditor::cleanup                   ;# files for the external editor

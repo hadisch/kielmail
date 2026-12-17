@@ -10,6 +10,7 @@
 #
 # Usage:
 #   send::start <w>     ;# called by the button "Send" of the window w
+#   send::finish_all    ;# when quitting: msmtp gets the rest of the mail
 
 namespace eval send {
     variable output            ;# output(<w>) = what msmtp wrote so far
@@ -17,6 +18,8 @@ namespace eval send {
     variable counter 0         ;# for unique file names in the sent folder
     variable pending           ;# pending(<w>) = {id mail fields encrypt} while sending
     array set pending {}
+    variable running           ;# running(<channel>) = 1 while msmtp runs
+    array set running {}
 }
 
 # --- Checking the recipients ------------------------------------------------------------
@@ -285,21 +288,36 @@ proc send::transmit {w id mail} {
         return
     }
     variable output
+    variable running
     set output($w) ""
-    fconfigure $fd -translation binary
-    puts -nonewline $fd $mail
-    chan close $fd write                 ;# end of the mail for msmtp
-    fconfigure $fd -blocking 0
+    set running($fd) 1
+    # In the background: the window stays usable during a long upload. And
+    # if msmtp ends before it has read everything (no network), that is
+    # no error here; on_output sees its exit code and its message.
+    mime::send_input $fd $mail
     fileevent $fd readable [list send::on_output $fd $w $id $mail]
+}
+
+# KielMail is quitting: hand over what msmtp has not got yet. Otherwise it
+# would take the early end for the end of the mail and could send only a
+# part of it. This waits until msmtp has read everything.
+proc send::finish_all {} {
+    variable running
+    foreach fd [array names running] {
+        mime::finish_input $fd
+    }
 }
 
 # msmtp wrote something, or ended
 proc send::on_output {fd w id mail} {
     variable output
+    variable running
     append output($w) [read $fd]
     if {![eof $fd]} {
         return
     }
+    mime::stop_input $fd                 ;# msmtp may end before reading everything
+    unset -nocomplain running($fd)
     # Blocking again, so that close reports the exit status of msmtp
     fconfigure $fd -blocking 1
     set failed [catch {close $fd}]
