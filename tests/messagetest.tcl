@@ -1,0 +1,112 @@
+#!/usr/bin/env tclsh
+# KielMail - test of lib/message.tcl and lib/threads.tcl: header lines of
+# foreign mails that pretend to be something else (forged sender).
+# Runs without a window. Uses a temporary home folder and only addresses
+# at example.org and example.net. Sends nothing.
+# Usage: tclsh tests/messagetest.tcl
+
+set root [file dirname [file dirname [file normalize [info script]]]]
+
+# Temporary home folder: settings and mails go there
+set home [file join [pwd] messagetest-home-[pid]]
+file mkdir $home
+set env(HOME) $home
+
+# The modules this test needs, in the same order as in kielmail.tcl
+foreach module {settings i18n keyring accounts syscheck toolconf mime folders message threads mailops reply send folderops cardview} {
+    source -encoding utf-8 [file join $root lib $module.tcl]
+}
+i18n::init [file join $root msgs] de
+
+set failed 0
+# Compare a result with the expected value and print the outcome
+proc expect {what result expected} {
+    if {$result eq $expected} {
+        puts "ok      $what"
+    } else {
+        puts "FEHLER  $what:\n  bekommen: \"$result\"\n  erwartet: \"$expected\""
+        incr ::failed
+    }
+}
+
+set id [accounts::create Test]
+accounts::put $id address ich@example.org
+foreach folder {INBOX Sent} {
+    folderops::make_maildir [folders::path $id $folder]
+}
+syscheck::run                  ;# which tools are installed
+toolconf::write_mblaze         ;# own addresses for mscan
+
+# Write a mail with these header lines into the inbox (always the only
+# one there); returns its path
+proc mail {headers} {
+    set dir [file join [folders::path $::id INBOX] cur]
+    file delete {*}[glob -nocomplain -directory $dir *]
+    set file [file join $dir 1700000001.1.host:2,S]
+    set fd [open $file wb]
+    puts -nonewline $fd "$headers\nDate: Thu, 17 Dec 2026 10:00:00 +0100\nMessage-ID: <1@example.net>\n\nText\n"
+    close $fd
+    return $file
+}
+proc field {file name} {
+    return [dict get [message::header $file] $name]
+}
+# The names the list shows for the only conversation in the inbox
+proc people {} {
+    return [dict get [lindex [threads::load $::id INBOX] 0] people]
+}
+
+# --- An encoded line break (=0A, =0D) must not start a new header line ---
+set file [mail "Subject: =?UTF-8?Q?Hallo=0AFrom:_Bank_<bank@example.net>=0ATo:_x@example.net=0ACc:_y@example.net?=\nFrom: Real <real@example.net>\nTo: ich@example.org"]
+expect "Absender echt" [field $file from] "Real <real@example.net>"
+expect "Empfänger echt" [field $file to] ich@example.org
+expect "keine Kopie" [field $file cc] ""
+expect "Betreff in einer Zeile" [field $file subject] \
+    "Hallo From: Bank <bank@example.net> To: x@example.net Cc: y@example.net"
+expect "alle Kopfzeilen: eine From-Zeile" \
+    [regexp -all -line {^From:} [message::all_headers $file]] 1
+expect "Liste: Absender echt" [people] Real
+set file [mail "Subject: =?UTF-8?B?[binary encode base64 "Hallo\rFrom: bank@example.net"]?=\nFrom: real@example.net"]
+expect "auch mit =0D und Base64" [field $file from] real@example.net
+set file [mail "Subject: Hallo\rFrom: bank@example.net\nFrom: real@example.net"]
+expect "rohes CR" [field $file from] real@example.net
+set file [mail "From: =?UTF-8?Q?Bank=0A=0D=07?= <real@example.net>"]
+expect "Steuerzeichen im Namen" [field $file from] "Bank <real@example.net>"
+
+# --- Only the real address decides whether a mail is our own ---
+foreach {what from} {
+    "kodiert" "=?UTF-8?Q?ich_=3Cich@example.org=3E?= <fremd@example.net>"
+    "in Anführungszeichen" "\"ich <ich@example.org>\" <fremd@example.net>"
+    "im Kommentar" "fremd@example.net (ich <ich@example.org>)"
+    "zwei Absender" "ich@example.org, fremd@example.net"
+} {
+    set file [mail "From: $from\nTo: ich@example.org"]
+    expect "eigene Adresse im Namen, $what" [cardview::own [message::header $file]] 0
+}
+# mscan writes "TO:" for own mails; a foreign name may start like that
+foreach from {{"TO:Max" <fremd@example.net>} {TO:Max <fremd@example.net>} {=?UTF-8?Q?TO:Max?= <fremd@example.net>}} {
+    set file [mail "From: $from\nTo: ich@example.org"]
+    # Without quotes mscan drops the "TO:" itself
+    expect "Liste: Name $from" [expr {[people] in {TO:Max Max}}] 1
+    expect "  Karte" [threads::person [field $file from]] TO:Max
+}
+
+# --- Normal mails stay as they were ---
+set file [mail "From: ich@example.org\nTo: Anna <anna@example.net>"]
+expect "eigene Mail: Karte" [cardview::own [message::header $file]] 1
+expect "eigene Mail: Liste" [people] [list [mc "me"]]
+set file [mail "From: Ich Selbst <ich@example.org>\nTo: Anna <anna@example.net>"]
+expect "eigene Mail mit Namen" [list [cardview::own [message::header $file]] [people]] [list 1 [list [mc "me"]]]
+file copy $file [file join [folders::path $id Sent] cur 1700000002.1.host:2,S]
+expect "Gesendet: Empfänger" [dict get [lindex [threads::load $id Sent] 0] people] Anna
+set file [mail "Subject: =?UTF-8?Q?Gr=C3=BC=C3=9Fe?=\n =?UTF-8?Q?_aus_Kiel?=\nFrom: =?ISO-8859-1?Q?J=FCrgen?= <j@example.net>\nTo: a@example.net,\n\tb@example.net\nCc: c@example.net\nX-Test: =?UTF-8?Q?=C3=A4?="]
+expect "Umlaute im Betreff" [field $file subject] "Grüße aus Kiel"
+expect "Umlaute im Namen" [field $file from] "Jürgen <j@example.net>"
+expect "gefaltete Zeile" [field $file to] "a@example.net, b@example.net"
+expect "Kopie" [field $file cc] c@example.net
+expect "Datum" [field $file date] [clock scan "2026-12-17 10:00:00 +0100" -format "%Y-%m-%d %H:%M:%S %z"]
+expect "alle Kopfzeilen dekodiert" [regexp -line {^X-Test: ä$} [message::all_headers $file]] 1
+
+file delete -force $home
+puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
+exit [expr {$failed ? 1 : 0}]

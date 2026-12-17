@@ -121,10 +121,13 @@ proc threads::build {cmd list dir in_sent keep_dirs} {
         signed    [pick $files multipart/signed] \
         encrypted [pick $files multipart/encrypted]]
 
+    # Mails we wrote ourselves: mscan marks them with "TO:"
+    set own [own_mails [concat {*}$threads]]
+
     # 6. One dict per conversation; only those with a mail in this folder
     set result {}
     foreach mails $threads {
-        set conversation [summary $mails $in_sent $kinds]
+        set conversation [summary $mails $in_sent $kinds $own]
         # Search: a conversation that lies only in those folders
         # is acted on there (DESIGN.md, section 20)
         if {$dir eq "" && [llength [dict get $conversation here]] == 0} {
@@ -155,6 +158,32 @@ proc threads::pick {files type} {
     return $result
 }
 
+# Which of the mails are our own. Returns a dict file -> 1.
+# mscan writes "TO:" and the recipient for own mails, but a stranger can
+# have a name like "TO:Max". So for these mails the address decides. One
+# call of mhdr for all of them; -H prints "<file><tab><From line>".
+proc threads::own_mails {mails} {
+    set files {}
+    foreach mail $mails {
+        if {[string match TO:* [dict get $mail from]]} {
+            lappend files [dict get $mail file]
+        }
+    }
+    if {[llength $files] == 0
+            || [catch {exec -ignorestderr mhdr -H -h from << [join $files \n]} text]} {
+        return {}
+    }
+    set result {}
+    foreach line [split $text \n] {
+        set tab [string first \t $line]
+        set from [string range $line $tab+1 end]
+        if {[accounts::is_own_address [message::sender_address $from]]} {
+            dict set result [string range $line 0 $tab-1] 1
+        }
+    }
+    return $result
+}
+
 # Sort helper: compare two conversations by their newest mail
 proc threads::compare {a b} {
     return [expr {[dict get $a newest] - [dict get $b newest]}]
@@ -162,8 +191,9 @@ proc threads::compare {a b} {
 
 # Build the dict of one conversation from its mails (list of dicts).
 # in_sent: 1 when the sent folder itself is shown; then the recipients of
-# own mails are shown instead of "me". kinds: see step 5 in threads::load.
-proc threads::summary {mails in_sent kinds} {
+# own mails are shown instead of "me". kinds: see step 5 in threads::load;
+# own: from own_mails.
+proc threads::summary {mails in_sent kinds own} {
     # The first mail (top of the tree) gives the subject
     set subject [dict get [lindex $mails 0] subject]
     # Everything else in the order of time
@@ -175,7 +205,7 @@ proc threads::summary {mails in_sent kinds} {
     set flagged 0
     set marks [dict create attach 0 signed 0 encrypted 0]
     foreach mail $mails {
-        set name [person [dict get $mail from] $in_sent]
+        set name [person [dict get $mail from] [dict exists $own [dict get $mail file]] $in_sent]
         if {$name ni $people} {
             lappend people $name
         }
@@ -216,11 +246,11 @@ proc threads::compare_time {a b} {
     return [expr {[dict get $a time] - [dict get $b time]}]
 }
 
-# Name to show for the sender field of mscan. For own mails mscan writes
+# Name to show for a sender: "Name <address>" -> "Name"; only an address
+# stays as it is. own = 1: from is the field of mscan for an own mail, i.e.
 # "TO:" and the recipient (it knows our addresses from the profile).
-# "Name <address>" -> "Name"; only an address stays as it is.
-proc threads::person {from in_sent} {
-    if {[string match TO:* $from]} {
+proc threads::person {from {own 0} {in_sent 0}} {
+    if {$own} {
         if {!$in_sent} {
             return [mc "me"]
         }

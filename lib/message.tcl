@@ -1,7 +1,7 @@
 # KielMail - one mail prepared for the card view (DESIGN.md, sections 4, 5, 7)
 #
 # mblaze does the work:
-#   mhdr -d       header lines, decoded (RFC 2047)
+#   mhdr          header lines; decoded one by one (RFC 2047)
 #   mhdr -D       date as seconds since 1970
 #   mshow         the text: text part preferred, HTML as text with w3m,
 #                 format=flowed joined with mflow (filters in the mblaze
@@ -9,7 +9,7 @@
 #   mshow -t      list of the parts, for the attachments
 #
 # Usage:
-#   message::header <file>        ;# dict: from to cc subject date
+#   message::header <file>        ;# dict: from to cc subject date address
 #   message::body <file>          ;# the text as one string
 #   message::attachments <file>   ;# list of dicts: part name size type
 #   message::lines <text>         ;# list of {kind level line}, see there
@@ -18,30 +18,47 @@
 
 namespace eval message {}
 
-# Header lines of a mail. Returns a dict with the keys from, to, cc,
-# subject (decoded text, "" if missing) and date (seconds since 1970).
-proc message::header {file} {
-    set result [dict create from "" to "" cc "" subject "" date 0]
-    if {[catch {exec -ignorestderr mhdr -d $file} text]} {
-        return $result
+# The header lines of a mail as a list of {name value}, not decoded.
+# mhdr prints every header on one line (folded lines are joined).
+proc message::raw_headers {file} {
+    if {[catch {exec -ignorestderr mhdr $file} text]} {
+        return {}
     }
-    # "Name: value"; a line starting with a space or tab continues the
-    # line before (long header lines are folded)
-    set name ""
+    set result {}
     foreach line [split $text \n] {
-        if {[regexp {^[ \t]} $line]} {
-            if {$name ne ""} {
-                dict append result $name " [string trim $line]"
-            }
-            continue
+        if {[regexp {^([^:]+):\s?(.*)$} $line -> name value]} {
+            lappend result [list $name $value]
         }
-        set name ""
-        if {[regexp {^([^:]+):\s?(.*)$} $line -> key value]} {
-            set key [string tolower $key]
-            # Only the lines that are shown; the first one counts
-            if {$key in {from to cc subject} && [dict get $result $key] eq ""} {
-                dict set result $key $value
-                set name $key
+    }
+    return $result
+}
+
+# Decode the value of one header line (RFC 2047). An encoded text may
+# contain a line break (=0A): "mhdr -d" for the whole header would print
+# it, and the rest would look like a line of its own, e.g. a forged
+# "From:". So the lines are split first, each value is decoded alone, and
+# control characters become spaces.
+proc message::decode_value {value} {
+    if {[string first "=?" $value] >= 0} {
+        set value [reply::decode $value]
+    }
+    regsub -all {\s*[[:cntrl:]]+\s*} $value " " value
+    return [string trim $value]
+}
+
+# Header lines of a mail. Returns a dict with the keys from, to, cc,
+# subject (decoded text, "" if missing), date (seconds since 1970) and
+# address (only the address of the sender, see sender_address).
+proc message::header {file} {
+    set result [dict create from "" to "" cc "" subject "" date 0 address ""]
+    foreach pair [raw_headers $file] {
+        lassign $pair name value
+        set key [string tolower $name]
+        # Only the lines that are shown; the first one counts
+        if {$key in {from to cc subject} && [dict get $result $key] eq ""} {
+            dict set result $key [decode_value $value]
+            if {$key eq "from"} {
+                dict set result address [sender_address $value]
             }
         }
     }
@@ -52,6 +69,19 @@ proc message::header {file} {
     }
     dict set result date [string trim $date]
     return $result
+}
+
+# The address in a "From" line, "" if there is not exactly one. Taken from
+# the line as it is in the mail: in the decoded one, the name could
+# contain another address, e.g. "me <me@example.org>" <stranger@...>.
+proc message::sender_address {raw} {
+    set entries [send::split_addresses $raw]
+    if {[llength $entries] != 1} {
+        return ""
+    }
+    # Old form "a@x.de (Name)": the comment is not part of the address
+    regsub {\s*\([^()]*\)\s*$} [lindex $entries 0] "" entry
+    return [send::address_of $entry]
 }
 
 # The text of a mail. mshow options:
@@ -211,10 +241,9 @@ proc message::parse_attachments {text} {
 
 # All header lines of a mail, decoded (View -> Show all headers)
 proc message::all_headers {file} {
-    if {[catch {exec -ignorestderr mhdr -d $file} text]} {
-        return ""
-    }
-    return $text
+    return [join [lmap pair [raw_headers $file] {
+        string cat [lindex $pair 0] ": " [decode_value [lindex $pair 1]]
+    }] \n]
 }
 
 # 1 if a mail has only HTML and no text part (mshow -t lists the parts)

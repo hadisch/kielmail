@@ -97,6 +97,8 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
   neuer Abruf), bleiben Position und auf-/zugeklappte Karten erhalten.
 - Eigene Mails heißen in der zugeklappten Zeile „ich“ (Vergleich mit
   den Adressen aller Konten).
+  Es zählt nur die echte Adresse aus der
+  Kopfzeile `From`, nie eine Adresse oder `TO:` im angezeigten Namen.
 - Jede aufgeklappte Karte hat eigene Knöpfe: Antworten, Allen antworten,
   Weiterleiten, Mehr. So kann auf jede Mail im Verlauf geantwortet werden.
   Sie stehen als kleine Symbolknöpfe (Tooltip statt Text) **rechts in
@@ -1994,6 +1996,10 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] mailto von außen: An, Kopie, Blindkopie, Betreff, Text und `attach=` mit Schutzregeln, `--attach` (Abschnitt 22)
 - [x] Fehlgeschlagenes Senden: Mail in die Entwürfe, Fenster bleibt offen, bei „Verschlüsseln“ kein Entwurf (Abschnitt 8)
 - [x] Weitere Absenderadressen: ein Feld je Konto, Wahl beim Antworten und Weiterleiten, Auswahl im Absenderfeld (Abschnitte 8 und 13)
+- [ ] Absender in der Karte: Enthält der **Name** eine fremde Adresse
+  (`"Bank <info@bank.de>" <betrug@example.net>`), kann die echte Adresse
+  dahinter wegen der Breite abgeschnitten sein. Vorschlag: Adressen im Namen
+  weglassen und beim Kürzen nie die echte Adresse abschneiden (Abschnitt 4)
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim

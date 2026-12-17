@@ -275,8 +275,8 @@ proc cardview::draw_card {t file} {
 
     # Room for the short line: width without padding and card margins
     set room [expr {[winfo width $t] - 2 * [$t cget -padx] - 2 * [margin] - 8}]
-    set name [threads::person [dict get $header from] 0]
-    if {[own [dict get $header from]]} {
+    set name [threads::person [dict get $header from]]
+    if {[own $header]} {
         set name [mc "me"]               ;# as in the list
     }
     set date [convlist::date [dict get $header date]]
@@ -593,13 +593,11 @@ proc cardview::size {bytes} {
     return [mc "%d MB" [expr {($bytes + 512 * 1024) / (1024 * 1024)}]]
 }
 
-# 1 if the sender is one of our own addresses (any account)
-proc cardview::own {from} {
-    # The address between < >, or the whole text if there are none
-    if {![regexp {<([^>]+)>} $from -> address]} {
-        set address [string trim $from]
-    }
-    return [accounts::is_own_address $address]
+# 1 if the sender is one of our own addresses (any account).
+# header: dict from message::header
+proc cardview::own {header} {
+    # Never from the text shown: a foreign name could contain our address
+    return [accounts::is_own_address [dict get $header address]]
 }
 
 # Space between card edge and text, in pixels
