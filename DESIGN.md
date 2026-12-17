@@ -169,7 +169,8 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
   `.jar`, `.py`, `.AppImage`, `.run`, `.deb`) werden **nie geöffnet**,
   nur gespeichert; ein Klick zeigt einen kurzen Hinweis. Das gilt auch für
   Namen, die sich nicht dekodieren lassen (`=?…?=` mit unbekanntem
-  Zeichensatz): Ihr Typ ist nicht erkennbar.
+  Zeichensatz), und für Anhänge ohne lesbaren Namen („Anhang“): Ihr Typ ist
+  nicht erkennbar.
 - **Datei → Anhänge speichern …** speichert alle Anhänge aller Mails
   der gewählten Unterhaltung in einen gewählten Ordner. Gleiche Namen
   bekommen „ (2)“, „ (3)“ … angehängt; vorhandene Dateien werden nie
@@ -181,7 +182,9 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
 - **Liste der Teile** (`mshow -t`): Ein Name kann kodierte Zeilenumbrüche
   enthalten und so einen Teil vortäuschen, den es nicht gibt. KielMail prüft
   deshalb, ob die Nummern lückenlos sind und der letzte Teil existiert.
-  Stimmt das nicht, liest es jeden Teil einzeln (höchstens 200).
+  Stimmt das nicht, liest es jeden Teil einzeln (höchstens 200). Sehr lange
+  Namen (kodiert über etwa 500 Bytes) gibt `mshow` leer aus; der Anhang
+  erscheint dann als „Anhang“.
 - Herausgeschrieben mit `mshow -O <mail> <teil>`. Zum Öffnen landen die
   Dateien unter `~/.cache/kielmail/attachments/` (nur für den Nutzer
   lesbar) und werden beim Beenden gelöscht.

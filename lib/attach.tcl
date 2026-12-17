@@ -79,6 +79,10 @@ proc attach::is_risky {name} {
     if {[string match {*\?=} $name]} {
         return 1
     }
+    # The substitute from safe_name: the real name is not known
+    if {$name eq [mc "Attachment"]} {
+        return 1
+    }
     set extension [string tolower [string trimleft [file extension $name] .]]
     return [expr {$extension in $risky}]
 }

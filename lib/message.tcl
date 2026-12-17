@@ -291,12 +291,12 @@ proc message::part_list {file {plain ""}} {
         return [join $lines \n]
     }
     return [join [lmap part [parts_one_by_one $file $plain] {
-        lassign $part number type size name
+        lassign $part number type size named name
         # Keep the indentation: it shows how deep the part is nested
         set indent "  "
         regexp -line "^( +)$number: " $text -> indent
         string cat "$indent$number: $type size=$size" \
-            [expr {$name eq "" ? "" : " name=\"$name\""}]
+            [expr {$named ? " name=\"$name\"" : ""}]
     }] \n]
 }
 
@@ -321,7 +321,8 @@ proc message::list_is_sound {lines file plain} {
 
 # Read every part alone (mshow -r -O) and list it as if it was a mail of
 # its own. Then the list has only one line, and all the rest of it belongs
-# to the name. Returns a list of {number type size name}.
+# to the name. Returns a list of {number type size named name}; named is 0
+# for a part without a name.
 proc message::parts_one_by_one {file plain} {
     set result {}
     # Slower, so there is a limit: nobody sends 200 parts with such names
@@ -344,15 +345,17 @@ proc message::parts_one_by_one {file plain} {
             set rest [lindex [split $rest \n] 0]
         }
         set name ""
-        regexp {^ name="(.*)"\s*$} $rest -> name
+        set named [regexp {^ name="(.*)"\s*$} $rest -> name]
         # Line breaks and other control characters become spaces
         regsub -all {[[:cntrl:]]+} $name " " name
-        lappend result [list $number $type $size $name]
+        lappend result [list $number $type $size $named $name]
     }
     return $result
 }
 
-# Attachments: parts with a file name.
+# Attachments: parts with a file name. mshow leaves the name empty if it is
+# too long for it (about 500 bytes, encoded). The attachment is listed all
+# the same; attach::safe_name calls it "Attachment".
 # Returns a list of dicts with the keys part (number for mshow -O),
 # type, size (bytes) and name.
 proc message::attachments {file} {
@@ -364,7 +367,7 @@ proc message::parse_attachments {text} {
     set result {}
     foreach line [split $text \n] {
         if {[regexp {^\s*([0-9]+): (\S+) size=([0-9]+) name="(.*)"$} $line \
-                -> part type size name] && $name ne ""
+                -> part type size name]
                 && ![string equal -nocase $type application/pgp-signature]} {
             lappend result [dict create part $part type $type size $size name $name]
         }

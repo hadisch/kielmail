@@ -120,6 +120,19 @@ set count [llength [message::attachments $file]]
 set time [expr {[clock milliseconds] - $start}]
 expect "1000 Anhänge mit Umbruch: höchstens 3 s ($time ms, $count gezeigt)" [expr {$time < 3000}] 1
 
+# --- Names mshow leaves empty: the attachment must still be there ---
+set long "filename=\"=?UTF-8?Q?[string repeat =C3=BC 150].desktop?=\""
+foreach {what parameter} [list "zu lang für mshow" $long "leer" {filename=""}] {
+    set file [mail [part {filename="a.pdf"}] [part $parameter] [part {filename="b.pdf"}]]
+    expect "$what: wird aufgeführt" [names $file] {{3 a.pdf} {4 {}} {5 b.pdf}}
+    # Next to a forged name the list is read part by part
+    expect "  auch einzeln gelesen" [names [mail [part $parameter] [part "filename*=UTF-8''a%0Ab.pdf"]]] \
+        {{3 {}} {4 {a b.pdf}}}
+}
+expect "  heißt Anhang" [attach::safe_name ""] Anhang
+expect "  wird nur gespeichert" [attach::is_risky [attach::safe_name ""]] 1
+expect "Teil ohne Namen ist kein Anhang" [names [mail "Content-Type: text/plain" [part "filename*=UTF-8''a%0Ab.pdf"]]] {{4 {a b.pdf}}}
+
 # --- Long names: counted in bytes, and the ending stays ---
 proc bytes {text} { return [string length [encoding convertto utf-8 $text]] }
 set smile [encoding convertfrom utf-8 [binary format H* f09f9880]]
