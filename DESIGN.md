@@ -616,6 +616,21 @@ Von oben nach unten:
     gespeichert, weil sie verschlüsselt werden soll.“
   - Lässt sich der Entwurf nicht speichern, sagt die Meldung das; ein
     älterer Entwurf bleibt dann erhalten.
+- **Beenden, während eine Mail gesendet wird** (von Dieter entschieden
+  17.12.2026): KielMail fragt „Warten, dann beenden“ oder „Senden abbrechen“.
+  Es läuft nie unsichtbar weiter und lässt msmtp nie allein zurück.
+  - **Warten** (Voreinstellung, auch `Esc`): KielMail bleibt normal bedienbar
+    und beendet sich, sobald die Mail verschickt ist. Schlägt der Versand fehl,
+    bleibt es offen und zeigt die übliche Meldung. Nochmaliges Beenden fragt neu.
+  - **Abbrechen** beendet genau diesen msmtp-Prozess und legt die Mail wie bei
+    einem fehlgeschlagenen Versand in die Entwürfe, dann endet KielMail. Mit
+    „Verschlüsseln“ wird nichts gespeichert, die Frage weist darauf hin. Lässt
+    sich der Entwurf nicht speichern, bleibt KielMail offen.
+  - Ist msmtp in diesem Moment schon fertig, gilt die Mail als gesendet. Kurz
+    davor kann der Server sie schon angenommen haben; das lässt sich nicht
+    feststellen, darum steht es in der Frage.
+  - Wird die Mail fertig, während die Frage offen ist, schließt sich die Frage
+    und KielMail beendet sich.
   - Kein Postausgang, kein automatisches erneutes Senden.
 - Nach Erfolg schließt das Fenster,
   die Kopie liegt mit Flag `S` in `cur/` des Gesendet-Ordners, Abruf
@@ -2015,6 +2030,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] mailto von außen: An, Kopie, Blindkopie, Betreff, Text und `attach=` mit Schutzregeln, `--attach` (Abschnitt 22)
 - [x] Anhänge aus Links: immer eine Rückfrage mit den vollen Pfaden (Abschnitt 22)
 - [x] Fehlgeschlagenes Senden: Mail in die Entwürfe, Fenster bleibt offen, bei „Verschlüsseln“ kein Entwurf (Abschnitt 8)
+- [x] Beenden während des Sendens: warten oder abbrechen, Abbrechen legt die Mail in die Entwürfe (Abschnitt 8)
 - [x] Weitere Absenderadressen: ein Feld je Konto, Wahl beim Antworten und Weiterleiten, Auswahl im Absenderfeld (Abschnitte 8 und 13)
 - [ ] Absender in der Karte: Enthält der **Name** eine fremde Adresse
   (`"Bank <info@bank.de>" <betrug@example.net>`), kann die echte Adresse

@@ -5,12 +5,8 @@
 # addresses at example.org.
 # Usage: tclsh tests/sendtest.tcl
 
-set script [file normalize [info script]]
-set root [file dirname [file dirname $script]]
-
-# "sendtest.tcl quit <home>" is started by the test itself, see below
-set quit_run [expr {[lindex $argv 0] eq "quit"}]
-set home [expr {$quit_run ? [lindex $argv 1] : [file join [pwd] sendtest-home-[pid]]}]
+set root [file dirname [file dirname [file normalize [info script]]]]
+set home [file join [pwd] sendtest-home-[pid]]
 file mkdir [file join $home bin]
 set env(HOME) $home
 set env(PATH) "[file join $home bin]:$env(PATH)"
@@ -34,7 +30,10 @@ namespace eval compose {
     proc draft_stored {w reference fields} { set ::stored $reference }
     proc discard {w} { set ::closed 1 }
 }
-proc winfo {args} { return 1 }
+# The question when quitting is not shown here
+proc winfo {what window} { return [expr {$window eq ".w" && $::window}] }
+set window 1                   ;# 1 = the compose window .w is open
+namespace eval action { proc quit {} { set ::quit 1 } }
 proc mailops::sync_soon {id} { set ::done sent }
 proc drafts::refresh {args} {}
 proc send::busy {w on} { set ::busy $on }
@@ -98,7 +97,7 @@ proc send_mail {mail {encrypt 0}} {
     set ::done ""
     set ::ticks 0
     set ::busy 1
-    set send::pending(.w) [list $::id $mail {} $encrypt]
+    set send::pending(.w) [list $::id $mail {} $encrypt 1]
     set send::draft_of(.w) ""
     tick
     set guard [after 30000 {set ::done timeout}]
@@ -111,16 +110,6 @@ proc send_mail {mail {encrypt 0}} {
     after cancel $guard
     after cancel $::timer
     return $::done
-}
-
-# --- Quitting while msmtp still reads (second process, see the end) ---
-if {$quit_run} {
-    send::transmit .w test [mail 3000000]
-    # A moment later the user quits: msmtp has only a part of the mail
-    after 100 {set ::go 1}
-    vwait ::go
-    send::finish_all
-    exit 0
 }
 
 set id [accounts::create Test]
@@ -168,19 +157,111 @@ foreach size {1000 3000000} {
     file delete {*}$files
 }
 
-# --- Quitting KielMail while msmtp still reads: the mail must arrive
-# complete. Otherwise msmtp would take the early end for the end of the
-# mail and send only a part of it.
-file delete $received
-fake_msmtp "sleep 1\ncat > '$received.part'\nmv '$received.part' '$received'"
-if {[catch {exec [info nameofexecutable] $script quit $home} err]} {
-    puts $err
+# --- Quitting while a mail is being sent ---
+# Start sending without waiting for the end
+proc begin {mail {encrypt 0}} {
+    set ::message ""
+    set ::done ""
+    set ::quit 0
+    set ::busy 1
+    set send::pending(.w) [list $::id $mail {} $encrypt 1]
+    set send::draft_of(.w) ""
+    send::transmit .w $::id $mail
+    after 300 {set ::go 1}
+    vwait ::go
 }
-for {set i 0} {$i < 100 && ![file exists $received]} {incr i} {
-    after 100
+proc drafts {} { return [glob -nocomplain -directory $::drafts_dir *] }
+proc copies {} { return [glob -nocomplain -directory $::sent_dir *] }
+proc clean {} { file delete {*}[drafts] {*}[copies] }
+proc alive {} {
+    set pid [string trim [read_bytes [file join $::home pid]]]
+    return [expr {![catch {exec kill -0 $pid 2>/dev/null}]}]
 }
-expect "Beenden beim Senden: Mail vollständig" \
-    [expr {[file exists $received] && [read_bytes $received] eq [mail 3000000]}] 1
+# Reads a little, then hangs. The second process keeps the pipe open, like
+# a waiting secret-tool: cancelling must not wait for it.
+fake_msmtp "echo \$\$ > '$home/pid'\nsleep 5 &\nhead -c 5000 >/dev/null\nsleep 5"
+foreach {what window} {"" 1 ", Fenster schon geschlossen" 0} {
+    set mail [mail 3000000]
+    begin $mail
+    expect "Abbrechen$what: wird gesendet" [list [send::active] [alive]] {.w 1}
+    set start [clock milliseconds]
+    expect "  abgebrochen" [send::cancel_all] 1
+    expect "  sofort" [expr {[clock milliseconds] - $start < 1500}] 1
+    expect "  msmtp beendet" [alive] 0
+    expect "  Entwurf vollständig" [expr {[read_bytes [lindex [drafts] 0]] eq $mail}] 1
+    expect "  nichts in Gesendet" [copies] {}
+    expect "  nichts mehr aktiv" [send::active] {}
+    if {$window} {
+        expect "  Fenster wieder frei" $busy 0
+    }
+    clean
+}
+set window 1
+begin [mail 200000] 1
+expect "Abbrechen mit Verschlüsseln" [send::cancel_all] 1
+expect "  kein Entwurf" [drafts] {}
+# The drafts folder is missing: the user must see it, KielMail stays open
+begin [mail 200000]
+rename drafts::store_mail store_mail_real
+proc drafts::store_mail {args} { error "Platte voll" }
+expect "Entwurf nicht möglich: nicht beenden" [send::cancel_all] 0
+expect "  Meldung" [string match "*Platte voll" $message] 1
+rename drafts::store_mail {}
+rename store_mail_real drafts::store_mail
+
+# msmtp has just finished when the user cancels: the mail is out
+fake_msmtp "cat > '$received'"
+set mail [mail 1000]
+set send::pending(.w) [list $id $mail {} 0 1]
+set send::draft_of(.w) ""
+send::transmit .w $id $mail
+while {[chan pending output [lindex $send::process(.w) 0]] > 0 || [info exists mime::feeds([lindex $send::process(.w) 0],data)]} {
+    update                     ;# hand over the mail, but do not see the end
+    fileevent [lindex $send::process(.w) 0] readable {}
+}
+after 500                      ;# no event loop here
+expect "schon verschickt: kein Abbruch" [send::cancel_all] 1
+expect "  Kopie in Gesendet" [llength [copies]] 1
+expect "  kein Entwurf" [drafts] {}
+clean
+
+# "Wait": quit after success, stay open after an error
+proc wait_quit {} {
+    set send::quit_waiting 1
+    set guard [after 5000 {set ::done timeout}]
+    while {$::done eq ""} {
+        vwait ::done
+    }
+    after cancel $guard
+    after 100 {set ::go 1}
+    vwait ::go
+    return $::quit
+}
+fake_msmtp "sleep 1\ncat > '$received'"
+begin [mail 200000]
+expect "Warten: beendet nach dem Versand" [wait_quit] 1
+expect "  Kopie in Gesendet" [llength [copies]] 1
+clean
+fake_msmtp "sleep 1\nexit 69"
+begin [mail 200000]
+expect "Warten: Fehler, bleibt offen" [wait_quit] 0
+expect "  Entwurf" [llength [drafts]] 1
+clean
+
+# Cancelled while gpg still signs: its late result must not send the mail
+set ::sent_anyway 0
+rename send::transmit transmit_real
+proc send::transmit {args} { set ::sent_anyway 1 }
+set send::pending(.w) [list $id [mail 1000] {} 0 7]
+expect "Abbrechen beim Signieren" [send::cancel_all] 1
+send::signed .w 7 $id {} {} {ok 1 signature x micalg pgp-sha256}
+send::encrypted .w 7 $id {} {ok 1 data x}
+# The same window sends again: the result of the first try does not count
+set send::pending(.w) [list $id [mail 1000] {} 0 8]
+send::signed .w 7 $id {} {} {ok 1 signature x micalg pgp-sha256}
+expect "  spätes Ergebnis wird nicht gesendet" $sent_anyway 0
+send::forget .w
+clean
 
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

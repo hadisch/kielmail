@@ -480,6 +480,16 @@
 ::msgcat::mcset de "The mail was sent. This account has no sent folder, so no copy was kept." "Die Mail wurde gesendet. Das Konto hat keinen Gesendet-Ordner, daher wurde keine Kopie behalten."
 ::msgcat::mcset de "The mail was sent." "Die Mail wurde gesendet."
 ::msgcat::mcset de "Sending the mail …" "Die Mail wird gesendet …"
+::msgcat::mcset de "A mail is still being sent. Wait until it is sent, or cancel sending?" "Eine Mail wird noch gesendet. Warten, bis sie verschickt ist, oder das Senden abbrechen?"
+::msgcat::mcset de "\"Cancel sending\" puts the mail into the drafts. If it was nearly finished, it may still arrive." "„Senden abbrechen“ legt die Mail in die Entwürfe. War das Senden fast fertig, kann sie trotzdem ankommen."
+::msgcat::mcset de "A mail to be encrypted is not saved as a draft." "Eine Mail, die verschlüsselt werden soll, wird nicht als Entwurf gespeichert."
+::msgcat::mcset de "Wait, then quit" "Warten, dann beenden"
+::msgcat::mcset de "Cancel sending" "Senden abbrechen"
+::msgcat::mcset de "KielMail quits as soon as the mail is sent." "KielMail beendet sich, sobald die Mail verschickt ist."
+::msgcat::mcset de "Sending could not be cancelled." "Das Senden konnte nicht abgebrochen werden."
+::msgcat::mcset de "Sending was cancelled, but the mail could not be saved as a draft: %s" "Das Senden wurde abgebrochen, aber die Mail konnte nicht als Entwurf gespeichert werden: %s"
+::msgcat::mcset de "Sending was cancelled. The mail is in the drafts." "Das Senden wurde abgebrochen. Die Mail liegt in den Entwürfen."
+::msgcat::mcset de "Sending was cancelled." "Das Senden wurde abgebrochen."
 
 # --- Replies (lib/reply.tcl) ---
 ::msgcat::mcset de "%Y-%m-%d at %H:%M" "%d.%m.%Y um %H:%M"

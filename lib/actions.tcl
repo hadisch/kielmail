@@ -10,16 +10,19 @@ namespace eval action {}
 
 # Quit KielMail (Ctrl+Q, menu, closing the window)
 proc action::quit {} {
+    # A mail is on its way: wait for it, or cancel sending
+    if {[llength [send::active]] > 0 && ![send::ask_quit]} {
+        return
+    }
     # Open compose windows with unsaved text: ask; "Cancel" stops quitting
     if {![compose::close_all]} {
         return
     }
+    # "Send" was clicked while those questions were open
+    if {[llength [send::active]] > 0 && ![send::ask_quit]} {
+        return
+    }
     mainwindow::save_geometry            ;# size and column widths for next time
-    # A mail is still on its way to msmtp: this can take a moment, so the
-    # window disappears first
-    wm withdraw .
-    update idletasks
-    send::finish_all
     browser::cleanup                     ;# files written for the browser
     attach::cleanup                      ;# attachments copied for opening
     exteditor::cleanup                   ;# files for the external editor

@@ -10,16 +10,20 @@
 #
 # Usage:
 #   send::start <w>     ;# called by the button "Send" of the window w
-#   send::finish_all    ;# when quitting: msmtp gets the rest of the mail
+#   send::active        ;# the windows whose mail is being sent right now
+#   send::ask_quit      ;# when quitting meanwhile: wait or cancel?
 
 namespace eval send {
     variable output            ;# output(<w>) = what msmtp wrote so far
     array set output {}
     variable counter 0         ;# for unique file names in the sent folder
-    variable pending           ;# pending(<w>) = {id mail fields encrypt} while sending
+    variable pending           ;# pending(<w>) = {id mail fields encrypt job} while sending
     array set pending {}
-    variable running           ;# running(<channel>) = 1 while msmtp runs
-    array set running {}
+    variable job 0             ;# number of the last mail; tells an old result of gpg
+    variable process           ;# process(<w>) = {channel mail} while msmtp runs
+    array set process {}
+    variable quit_answer ""    ;# answer in the question when quitting
+    variable quit_waiting 0    ;# 1 = quit as soon as everything is sent
 }
 
 # --- Checking the recipients ------------------------------------------------------------
@@ -135,8 +139,17 @@ proc send::start {w} {
             return
         }
     }
+    # From here on the window waits, the program goes on. Building takes a
+    # moment with large attachments; a second click must not send twice.
+    busy $w 1
     # Build the mail (lib/outgoing.tcl); errors come translated
-    if {[catch {outgoing::build $fields} mail]} {
+    set problem [catch {outgoing::build $fields} mail]
+    if {![winfo exists $w]} {
+        return                           ;# closed meanwhile: discarded
+    }
+    if {$problem} {
+        busy $w 0
+        mainwindow::status ""
         tk_messageBox -parent $w -icon error -title [mc "Send"] -message $mail
         return
     }
@@ -151,39 +164,52 @@ proc send::start {w} {
     # fails, exactly this goes into the drafts, with its attachments.
     # (Copies of forwarded attachments are deleted when the window closes.)
     variable pending
-    set pending($w) [list $id $mail $fields [compose::wants_encrypting $w]]
+    variable job
+    incr job
+    set pending($w) [list $id $mail $fields [compose::wants_encrypting $w] $job]
 
-    # The window waits, the program goes on
-    busy $w 1
     if {$plan ne ""} {
         mainwindow::status [mc "Encrypting the mail …"]
         lassign [outgoing::split_entity $mail] outer entity
         set sign_key [expr {[compose::wants_signing $w] ? [accounts::get $id gpg_key] : ""}]
         gpg::encrypt [string map {\n \r\n} $entity] [dict get $plan recipients] \
-            [dict get $plan hidden] $sign_key [list send::encrypted $w $id $outer]
+            [dict get $plan hidden] $sign_key [list send::encrypted $w $job $id $outer]
         return
     }
     if {[compose::wants_signing $w]} {
         mainwindow::status [mc "Signing the mail …"]
         lassign [outgoing::split_entity $mail] outer entity
         gpg::sign [string map {\n \r\n} $entity] [accounts::get $id gpg_key] \
-            [list send::signed $w $id $outer $entity]
+            [list send::signed $w $job $id $outer $entity]
         return
     }
     transmit $w $id $mail
 }
 
-# gpg has signed the mail (or not). If the window was closed in the
-# meantime, the mail was discarded: then nothing is sent.
-proc send::signed {w id outer entity result} {
+# 1 if this mail is still to be sent. Not if sending was cancelled while
+# gpg was busy, and not if the window was closed: then it was discarded.
+proc send::still_wanted {w number} {
+    variable pending
+    if {![info exists pending($w)] || [lindex $pending($w) 4] != $number} {
+        return 0
+    }
     if {![winfo exists $w]} {
         forget $w
+        return 0
+    }
+    return 1
+}
+
+# gpg has signed the mail (or not)
+proc send::signed {w number id outer entity result} {
+    if {![still_wanted $w $number]} {
         return
     }
     if {![dict get $result ok]} {
         forget $w
         busy $w 0
         mainwindow::status ""
+        ended 0
         tk_messageBox -parent $w -icon error -title [mc "Send"] \
             -message [mc "The mail could not be signed."] -detail [dict get $result error]
         return
@@ -192,17 +218,16 @@ proc send::signed {w id outer entity result} {
         [dict get $result signature] [dict get $result micalg]]
 }
 
-# gpg has encrypted the mail (or not). As with signing: if the window was
-# closed in the meantime, nothing is sent.
-proc send::encrypted {w id outer result} {
-    if {![winfo exists $w]} {
-        forget $w
+# gpg has encrypted the mail (or not)
+proc send::encrypted {w number id outer result} {
+    if {![still_wanted $w $number]} {
         return
     }
     if {![dict get $result ok]} {
         forget $w
         busy $w 0
         mainwindow::status ""
+        ended 0
         tk_messageBox -parent $w -icon error -title [mc "Send"] \
             -message [mc "The mail could not be encrypted."] -detail [dict get $result error]
         return
@@ -288,9 +313,9 @@ proc send::transmit {w id mail} {
         return
     }
     variable output
-    variable running
+    variable process
     set output($w) ""
-    set running($fd) 1
+    set process($w) [list $fd $mail]
     # In the background: the window stays usable during a long upload. And
     # if msmtp ends before it has read everything (no network), that is
     # no error here; on_output sees its exit code and its message.
@@ -298,26 +323,16 @@ proc send::transmit {w id mail} {
     fileevent $fd readable [list send::on_output $fd $w $id $mail]
 }
 
-# KielMail is quitting: hand over what msmtp has not got yet. Otherwise it
-# would take the early end for the end of the mail and could send only a
-# part of it. This waits until msmtp has read everything.
-proc send::finish_all {} {
-    variable running
-    foreach fd [array names running] {
-        mime::finish_input $fd
-    }
-}
-
 # msmtp wrote something, or ended
 proc send::on_output {fd w id mail} {
     variable output
-    variable running
+    variable process
     append output($w) [read $fd]
     if {![eof $fd]} {
         return
     }
     mime::stop_input $fd                 ;# msmtp may end before reading everything
-    unset -nocomplain running($fd)
+    unset -nocomplain process($w)
     # Blocking again, so that close reports the exit status of msmtp
     fconfigure $fd -blocking 1
     set failed [catch {close $fd}]
@@ -376,6 +391,7 @@ proc send::sent {w id mail} {
         convlist::show $convlist::id $convlist::folder
     }
     mailops::sync_soon $id
+    ended 1
 }
 
 # The copy of a sent mail: a new file in cur/ of the sent folder, already
@@ -406,28 +422,197 @@ proc send::write_mail {dir name mail} {
 # msmtp is shown untranslated (section 10). No outbox, no second try.
 proc send::failed {w text} {
     variable pending
-    variable draft_of
     mainwindow::status [mc "The mail could not be sent."] error
     set parent [expr {[winfo exists $w] ? $w : "."}]
     set message [mc "The mail could not be sent."]
     if {[info exists pending($w)]} {
-        lassign $pending($w) id mail fields encrypt
-        set old [expr {[info exists draft_of($w)] ? $draft_of($w) : ""}]
-        if {$encrypt} {
-            set message [mc "Sending failed. The mail was not saved as a draft, because it is to be encrypted."]
-        } elseif {[catch {drafts::store_mail $id $mail $old} reference]} {
-            # The old draft stays: store_mail deletes it only after success
-            set message [mc "Sending failed. The mail could not be saved as a draft either: %s" $reference]
-        } else {
-            if {[winfo exists $w]} {
-                compose::draft_stored $w $reference $fields
-            }
-            set message [mc "Sending failed. The mail is in the drafts."]
+        lassign [keep_as_draft $w] result problem
+        switch $result {
+            saved     { set message [mc "Sending failed. The mail is in the drafts."] }
+            encrypted { set message [mc "Sending failed. The mail was not saved as a draft, because it is to be encrypted."] }
+            error     { set message [mc "Sending failed. The mail could not be saved as a draft either: %s" $problem] }
         }
     }
     forget $w
+    ended 0
     tk_messageBox -parent $parent -icon error -title [mc "Send"] \
         -message $message -detail $text
+}
+
+# Put the mail of window w into the drafts, as it was when "Send" was
+# clicked. It replaces the window's draft. Returns a list of two: saved,
+# encrypted (nothing saved, see DESIGN.md) or error, and the error text.
+proc send::keep_as_draft {w} {
+    variable pending
+    variable draft_of
+    lassign $pending($w) id mail fields encrypt
+    if {$encrypt} {
+        return [list encrypted ""]
+    }
+    set old [expr {[info exists draft_of($w)] ? $draft_of($w) : ""}]
+    if {[catch {drafts::store_mail $id $mail $old} reference]} {
+        # The old draft stays: store_mail deletes it only after success
+        return [list error $reference]
+    }
+    if {[winfo exists $w]} {
+        compose::draft_stored $w $reference $fields
+    }
+    return [list saved ""]
+}
+
+# --- Quitting while a mail is being sent (DESIGN.md, section 8) -----------------
+
+# The windows whose mail is on its way: msmtp runs, or gpg still works for
+# it. If the window was closed while gpg works, the mail was discarded.
+proc send::active {} {
+    variable pending
+    variable process
+    set result {}
+    foreach w [lsort -dictionary [array names pending]] {
+        if {[info exists process($w)] || [winfo exists $w]} {
+            lappend result $w
+        }
+    }
+    return $result
+}
+
+# A mail is out (ok = 1) or could not be sent (ok = 0). Goes on with
+# quitting if that waits for it; after an error KielMail stays open.
+proc send::ended {ok} {
+    variable quit_answer
+    variable quit_waiting
+    if {$ok && [llength [active]] > 0} {
+        return                           ;# another one is still on its way
+    }
+    if {[winfo exists .sendquit]} {
+        # The question is open and no longer needed
+        destroy .sendquit
+        set quit_answer [expr {$ok ? "sent" : "failed"}]
+    } elseif {$quit_waiting && $ok} {
+        after idle action::quit
+    }
+    set quit_waiting 0
+}
+
+# Ask whether to wait or to cancel. Returns 1 if KielMail can quit now
+# (cancelled, or sent in the meantime), 0 if it must stay open. After
+# "Wait" it quits by itself once the mail is out (send::ended).
+proc send::ask_quit {} {
+    variable quit_answer
+    variable quit_waiting
+    variable pending
+    set d .sendquit
+    if {[winfo exists $d]} {
+        raise $d                         ;# already asking
+        return 0
+    }
+    set quit_waiting 0
+    set quit_answer ""
+    set note [mc "\"Cancel sending\" puts the mail into the drafts. If it was nearly finished, it may still arrive."]
+    foreach w [active] {
+        if {[lindex $pending($w) 3]} {
+            append note "\n\n" [mc "A mail to be encrypted is not saved as a draft."]
+            break
+        }
+    }
+    toplevel $d -background [theme::color bg]
+    wm withdraw $d
+    wm title $d [mc "Quit KielMail"]
+    wm protocol $d WM_DELETE_WINDOW {set ::send::quit_answer wait}
+    ttk::frame $d.f -padding 14
+    pack $d.f -fill both -expand 1
+    ttk::label $d.f.l -font boldfont -wraplength 460 -justify left \
+        -text [mc "A mail is still being sent. Wait until it is sent, or cancel sending?"]
+    ttk::label $d.f.note -wraplength 460 -justify left -text $note
+    ttk::button $d.f.wait -text [mc "Wait, then quit"] \
+        -command {set ::send::quit_answer wait}
+    ttk::button $d.f.cancel -text [mc "Cancel sending"] \
+        -command {set ::send::quit_answer cancel}
+    grid $d.f.l - - -sticky w
+    grid $d.f.note - - -sticky w -pady {8 14}
+    grid x $d.f.wait $d.f.cancel -sticky e -padx {6 0}
+    grid columnconfigure $d.f 0 -weight 1
+    # Enter presses the button that has the focus; "Wait" at the start
+    bind $d <Return> {catch {[focus] invoke}}
+    bind $d <Escape> {set ::send::quit_answer wait}
+    # In the middle of the screen: the main window may be in the tray
+    ::tk::PlaceWindow $d
+    raise $d
+    focus $d.f.wait
+    catch {grab $d}                      ;# fails if it is not visible yet
+    # Wait here for a button, or until the mail is out (send::ended)
+    if {$quit_answer eq ""} {
+        vwait ::send::quit_answer
+    }
+    destroy $d
+    switch $quit_answer {
+        sent   { return 1 }
+        failed { return 0 }
+        cancel { return [cancel_all] }
+    }
+    # "Wait": perhaps it was sent at the same moment
+    if {[llength [active]] == 0} {
+        return 1
+    }
+    set quit_waiting 1
+    mainwindow::status [mc "KielMail quits as soon as the mail is sent."]
+    return 0
+}
+
+# Cancel everything that is being sent. Returns 1 if no mail got lost.
+proc send::cancel_all {} {
+    set fine 1
+    foreach w [active] {
+        if {![cancel $w]} {
+            set fine 0
+        }
+    }
+    return $fine
+}
+
+# Cancel one mail: stop msmtp and put the mail into the drafts. Returns 0
+# if that failed; the user has seen why, and KielMail stays open.
+proc send::cancel {w} {
+    variable pending
+    variable process
+    variable output
+    if {[info exists process($w)]} {
+        lassign $process($w) fd mail
+        # KILL: msmtp must not go on and take the part it has for a whole
+        # mail. It has no files or settings that could be damaged.
+        if {[catch {exec kill -KILL {*}[pid $fd] 2>@1} problem]} {
+            tk_messageBox -parent . -icon error -title [mc "Cancel sending"] \
+                -message [mc "Sending could not be cancelled."] -detail $problem
+            return 0
+        }
+        mime::stop_input $fd
+        fileevent $fd readable {}
+        unset process($w)
+        unset -nocomplain output($w)
+        # close waits for msmtp and reports how it ended. No error: it had
+        # finished before we stopped it, so the mail is out.
+        fconfigure $fd -blocking 1
+        if {![catch {close $fd}]} {
+            sent $w [lindex $pending($w) 0] $mail
+            return 1
+        }
+    }
+    if {[winfo exists $w]} {
+        busy $w 0
+    }
+    lassign [keep_as_draft $w] result problem
+    forget $w
+    if {$result eq "error"} {
+        tk_messageBox -parent . -icon error -title [mc "Cancel sending"] \
+            -message [mc "Sending was cancelled, but the mail could not be saved as a draft: %s" $problem]
+        return 0
+    }
+    if {$result eq "saved"} {
+        mainwindow::status [mc "Sending was cancelled. The mail is in the drafts."]
+    } else {
+        mainwindow::status [mc "Sending was cancelled."]
+    }
+    return 1
 }
 
 # While msmtp runs: watch cursor, buttons disabled, a note in the title
