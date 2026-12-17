@@ -265,6 +265,7 @@
 ::msgcat::mcset de "The key or the signature has expired." "Der Schlüssel oder die Signatur ist abgelaufen."
 ::msgcat::mcset de "The key does not contain the address of the sender." "Der Schlüssel enthält die Adresse des Absenders nicht."
 ::msgcat::mcset de "The key has not been confirmed." "Der Schlüssel wurde nicht bestätigt."
+::msgcat::mcset de "The key is confirmed, but not for the address of the sender." "Der Schlüssel ist bestätigt, aber nicht für die Adresse des Absenders."
 ::msgcat::mcset de "The key is confirmed and belongs to the sender." "Der Schlüssel ist bestätigt und gehört zum Absender."
 ::msgcat::mcset de "The mail is not built like a signed mail. Parts of it may not be signed." "Die Mail ist nicht wie eine signierte Mail aufgebaut. Teile davon sind vielleicht nicht signiert."
 

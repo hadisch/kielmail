@@ -133,14 +133,48 @@ expect "normale Mail ist nicht signiert" [gpg::is_signed $plain] 0
 set smime [write "From: a@example.org\nContent-Type: multipart/signed; protocol=\"application/pkcs7-signature\"; boundary=x\n\n--x--\n"]
 expect "S/MIME wird nicht geprüft" [gpg::is_signed $smime] 0
 
+# --- Only a confirmed address counts, not the whole key ---
+# Alice confirms Mia's key. Afterwards Mia writes the address of someone
+# else into it, and Alice gets the new version of the key.
+proc give_alice {dir address} {
+    set ::env(GNUPGHOME) $dir
+    set public [exec gpg --batch --armor --export $address 2>/dev/null]
+    set ::env(GNUPGHOME) $::alice
+    exec gpg --batch --quiet --import << $public 2>/dev/null
+}
+set mia [make_key mia mia@example.org]
+set mia_fpr [first_fingerprint]
+give_alice $mia mia@example.org
+exec gpg --batch --quiet --yes --quick-lsign-key $mia_fpr 2>/dev/null
+set by_mia [sign $mia $canonical]
+expect "bestätigter Kontakt" [state [mail "mia@example.org" $part $by_mia]] good
+set env(GNUPGHOME) $mia
+foreach uid {"Bank <bank@example.org>" "Mia neu <mia@example.org>"} {
+    exec gpg --batch --quiet --passphrase "" --quick-add-uid $mia_fpr $uid 2>/dev/null
+}
+give_alice $mia mia@example.org
+set by_mia [sign $mia $canonical]
+set result [gpg::verify [write [mail "Bank <bank@example.org>" $part $by_mia]]]
+expect "fremde Adresse selbst eingetragen" [dict get $result state] unconfirmed
+expect "  Grund" [dict get $result reason] \
+    "Der Schlüssel ist bestätigt, aber nicht für die Adresse des Absenders."
+# One confirmed entry with the address is enough, whatever the order
+expect "  eigene Adresse weiter gültig" [state [mail "mia@example.org" $part $by_mia]] good
+foreach key [gpg::public_keys] {
+    if {[dict get $key fingerprint] eq $mia_fpr} {
+        expect "  beim Verschlüsseln" [list [dict get $key addresses mia@example.org] \
+            [dict get $key addresses bank@example.org]] {1 0}
+    }
+}
+
 # Rare answers of gpg, without having to build such keys
 set fpr ABCDABCDABCDABCDABCDABCDABCDABCDABCDABCD
 proc st {args} { return [lmap line $args {string cat "\[GNUPG:\] " $line}] }
 set valid "VALIDSIG $fpr 2026-01-01 1 0 4 0 22 10 00 $fpr"
-expect "widerrufen" [dict get [gpg::evaluate [st "REVKEYSIG 1 x" $valid] a@example.org a@example.org] state] bad
-expect "abgelaufen" [dict get [gpg::evaluate [st "EXPKEYSIG 1 x" $valid TRUST_ULTIMATE] a@example.org a@example.org] state] unconfirmed
-expect "keine Antwort" [dict get [gpg::evaluate {} a@example.org a@example.org] state] bad
-expect "GOODSIG ohne VALIDSIG" [dict get [gpg::evaluate [st "GOODSIG 1 x" TRUST_ULTIMATE] a@example.org a@example.org] state] bad
+expect "widerrufen" [dict get [gpg::evaluate [st "REVKEYSIG 1 x" $valid] a@example.org {a@example.org 1}] state] bad
+expect "abgelaufen" [dict get [gpg::evaluate [st "EXPKEYSIG 1 x" $valid TRUST_ULTIMATE] a@example.org {a@example.org 1}] state] unconfirmed
+expect "keine Antwort" [dict get [gpg::evaluate {} a@example.org {a@example.org 1}] state] bad
+expect "GOODSIG ohne VALIDSIG" [dict get [gpg::evaluate [st "GOODSIG 1 x" TRUST_ULTIMATE] a@example.org {a@example.org 1}] state] bad
 
 # --- Several signatures in one mail ---
 # Each one is judged alone. Otherwise the confirmed key of one signature
@@ -188,7 +222,7 @@ expect "Fingerabdruck der gültigen Signatur" [dict get $result fingerprint] $al
 set fpr2 1234123412341234123412341234123412341234
 expect "zwei Signaturen ohne Trennung" [dict get [gpg::evaluate [st \
     "GOODSIG 1 a" $valid TRUST_ULTIMATE "GOODSIG 2 b" "VALIDSIG $fpr2 2026-01-01 1 0 4 0 22 10 00 $fpr2" TRUST_UNDEFINED] \
-    b@example.org b@example.org] state] bad
+    b@example.org {b@example.org 1}] state] bad
 
 # --- Decrypting ---
 
@@ -344,7 +378,7 @@ expect "große Mail signiert" [dict get $result ok] 1
 set result [wait_for gpg::encrypt $big [list [string repeat 0 40]] {} ""]
 expect "unbekannter Schlüssel: Fehler statt Hänger" [dict get $result ok] 0
 
-foreach dir [list $alice $bob $carol $both] {
+foreach dir [list $alice $bob $carol $mia $both] {
     set ::env(GNUPGHOME) $dir
     catch {exec gpgconf --kill all}
 }

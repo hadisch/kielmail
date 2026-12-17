@@ -220,7 +220,7 @@ proc gpg::split_signatures {status} {
 # The result for ONE signature from its status lines (no window, no
 # program: easy to test).
 #   from  the sender's address ("" if there is not exactly one)
-#   keys  the addresses in the key that signed
+#   keys  the addresses in the key that signed (dict address -> confirmed)
 proc gpg::evaluate {status from keys} {
     set words [dict create]              ;# keyword -> its arguments
     set verdicts 0                       ;# gpg writes one of these per signature
@@ -272,7 +272,8 @@ proc gpg::evaluate {status from keys} {
         dict set result reason [mc "The signature could not be checked."]
         return $result
     }
-    if {$from eq "" || [string tolower $from] ni $keys} {
+    set from [string tolower $from]
+    if {$from eq "" || ![dict exists $keys $from]} {
         dict set result reason [mc "The key does not contain the address of the sender."]
         return $result
     }
@@ -280,12 +281,43 @@ proc gpg::evaluate {status from keys} {
         dict set result reason [mc "The key has not been confirmed."]
         return $result
     }
+    # TRUST_... is about the best entry in the key. The owner of a key can
+    # add any address to it later, so the one of the sender must count.
+    if {![dict get $keys $from]} {
+        dict set result reason [mc "The key is confirmed, but not for the address of the sender."]
+        return $result
+    }
     dict set result state good
     dict set result reason [mc "The key is confirmed and belongs to the sender."]
     return $result
 }
 
-# The addresses in a key, in lower case; revoked or expired ones do not count
+# Take the address from a "uid" line of gpg (split into fields) into a
+# dict: address in lower case -> 1 if this entry of the key is confirmed.
+# Revoked and expired entries do not count.
+proc gpg::add_address {name fields} {
+    upvar 1 $name addresses
+    if {[lindex $fields 1] in {r e}} {
+        return
+    }
+    # "\x3a" stands for a colon in this format
+    set uid [string map {\\x3a :} [lindex $fields 9]]
+    if {![regexp {<([^<>]+)>\s*$} $uid -> address]} {
+        if {![accounts::valid_address $uid]} {
+            return
+        }
+        set address $uid                 ;# only an address, without a name
+    }
+    set address [string tolower $address]
+    # f = fully, u = ultimately trusted. The same address can be there
+    # twice: one confirmed entry is enough.
+    set confirmed [expr {[lindex $fields 1] in {f u}}]
+    if {![dict exists $addresses $address] || $confirmed} {
+        dict set addresses $address $confirmed
+    }
+}
+
+# The addresses in a key, as a dict: see add_address
 proc gpg::key_addresses {fingerprint} {
     if {![regexp {^[0-9A-Fa-f]{40,64}$} $fingerprint]} {
         return {}
@@ -297,15 +329,8 @@ proc gpg::key_addresses {fingerprint} {
     set result {}
     foreach line [split $output \n] {
         set fields [split $line :]
-        if {[lindex $fields 0] ne "uid" || [lindex $fields 1] in {r e}} {
-            continue
-        }
-        # "\x3a" stands for a colon in this format
-        set uid [string map {\\x3a :} [lindex $fields 9]]
-        if {[regexp {<([^<>]+)>\s*$} $uid -> address]} {
-            lappend result [string tolower $address]
-        } elseif {[accounts::valid_address $uid]} {
-            lappend result [string tolower $uid]
+        if {[lindex $fields 0] eq "uid"} {
+            add_address result $fields
         }
     }
     return $result
@@ -631,19 +656,10 @@ proc gpg::public_keys {} {
                 }
             }
             uid {
-                if {$key eq "" || [lindex $f 1] in {r e}} {
-                    continue
-                }
-                set uid [string map {\\x3a :} [lindex $f 9]]
-                set address ""
-                if {![regexp {<([^<>]+)>\s*$} $uid -> address]
-                        && [accounts::valid_address $uid]} {
-                    set address $uid
-                }
-                if {$address ne ""} {
-                    # f = fully, u = ultimately trusted
-                    dict set key addresses [string tolower $address] \
-                        [expr {[lindex $f 1] in {f u}}]
+                if {$key ne ""} {
+                    set addresses [dict get $key addresses]
+                    add_address addresses $f
+                    dict set key addresses $addresses
                 }
             }
         }

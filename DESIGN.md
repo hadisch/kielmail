@@ -209,10 +209,12 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
   im Text) wird unverändert als Text angezeigt und nicht geprüft, weil sich
   dort unsignierter Text leicht als signiert ausgeben lässt. Kein S/MIME.
 - **Abzeichen der Signatur:**
-  - **Signatur gültig:** Signatur stimmt, Schlüssel ist bestätigt und enthält
-    die Absenderadresse.
+  - **Signatur gültig:** Signatur stimmt, und der Schlüssel ist genau für die
+    Absenderadresse bestätigt. Ein anderer bestätigter Eintrag im Schlüssel
+    reicht nicht, denn der Besitzer kann jederzeit fremde Adressen eintragen.
   - **gültig, Schlüssel nicht bestätigt:** Signatur stimmt, aber der Schlüssel
-    ist nicht bestätigt, abgelaufen oder gehört nicht zur Absenderadresse.
+    ist nicht (oder nicht für diese Adresse) bestätigt, abgelaufen oder enthält
+    die Absenderadresse nicht.
     Der Tooltip nennt den Grund und den Fingerabdruck.
   - **Signatur ungültig:** Mail verändert, Schlüssel widerrufen oder Aufbau
     der Mail nicht eindeutig (z. B. weitere, unsignierte Teile).
