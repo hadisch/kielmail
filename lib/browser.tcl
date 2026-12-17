@@ -1,7 +1,7 @@
 # KielMail - show the HTML part of a mail in the web browser
 # (DESIGN.md, section 5, "Open in browser")
 #
-#   mshow -t        finds the first text/html part
+#   message::part_list   finds the first text/html part
 #   mshow -r -O     the part with its header lines: for the charset
 #   mshow -O        the part, decoded (base64, quoted-printable)
 #   xdg-open        opens the file in the default browser
@@ -27,12 +27,9 @@ namespace eval browser {
 }
 
 # Number of the first text/html part of a mail, or "" if it has none.
-# mshow -t prints lines like "    2: text/html size=216".
+# The lines look like "    2: text/html size=216" (message::part_list).
 proc browser::html_part {file} {
-    if {[catch {exec -ignorestderr mshow -t $file} text]} {
-        return ""
-    }
-    foreach line [split $text \n] {
+    foreach line [split [message::part_list $file] \n] {
         if {[regexp {^\s*([0-9]+): text/html\M} $line -> part]} {
             return $part
         }

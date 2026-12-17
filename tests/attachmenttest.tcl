@@ -13,7 +13,7 @@ file mkdir $home
 set env(HOME) $home
 
 # The modules this test needs, in the same order as in kielmail.tcl
-foreach module {settings i18n keyring accounts syscheck toolconf mime folders message threads mailops reply send folderops attach cardview} {
+foreach module {settings i18n keyring accounts syscheck toolconf mime folders message threads mailops reply send folderops attach cardview browser} {
     source -encoding utf-8 [file join $root lib $module.tcl]
 }
 i18n::init [file join $root msgs] de
@@ -84,6 +84,41 @@ foreach name {
     expect "nicht zu öffnen: $name" [attach::is_risky [attach::safe_name $found]] 1
 }
 expect "pdf bleibt erlaubt" [attach::is_risky "Übersicht.pdf"] 0
+
+# --- A line break in a name must not add or hide an attachment ---
+# Encoded text that looks like a line of "mshow -t"
+proc fake {number} {
+    return "x%22%0A%20%20%20%20${number}:%20text/html%20size=5%20name=%22falsch.txt"
+}
+set real "x\"\n    %d: text/html size=5 name=\"falsch.txt"
+# number: what the forged line claims to be; the real attachments are 3 and 4
+foreach number {3 4 5 9} {
+    set one "filename*=UTF-8''[fake $number]"
+    expect "falsche Nummer $number, letzter Anhang" [names [mail [part {filename="plan.pdf"}] [part $one]]] \
+        [list {3 plan.pdf} [list 4 [string map {\n " "} [format $real $number]]]]
+    expect "falsche Nummer $number, erster Anhang" [names [mail [part $one] [part {filename="plan.pdf"}]]] \
+        [list [list 3 [string map {\n " "} [format $real $number]]] {4 plan.pdf}]
+}
+expect "wie =0A kodiert" [names [mail [part {filename="=?UTF-8?Q?x=22=0A__9:_text/html_size=3D5_name=3D=22y?="}] [part {filename="plan.pdf"}]]] \
+    {{3 {x"   9: text/html size=5 name="y}} {4 plan.pdf}}
+expect "nur ein Umbruch" [names [mail [part "filename*=UTF-8''plan%0D%0A.pdf"]]] {{3 {plan .pdf}}}
+set file [mail [part "filename*=UTF-8''[fake 9]"] [part {filename="plan.pdf"}]]
+expect "richtiger Inhalt" [exec mshow -O $file 4] "Inhalt 2"
+expect "kein falscher HTML-Teil" [browser::html_part $file] ""
+expect "Größe" [dict get [lindex [message::attachments $file] 0] size] [dict get [lindex [message::attachments $file] 1] size]
+# CRLF in the file, and an attachment inside of an attached mail
+set file [mail [part "filename*=UTF-8''a%0Ab.pdf"] \
+    "Content-Type: message/rfc822\n\nSubject: innen\nContent-Type: application/pdf; name=\"innen.pdf\"" [part {filename="c.pdf"}]]
+set bytes [string map {\n \r\n} [read_bytes $file]]
+set fd [open $file wb]; puts -nonewline $fd $bytes; close $fd
+expect "CRLF, Mail in der Mail" [names $file] {{3 {a b.pdf}} {5 innen.pdf} {6 c.pdf}}
+# Many parts: never hang for long
+set blocks [lrepeat 1000 [part "filename*=UTF-8''a%0Ab.pdf"]]
+set file [mail {*}$blocks]
+set start [clock milliseconds]
+set count [llength [message::attachments $file]]
+set time [expr {[clock milliseconds] - $start}]
+expect "1000 Anhänge mit Umbruch: höchstens 3 s ($time ms, $count gezeigt)" [expr {$time < 3000}] 1
 
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

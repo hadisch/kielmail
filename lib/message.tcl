@@ -159,8 +159,7 @@ proc message::plain_body {plain} {
 
 # The attachments of a decrypted mail, like message::attachments
 proc message::plain_attachments {plain} {
-    set bytes [mime::feed [list mshow -B -t -] $plain]
-    return [parse_attachments [encoding convertfrom utf-8 $bytes]]
+    return [parse_attachments [part_list "" $plain]]
 }
 
 # The text from mshow without its notes
@@ -188,13 +187,10 @@ proc message::clean_body {text} {
 #   -> "--- --- 3: text/plain size=18"
 # The rest of a marker differs (charset=, render=), so it is not compared.
 proc message::part_markers {file} {
-    if {[catch {exec -ignorestderr mshow -t $file} text]} {
-        return {}
-    }
-    return [markers_of $text]
+    return [markers_of [part_list $file]]
 }
 
-# The same from the list of parts of "mshow -t"
+# The same from the list of parts (part_list)
 proc message::markers_of {text} {
     set result {}
     foreach line [split $text \n] {
@@ -230,7 +226,7 @@ proc message::marker_of {line markers} {
 proc message::own_text {file {keep_start 0} {plain ""}} {
     if {$plain ne ""} {
         set text [encoding convertfrom utf-8 [mime::feed [list mshow -n -h "" -] $plain]]
-        set markers [markers_of [encoding convertfrom utf-8 [mime::feed [list mshow -t -] $plain]]]
+        set markers [markers_of [part_list "" $plain]]
     } else {
         if {[catch {exec -ignorestderr mshow -n -h "" $file} text]} {
             return ""
@@ -269,21 +265,101 @@ proc message::has_html {file} {
     return [regexp {\mtext/html\M} $text]
 }
 
-# Attachments: parts with a file name. mshow -t prints lines like
+# --- The list of parts ---
+
+# The parts of a mail, one per line, as "mshow -t" prints them:
 #   "    3: application/pdf size=8 name="plan.pdf""
+# plain: the bytes of a decrypted mail, instead of the file.
+#
 # -B also decodes names like "=?UTF-8?Q?...?=". The standard does not allow
 # them here, but Outlook and Gmail write them. Undecoded, the name would
 # also hide the type of the file from attach::is_risky.
+#
+# An encoded name can contain line breaks, and mshow prints them as they
+# are. Then a name can look like a line of its own, for a part that does
+# not exist. So the list is checked, and read part by part if it is odd.
+proc message::part_list {file {plain ""}} {
+    if {$plain ne ""} {
+        set text [encoding convertfrom utf-8 [mime::feed [list mshow -B -t -] $plain]]
+    } elseif {[catch {exec -ignorestderr mshow -B -t $file} text]} {
+        return ""
+    }
+    # The first line is the name of the file
+    set lines [lrange [split [string trimright $text \n] \n] 1 end]
+    # A list without names has nothing a stranger could have written
+    if {[string first { name="} $text] < 0 || [list_is_sound $lines $file $plain]} {
+        return [join $lines \n]
+    }
+    return [join [lmap part [parts_one_by_one $file $plain] {
+        lassign $part number type size name
+        # Keep the indentation: it shows how deep the part is nested
+        set indent "  "
+        regexp -line "^( +)$number: " $text -> indent
+        string cat "$indent$number: $type size=$size" \
+            [expr {$name eq "" ? "" : " name=\"$name\""}]
+    }] \n]
+}
+
+# 1 if every line is a part: the numbers are 1, 2, 3 ... without a gap, and
+# the last one exists. A forged line in between would use up a number, one
+# at the end would be a part too many.
+proc message::list_is_sound {lines file plain} {
+    set number 0
+    foreach line $lines {
+        incr number
+        if {![regexp {^ +([0-9]+): \S+ size=[0-9]+( name=".*")?$} $line -> found]
+                || $found ne $number} {
+            return 0
+        }
+    }
+    if {$plain ne ""} {
+        mime::feed [list mshow -r -O - $number] $plain
+        return [expr {!$mime::failed}]
+    }
+    return [expr {![catch {exec mshow -r -O $file $number >/dev/null 2>/dev/null}]}]
+}
+
+# Read every part alone (mshow -r -O) and list it as if it was a mail of
+# its own. Then the list has only one line, and all the rest of it belongs
+# to the name. Returns a list of {number type size name}.
+proc message::parts_one_by_one {file plain} {
+    set result {}
+    # Slower, so there is a limit: nobody sends 200 parts with such names
+    for {set number 1} {$number <= 200} {incr number} {
+        if {$plain ne ""} {
+            set raw [mime::feed [list mshow -r -O - $number] $plain]
+            if {$mime::failed} {
+                break                    ;# no more parts
+            }
+            set text [encoding convertfrom utf-8 [mime::feed [list mshow -B -t -] $raw]]
+        } elseif {[catch {exec mshow -r -O $file $number 2>/dev/null \
+                | mshow -B -t - 2>/dev/null} text]} {
+            break
+        }
+        if {![regexp {^[^\n]*\n +1: (\S+) size=([0-9]+)(.*)$} $text -> type size rest]} {
+            continue
+        }
+        # A part that contains others lists them on the next lines
+        if {[string match -nocase multipart/* $type] || [string equal -nocase $type message/rfc822]} {
+            set rest [lindex [split $rest \n] 0]
+        }
+        set name ""
+        regexp {^ name="(.*)"\s*$} $rest -> name
+        # Line breaks and other control characters become spaces
+        regsub -all {[[:cntrl:]]+} $name " " name
+        lappend result [list $number $type $size $name]
+    }
+    return $result
+}
+
+# Attachments: parts with a file name.
 # Returns a list of dicts with the keys part (number for mshow -O),
 # type, size (bytes) and name.
 proc message::attachments {file} {
-    if {[catch {exec -ignorestderr mshow -B -t $file} text]} {
-        return {}
-    }
-    return [parse_attachments $text]
+    return [parse_attachments [part_list $file]]
 }
 
-# The attachments from the list of parts of "mshow -t"
+# The attachments from the list of parts (part_list)
 proc message::parse_attachments {text} {
     set result {}
     foreach line [split $text \n] {

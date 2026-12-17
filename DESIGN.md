@@ -177,6 +177,10 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
 - **Dateinamen werden bereinigt:** nur der letzte Teil (kein Pfad, kein
   `../`), ohne Steuerzeichen, ohne führende Punkte oder Leerzeichen;
   leer bleibt „Anhang“.
+- **Liste der Teile** (`mshow -t`): Ein Name kann kodierte Zeilenumbrüche
+  enthalten und so einen Teil vortäuschen, den es nicht gibt. KielMail prüft
+  deshalb, ob die Nummern lückenlos sind und der letzte Teil existiert.
+  Stimmt das nicht, liest es jeden Teil einzeln (höchstens 200).
 - Herausgeschrieben mit `mshow -O <mail> <teil>`. Zum Öffnen landen die
   Dateien unter `~/.cache/kielmail/attachments/` (nur für den Nutzer
   lesbar) und werden beim Beenden gelöscht.
