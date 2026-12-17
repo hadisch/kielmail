@@ -45,6 +45,11 @@ proc attach::safe_name {name} {
 # 1 if the file type could start a program (DESIGN.md: only save these)
 proc attach::is_risky {name} {
     variable risky
+    # Still encoded ("=?...?="), e.g. with an unknown charset: the real
+    # type cannot be seen
+    if {[string match {*\?=} $name]} {
+        return 1
+    }
     set extension [string tolower [string trimleft [file extension $name] .]]
     return [expr {$extension in $risky}]
 }

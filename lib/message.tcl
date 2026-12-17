@@ -159,7 +159,7 @@ proc message::plain_body {plain} {
 
 # The attachments of a decrypted mail, like message::attachments
 proc message::plain_attachments {plain} {
-    set bytes [mime::feed [list mshow -t -] $plain]
+    set bytes [mime::feed [list mshow -B -t -] $plain]
     return [parse_attachments [encoding convertfrom utf-8 $bytes]]
 }
 
@@ -271,10 +271,13 @@ proc message::has_html {file} {
 
 # Attachments: parts with a file name. mshow -t prints lines like
 #   "    3: application/pdf size=8 name="plan.pdf""
+# -B also decodes names like "=?UTF-8?Q?...?=". The standard does not allow
+# them here, but Outlook and Gmail write them. Undecoded, the name would
+# also hide the type of the file from attach::is_risky.
 # Returns a list of dicts with the keys part (number for mshow -O),
 # type, size (bytes) and name.
 proc message::attachments {file} {
-    if {[catch {exec -ignorestderr mshow -t $file} text]} {
+    if {[catch {exec -ignorestderr mshow -B -t $file} text]} {
         return {}
     }
     return [parse_attachments $text]

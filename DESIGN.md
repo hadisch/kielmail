@@ -167,7 +167,9 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
   Programm (`xdg-open`); **Rechtsklick**: „Öffnen“, „Speichern unter …“.
 - **Ausführbare Dateitypen** (z. B. `.desktop`, `.sh`, `.exe`, `.bat`,
   `.jar`, `.py`, `.AppImage`, `.run`, `.deb`) werden **nie geöffnet**,
-  nur gespeichert; ein Klick zeigt einen kurzen Hinweis.
+  nur gespeichert; ein Klick zeigt einen kurzen Hinweis. Das gilt auch für
+  Namen, die sich nicht dekodieren lassen (`=?…?=` mit unbekanntem
+  Zeichensatz): Ihr Typ ist nicht erkennbar.
 - **Datei → Anhänge speichern …** speichert alle Anhänge aller Mails
   der gewählten Unterhaltung in einen gewählten Ordner. Gleiche Namen
   bekommen „ (2)“, „ (3)“ … angehängt; vorhandene Dateien werden nie
