@@ -7,6 +7,8 @@
 #
 # Row ids:  account:<id>          one row per account
 #           f:<id>:<folder name>  one row per folder, e.g. f:privat:INBOX/Kiel
+# The tree takes a LIST of rows for the selection: always [list $row], as
+# folder names may contain spaces or braces, e.g. "Gesendete Elemente".
 #
 # Usage:
 #   foldertree::fill        ;# at start, after a fetch, after "Edit accounts"
@@ -54,7 +56,7 @@ proc foldertree::fill {} {
         }
         foreach row $selected {
             if {[$tv exists $row]} {
-                $tv selection set $row
+                $tv selection set [list $row]
             }
         }
     }
@@ -279,7 +281,7 @@ proc foldertree::context_menu {tv x y rootx rooty} {
     } elseif {![regexp {^f:([^:]+):(.*)$} $row -> id name]} {
         return
     }
-    $tv selection set $row
+    $tv selection set [list $row]
     set shown [$tv item $row -text]
 
     set m .left.menu
@@ -336,7 +338,7 @@ proc foldertree::change_folder {} {
         convlist::end_search
         return
     }
-    .left.tv selection set $row
+    .left.tv selection set [list $row]
     .left.tv see $row                    ;# also opens the rows above it
 }
 
@@ -350,7 +352,7 @@ proc foldertree::select_start {} {
     set standard [folders::standard $id]
     if {[dict exists $standard inbox]} {
         set row f:$id:[dict get $standard inbox]
-        .left.tv selection set $row
+        .left.tv selection set [list $row]
         .left.tv see $row
     }
 }
