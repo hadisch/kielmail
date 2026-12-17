@@ -265,6 +265,7 @@
 ::msgcat::mcset es "The key or the signature has expired." "La clave o la firma ha caducado."
 ::msgcat::mcset es "The key does not contain the address of the sender." "La clave no contiene la dirección del remitente."
 ::msgcat::mcset es "The key has not been confirmed." "La clave no ha sido confirmada."
+::msgcat::mcset es "The key is confirmed, but not for the address of the sender." "La clave está confirmada, pero no para la dirección del remitente."
 ::msgcat::mcset es "The key is confirmed and belongs to the sender." "La clave está confirmada y pertenece al remitente."
 ::msgcat::mcset es "The mail is not built like a signed mail. Parts of it may not be signed." "El correo no tiene la estructura de un correo firmado. Puede que partes de él no estén firmadas."
 
@@ -381,6 +382,7 @@
 
 # --- Actions on conversations (lib/convops.tcl) ---
 ::msgcat::mcset es "The conversation is already in the archive." "La conversación ya está en el archivo."
+::msgcat::mcset es "This mail is already in the archive." "Este correo ya está en el archivo."
 ::msgcat::mcset es "Archive the selected conversation?" "¿Archivar la conversación seleccionada?"
 ::msgcat::mcset es "Archive the %d selected conversations?" "¿Archivar las %d conversaciones seleccionadas?"
 ::msgcat::mcset es "The action failed: %s" "La acción ha fallado: %s"
@@ -402,6 +404,7 @@
 ::msgcat::mcset es "Open in browser with images" "Abrir en el navegador con imágenes"
 ::msgcat::mcset es "This message has no HTML part." "Este mensaje no tiene parte HTML."
 ::msgcat::mcset es "The message could not be opened in the browser: %s" "No se pudo abrir el mensaje en el navegador: %s"
+::msgcat::mcset es "Unknown charset: %s" "Juego de caracteres desconocido: %s"
 ::msgcat::mcset es "This message is only available as HTML." "Este mensaje solo está disponible en HTML."
 ::msgcat::mcset es "with images" "con imágenes"
 
@@ -479,6 +482,16 @@
 ::msgcat::mcset es "The mail was sent. This account has no sent folder, so no copy was kept." "El correo se envió. Esta cuenta no tiene carpeta de enviados, así que no se ha guardado ninguna copia."
 ::msgcat::mcset es "The mail was sent." "El correo se ha enviado."
 ::msgcat::mcset es "Sending the mail …" "Enviando el correo …"
+::msgcat::mcset es "A mail is still being sent. Wait until it is sent, or cancel sending?" "Todavía se está enviando un correo. ¿Esperar a que se envíe o cancelar el envío?"
+::msgcat::mcset es "\"Cancel sending\" puts the mail into the drafts. If it was nearly finished, it may still arrive." "«Cancelar el envío» guarda el correo en los borradores. Si el envío casi había terminado, es posible que llegue de todos modos."
+::msgcat::mcset es "A mail to be encrypted is not saved as a draft." "Un correo que se va a cifrar no se guarda como borrador."
+::msgcat::mcset es "Wait, then quit" "Esperar y salir"
+::msgcat::mcset es "Cancel sending" "Cancelar el envío"
+::msgcat::mcset es "KielMail quits as soon as the mail is sent." "KielMail se cerrará en cuanto se envíe el correo."
+::msgcat::mcset es "Sending could not be cancelled." "No se pudo cancelar el envío."
+::msgcat::mcset es "Sending was cancelled, but the mail could not be saved as a draft: %s" "Se canceló el envío, pero el correo no se pudo guardar como borrador: %s"
+::msgcat::mcset es "Sending was cancelled. The mail is in the drafts." "Se canceló el envío. El correo está en los borradores."
+::msgcat::mcset es "Sending was cancelled." "Se canceló el envío."
 
 # --- Replies (lib/reply.tcl) ---
 ::msgcat::mcset es "%Y-%m-%d at %H:%M" "%d/%m/%Y a las %H:%M"
@@ -525,6 +538,12 @@
 ::msgcat::mcset es "The desktop did not accept the setting." "El escritorio no aceptó la configuración."
 ::msgcat::mcset es "This mailto link is not valid." "Este enlace mailto no es válido."
 ::msgcat::mcset es "These files were not attached: %s" "Estos archivos no se adjuntaron: %s"
+::msgcat::mcset es "The files from the link were not attached." "Los archivos del enlace no se adjuntaron."
+::msgcat::mcset es "Attach files?" "¿Adjuntar archivos?"
+::msgcat::mcset es "A link wants to attach files from your computer to a new mail. Number of files: %d" "Un enlace quiere adjuntar archivos de su ordenador a un correo nuevo. Número de archivos: %d"
+::msgcat::mcset es "Only agree if you have just chosen these files yourself, for example in the file manager. Web pages can offer such links, too." "Acepte solo si acaba de elegir usted mismo estos archivos, por ejemplo en el gestor de archivos. Las páginas web también pueden contener enlaces así."
+::msgcat::mcset es "Attach these files" "Adjuntar"
+::msgcat::mcset es "Do not attach" "No adjuntar"
 ::msgcat::mcset es "Attachments" "Adjuntos"
 ::msgcat::mcset es "Ask above:" "Preguntar a partir de:"
 ::msgcat::mcset es "MB" "MB"

@@ -265,6 +265,7 @@
 ::msgcat::mcset it "The key or the signature has expired." "La chiave o la firma è scaduta."
 ::msgcat::mcset it "The key does not contain the address of the sender." "La chiave non contiene l’indirizzo del mittente."
 ::msgcat::mcset it "The key has not been confirmed." "La chiave non è stata confermata."
+::msgcat::mcset it "The key is confirmed, but not for the address of the sender." "La chiave è confermata, ma non per l’indirizzo del mittente."
 ::msgcat::mcset it "The key is confirmed and belongs to the sender." "La chiave è confermata e appartiene al mittente."
 ::msgcat::mcset it "The mail is not built like a signed mail. Parts of it may not be signed." "Il messaggio non è strutturato come un messaggio firmato. Alcune parti potrebbero non essere firmate."
 
@@ -381,6 +382,7 @@
 
 # --- Actions on conversations (lib/convops.tcl) ---
 ::msgcat::mcset it "The conversation is already in the archive." "La conversazione è già nell’archivio."
+::msgcat::mcset it "This mail is already in the archive." "Questo messaggio è già nell’archivio."
 ::msgcat::mcset it "Archive the selected conversation?" "Archiviare la conversazione selezionata?"
 ::msgcat::mcset it "Archive the %d selected conversations?" "Archiviare le %d conversazioni selezionate?"
 ::msgcat::mcset it "The action failed: %s" "L’azione non è riuscita: %s"
@@ -402,6 +404,7 @@
 ::msgcat::mcset it "Open in browser with images" "Apri nel browser con le immagini"
 ::msgcat::mcset it "This message has no HTML part." "Questo messaggio non ha una parte HTML."
 ::msgcat::mcset it "The message could not be opened in the browser: %s" "Impossibile aprire il messaggio nel browser: %s"
+::msgcat::mcset it "Unknown charset: %s" "Set di caratteri sconosciuto: %s"
 ::msgcat::mcset it "This message is only available as HTML." "Questo messaggio è disponibile solo in HTML."
 ::msgcat::mcset it "with images" "con le immagini"
 
@@ -479,6 +482,16 @@
 ::msgcat::mcset it "The mail was sent. This account has no sent folder, so no copy was kept." "Il messaggio è stato inviato. Questo account non ha una cartella della posta inviata, quindi non è stata conservata alcuna copia."
 ::msgcat::mcset it "The mail was sent." "Il messaggio è stato inviato."
 ::msgcat::mcset it "Sending the mail …" "Invio del messaggio …"
+::msgcat::mcset it "A mail is still being sent. Wait until it is sent, or cancel sending?" "Un messaggio è ancora in fase di invio. Attendere la fine dell’invio o annullarlo?"
+::msgcat::mcset it "\"Cancel sending\" puts the mail into the drafts. If it was nearly finished, it may still arrive." "«Annulla l’invio» mette il messaggio nelle bozze. Se l’invio era quasi terminato, il messaggio potrebbe arrivare comunque."
+::msgcat::mcset it "A mail to be encrypted is not saved as a draft." "Un messaggio da cifrare non viene salvato come bozza."
+::msgcat::mcset it "Wait, then quit" "Attendi, poi esci"
+::msgcat::mcset it "Cancel sending" "Annulla l’invio"
+::msgcat::mcset it "KielMail quits as soon as the mail is sent." "KielMail si chiuderà appena il messaggio sarà inviato."
+::msgcat::mcset it "Sending could not be cancelled." "Impossibile annullare l’invio."
+::msgcat::mcset it "Sending was cancelled, but the mail could not be saved as a draft: %s" "L’invio è stato annullato, ma non è stato possibile salvare il messaggio come bozza: %s"
+::msgcat::mcset it "Sending was cancelled. The mail is in the drafts." "L’invio è stato annullato. Il messaggio si trova nelle bozze."
+::msgcat::mcset it "Sending was cancelled." "L’invio è stato annullato."
 
 # --- Replies (lib/reply.tcl) ---
 ::msgcat::mcset it "%Y-%m-%d at %H:%M" "%d/%m/%Y alle %H:%M"
@@ -525,6 +538,12 @@
 ::msgcat::mcset it "The desktop did not accept the setting." "Il desktop non ha accettato l’impostazione."
 ::msgcat::mcset it "This mailto link is not valid." "Questo collegamento mailto non è valido."
 ::msgcat::mcset it "These files were not attached: %s" "Questi file non sono stati allegati: %s"
+::msgcat::mcset it "The files from the link were not attached." "I file del link non sono stati allegati."
+::msgcat::mcset it "Attach files?" "Allegare i file?"
+::msgcat::mcset it "A link wants to attach files from your computer to a new mail. Number of files: %d" "Un link vuole allegare file di questo computer a un nuovo messaggio. Numero di file: %d"
+::msgcat::mcset it "Only agree if you have just chosen these files yourself, for example in the file manager. Web pages can offer such links, too." "Accettare solo se questi file sono stati appena scelti di persona, per esempio nel gestore di file. Anche le pagine web possono contenere link di questo tipo."
+::msgcat::mcset it "Attach these files" "Allega"
+::msgcat::mcset it "Do not attach" "Non allegare"
 ::msgcat::mcset it "Attachments" "Allegati"
 ::msgcat::mcset it "Ask above:" "Chiedi oltre:"
 ::msgcat::mcset it "MB" "MB"

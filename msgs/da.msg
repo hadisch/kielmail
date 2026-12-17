@@ -265,6 +265,7 @@
 ::msgcat::mcset da "The key or the signature has expired." "Nøglen eller signaturen er udløbet."
 ::msgcat::mcset da "The key does not contain the address of the sender." "Nøglen indeholder ikke afsenderens adresse."
 ::msgcat::mcset da "The key has not been confirmed." "Nøglen er ikke bekræftet."
+::msgcat::mcset da "The key is confirmed, but not for the address of the sender." "Nøglen er bekræftet, men ikke for afsenderens adresse."
 ::msgcat::mcset da "The key is confirmed and belongs to the sender." "Nøglen er bekræftet og tilhører afsenderen."
 ::msgcat::mcset da "The mail is not built like a signed mail. Parts of it may not be signed." "Mailen er ikke opbygget som en signeret mail. Dele af den er måske ikke signeret."
 
@@ -381,6 +382,7 @@
 
 # --- Actions on conversations (lib/convops.tcl) ---
 ::msgcat::mcset da "The conversation is already in the archive." "Samtalen er allerede i arkivet."
+::msgcat::mcset da "This mail is already in the archive." "Denne mail er allerede i arkivet."
 ::msgcat::mcset da "Archive the selected conversation?" "Arkivér den valgte samtale?"
 ::msgcat::mcset da "Archive the %d selected conversations?" "Arkivér de %d valgte samtaler?"
 ::msgcat::mcset da "The action failed: %s" "Handlingen mislykkedes: %s"
@@ -402,6 +404,7 @@
 ::msgcat::mcset da "Open in browser with images" "Åbn i browser med billeder"
 ::msgcat::mcset da "This message has no HTML part." "Denne besked har ingen HTML-del."
 ::msgcat::mcset da "The message could not be opened in the browser: %s" "Beskeden kunne ikke åbnes i browseren: %s"
+::msgcat::mcset da "Unknown charset: %s" "Ukendt tegnsæt: %s"
 ::msgcat::mcset da "This message is only available as HTML." "Denne besked findes kun som HTML."
 ::msgcat::mcset da "with images" "med billeder"
 
@@ -479,6 +482,16 @@
 ::msgcat::mcset da "The mail was sent. This account has no sent folder, so no copy was kept." "Mailen blev sendt. Denne konto har ingen mappe til sendt post, så der er ikke gemt nogen kopi."
 ::msgcat::mcset da "The mail was sent." "Mailen blev sendt."
 ::msgcat::mcset da "Sending the mail …" "Sender mailen …"
+::msgcat::mcset da "A mail is still being sent. Wait until it is sent, or cancel sending?" "En mail er stadig ved at blive sendt. Vil du vente, til den er sendt, eller annullere afsendelsen?"
+::msgcat::mcset da "\"Cancel sending\" puts the mail into the drafts. If it was nearly finished, it may still arrive." "“Annullér afsendelsen” lægger mailen i kladderne. Hvis den næsten var sendt, kan den stadig nå frem."
+::msgcat::mcset da "A mail to be encrypted is not saved as a draft." "En mail, der skal krypteres, gemmes ikke som kladde."
+::msgcat::mcset da "Wait, then quit" "Vent, og afslut så"
+::msgcat::mcset da "Cancel sending" "Annullér afsendelsen"
+::msgcat::mcset da "KielMail quits as soon as the mail is sent." "KielMail afslutter, så snart mailen er sendt."
+::msgcat::mcset da "Sending could not be cancelled." "Afsendelsen kunne ikke annulleres."
+::msgcat::mcset da "Sending was cancelled, but the mail could not be saved as a draft: %s" "Afsendelsen blev annulleret, men mailen kunne ikke gemmes som kladde: %s"
+::msgcat::mcset da "Sending was cancelled. The mail is in the drafts." "Afsendelsen blev annulleret. Mailen ligger i kladderne."
+::msgcat::mcset da "Sending was cancelled." "Afsendelsen blev annulleret."
 
 # --- Replies (lib/reply.tcl) ---
 ::msgcat::mcset da "%Y-%m-%d at %H:%M" "%d.%m.%Y kl. %H:%M"
@@ -525,6 +538,12 @@
 ::msgcat::mcset da "The desktop did not accept the setting." "Skrivebordet accepterede ikke indstillingen."
 ::msgcat::mcset da "This mailto link is not valid." "Dette mailto-link er ikke gyldigt."
 ::msgcat::mcset da "These files were not attached: %s" "Disse filer blev ikke vedhæftet: %s"
+::msgcat::mcset da "The files from the link were not attached." "Filerne fra linket blev ikke vedhæftet."
+::msgcat::mcset da "Attach files?" "Vedhæft filer?"
+::msgcat::mcset da "A link wants to attach files from your computer to a new mail. Number of files: %d" "Et link vil vedhæfte filer fra din computer til en ny mail. Antal filer: %d"
+::msgcat::mcset da "Only agree if you have just chosen these files yourself, for example in the file manager. Web pages can offer such links, too." "Sig kun ja, hvis du selv lige har valgt disse filer, for eksempel i filhåndteringen. Også websider kan indeholde sådanne links."
+::msgcat::mcset da "Attach these files" "Vedhæft"
+::msgcat::mcset da "Do not attach" "Vedhæft ikke"
 ::msgcat::mcset da "Attachments" "Vedhæftede filer"
 ::msgcat::mcset da "Ask above:" "Spørg over:"
 ::msgcat::mcset da "MB" "MB"

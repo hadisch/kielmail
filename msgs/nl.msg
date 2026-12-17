@@ -265,6 +265,7 @@
 ::msgcat::mcset nl "The key or the signature has expired." "De sleutel of de handtekening is verlopen."
 ::msgcat::mcset nl "The key does not contain the address of the sender." "De sleutel bevat het adres van de afzender niet."
 ::msgcat::mcset nl "The key has not been confirmed." "De sleutel is niet bevestigd."
+::msgcat::mcset nl "The key is confirmed, but not for the address of the sender." "De sleutel is bevestigd, maar niet voor het adres van de afzender."
 ::msgcat::mcset nl "The key is confirmed and belongs to the sender." "De sleutel is bevestigd en hoort bij de afzender."
 ::msgcat::mcset nl "The mail is not built like a signed mail. Parts of it may not be signed." "De mail is niet opgebouwd als een ondertekende mail. Delen ervan zijn mogelijk niet ondertekend."
 
@@ -381,6 +382,7 @@
 
 # --- Actions on conversations (lib/convops.tcl) ---
 ::msgcat::mcset nl "The conversation is already in the archive." "Het gesprek staat al in het archief."
+::msgcat::mcset nl "This mail is already in the archive." "Deze mail staat al in het archief."
 ::msgcat::mcset nl "Archive the selected conversation?" "Het gekozen gesprek archiveren?"
 ::msgcat::mcset nl "Archive the %d selected conversations?" "De %d gekozen gesprekken archiveren?"
 ::msgcat::mcset nl "The action failed: %s" "De actie is mislukt: %s"
@@ -402,6 +404,7 @@
 ::msgcat::mcset nl "Open in browser with images" "In browser openen met afbeeldingen"
 ::msgcat::mcset nl "This message has no HTML part." "Dit bericht heeft geen HTML-deel."
 ::msgcat::mcset nl "The message could not be opened in the browser: %s" "Het bericht kon niet in de browser worden geopend: %s"
+::msgcat::mcset nl "Unknown charset: %s" "Onbekende tekenset: %s"
 ::msgcat::mcset nl "This message is only available as HTML." "Dit bericht is alleen als HTML beschikbaar."
 ::msgcat::mcset nl "with images" "met afbeeldingen"
 
@@ -479,6 +482,16 @@
 ::msgcat::mcset nl "The mail was sent. This account has no sent folder, so no copy was kept." "De mail is verstuurd. Dit account heeft geen map Verzonden, dus er is geen kopie bewaard."
 ::msgcat::mcset nl "The mail was sent." "De mail is verstuurd."
 ::msgcat::mcset nl "Sending the mail …" "Mail wordt verstuurd …"
+::msgcat::mcset nl "A mail is still being sent. Wait until it is sent, or cancel sending?" "Er wordt nog een mail verstuurd. Wachten tot die is verstuurd, of het verzenden annuleren?"
+::msgcat::mcset nl "\"Cancel sending\" puts the mail into the drafts. If it was nearly finished, it may still arrive." "“Verzenden annuleren” zet de mail bij de concepten. Was het verzenden bijna klaar, dan kan de mail toch aankomen."
+::msgcat::mcset nl "A mail to be encrypted is not saved as a draft." "Een mail die versleuteld moet worden, wordt niet als concept opgeslagen."
+::msgcat::mcset nl "Wait, then quit" "Wachten, dan afsluiten"
+::msgcat::mcset nl "Cancel sending" "Verzenden annuleren"
+::msgcat::mcset nl "KielMail quits as soon as the mail is sent." "KielMail wordt afgesloten zodra de mail is verstuurd."
+::msgcat::mcset nl "Sending could not be cancelled." "Het verzenden kon niet worden geannuleerd."
+::msgcat::mcset nl "Sending was cancelled, but the mail could not be saved as a draft: %s" "Het verzenden is geannuleerd, maar de mail kon niet als concept worden opgeslagen: %s"
+::msgcat::mcset nl "Sending was cancelled. The mail is in the drafts." "Het verzenden is geannuleerd. De mail staat bij de concepten."
+::msgcat::mcset nl "Sending was cancelled." "Het verzenden is geannuleerd."
 
 # --- Replies (lib/reply.tcl) ---
 ::msgcat::mcset nl "%Y-%m-%d at %H:%M" "%d-%m-%Y om %H:%M"
@@ -525,6 +538,12 @@
 ::msgcat::mcset nl "The desktop did not accept the setting." "De desktop heeft de instelling niet aanvaard."
 ::msgcat::mcset nl "This mailto link is not valid." "Deze mailto-link is niet geldig."
 ::msgcat::mcset nl "These files were not attached: %s" "Deze bestanden zijn niet bijgevoegd: %s"
+::msgcat::mcset nl "The files from the link were not attached." "De bestanden uit de link zijn niet bijgevoegd."
+::msgcat::mcset nl "Attach files?" "Bestanden bijvoegen?"
+::msgcat::mcset nl "A link wants to attach files from your computer to a new mail. Number of files: %d" "Een link wil bestanden van je computer bij een nieuwe mail voegen. Aantal bestanden: %d"
+::msgcat::mcset nl "Only agree if you have just chosen these files yourself, for example in the file manager. Web pages can offer such links, too." "Ga alleen akkoord als je deze bestanden net zelf hebt gekozen, bijvoorbeeld in bestandsbeheer. Ook webpagina’s kunnen zulke links bevatten."
+::msgcat::mcset nl "Attach these files" "Bijvoegen"
+::msgcat::mcset nl "Do not attach" "Niet bijvoegen"
 ::msgcat::mcset nl "Attachments" "Bijlagen"
 ::msgcat::mcset nl "Ask above:" "Vragen boven:"
 ::msgcat::mcset nl "MB" "MB"
