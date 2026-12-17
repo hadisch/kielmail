@@ -38,8 +38,37 @@ proc attach::safe_name {name} {
     if {$name eq ""} {
         set name [mc "Attachment"]
     }
-    # Most file systems allow 255 bytes; stay well below
-    return [string range $name 0 199]
+    # Most file systems allow 255 bytes; stay well below, " (2)" or ".eml"
+    # may follow. The ending stays: it says what type the file is, also
+    # for is_risky. A very long one is no real ending and is cut as well.
+    set extension [file extension $name]
+    if {[byte_length $extension] > 20} {
+        set extension ""
+    }
+    set root [string range $name 0 end-[string length $extension]]
+    if {[byte_length $name] > 200} {
+        set root [string trimright [cut_bytes $root [expr {200 - [byte_length $extension]}]]]
+    }
+    return $root$extension
+}
+
+# Length of a text in bytes, as in a file name: "ü" has two
+proc attach::byte_length {text} {
+    return [string length [encoding convertto utf-8 $text]]
+}
+
+# The beginning of a text, at most this many bytes, without cutting a
+# character in half
+proc attach::cut_bytes {text limit} {
+    set bytes [encoding convertto utf-8 $text]
+    if {[string length $bytes] <= $limit} {
+        return $text
+    }
+    # Bytes of the form 10xxxxxx continue the character before them
+    while {$limit > 0 && ([scan [string index $bytes $limit] %c] & 0xC0) == 0x80} {
+        incr limit -1
+    }
+    return [encoding convertfrom utf-8 [string range $bytes 0 $limit-1]]
 }
 
 # 1 if the file type could start a program (DESIGN.md: only save these)

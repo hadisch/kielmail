@@ -176,7 +176,8 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
   überschrieben.
 - **Dateinamen werden bereinigt:** nur der letzte Teil (kein Pfad, kein
   `../`), ohne Steuerzeichen, ohne führende Punkte oder Leerzeichen;
-  leer bleibt „Anhang“.
+  leer bleibt „Anhang“. Lange Namen werden auf 200 Bytes gekürzt, die
+  Endung bleibt dabei erhalten.
 - **Liste der Teile** (`mshow -t`): Ein Name kann kodierte Zeilenumbrüche
   enthalten und so einen Teil vortäuschen, den es nicht gibt. KielMail prüft
   deshalb, ob die Nummern lückenlos sind und der letzte Teil existiert.

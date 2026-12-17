@@ -120,6 +120,32 @@ set count [llength [message::attachments $file]]
 set time [expr {[clock milliseconds] - $start}]
 expect "1000 Anhänge mit Umbruch: höchstens 3 s ($time ms, $count gezeigt)" [expr {$time < 3000}] 1
 
+# --- Long names: counted in bytes, and the ending stays ---
+proc bytes {text} { return [string length [encoding convertto utf-8 $text]] }
+set smile [encoding convertfrom utf-8 [binary format H* f09f9880]]
+foreach {what name ending} [list \
+    "Umlaute" "[string repeat ü 250].pdf" .pdf \
+    "Emojis" "[string repeat $smile 100].pdf" .pdf \
+    "Emojis, ein Byte versetzt" "a[string repeat $smile 100].pdf" .pdf \
+    "ausführbar" "[string repeat a 300].desktop" .desktop \
+    "sehr lange Endung" "a.[string repeat ü 250]" "" \
+    "ohne Endung" [string repeat ü 250] ""] {
+    set safe [attach::safe_name $name]
+    expect "$what: höchstens 200 Bytes" [expr {[bytes $safe] <= 200}] 1
+    expect "  nicht unnötig kurz" [expr {[bytes $safe] >= 190}] 1
+    expect "  Endung" [string match "*$ending" $safe] 1
+    # The name must be usable, also with " (2)"; no half characters
+    close [open [attach::unique $home $safe] w]
+    set second [attach::unique $home $safe]
+    expect "  Datei lässt sich anlegen" [catch {close [open $second w]}] 0
+    expect "  keine halben Zeichen" [encoding convertfrom utf-8 [encoding convertto utf-8 $safe]] $safe
+    expect "  zweimal bereinigt ist gleich" [attach::safe_name $safe] $safe
+}
+expect "langer ausführbarer Name wird nicht geöffnet" \
+    [attach::is_risky [attach::safe_name "[string repeat a 300].desktop"]] 1
+expect "kurzer Name bleibt" [attach::safe_name "Übersicht 2026.pdf"] "Übersicht 2026.pdf"
+expect "genau 200 Bytes bleiben" [attach::safe_name "[string repeat ü 98].pdf"] "[string repeat ü 98].pdf"
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]
