@@ -140,7 +140,7 @@ proc foldertree::fill_account {id} {
     foreach pair [lsort -dictionary -index 0 $pairs] {
         set name [lindex $pair 1]
         # Other folders below the archive look like the years
-        if {$archive ne "" && [string match $archive/* $name]} {
+        if {$archive ne "" && [folders::below $name $archive]} {
             row $id $name img::year
         } else {
             row $id $name
@@ -176,7 +176,7 @@ proc foldertree::show_counts {id standard} {
             if {$total > 0} {
                 $tv set $row count $total
             }
-        } elseif {$name in $silent || ($archive ne "" && [string match $archive/* $name])} {
+        } elseif {$name in $silent || ($archive ne "" && [folders::below $name $archive])} {
             continue
         } elseif {$unread > 0} {
             $tv set $row count $unread

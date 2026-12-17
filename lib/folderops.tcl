@@ -48,7 +48,7 @@ proc folderops::top_parent {id} {
 # 1 if the folder has subfolders
 proc folderops::has_children {id name} {
     foreach other [folders::all $id] {
-        if {[string match $name/* $other]} {
+        if {[folders::below $other $name]} {
             return 1
         }
     }

@@ -10,6 +10,7 @@
 #   folders::standard <id>      ;# role -> folder name, e.g. {inbox INBOX sent Sent ...}
 #   folders::path <id> <name>   ;# full path of a folder on disk
 #   folders::counts <id>        ;# folder name -> {unread total}, with mblaze
+#   folders::below <name> <top> ;# 1 if a folder lies below another one
 
 namespace eval folders {
     # Order of the standard folders in the left column
@@ -63,6 +64,15 @@ namespace eval folders {
 # Full path of a folder on disk
 proc folders::path {id name} {
     return [file join [accounts::maildir $id] {*}[split $name /]]
+}
+
+# 1 if the folder lies below the folder top, at any level
+# ("INBOX/Vereine/Segeln" below "INBOX/Vereine"). Compared as plain text,
+# not with "string match": there, [ ] * ? in a name are wildcards, and
+# "[Gmail]/Archiv/2026" would not be found below "[Gmail]/Archiv".
+proc folders::below {name top} {
+    set start $top/
+    return [string equal -length [string length $start] $start $name]
 }
 
 # All mail folders of an account, sorted (A before A/B)

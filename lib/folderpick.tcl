@@ -22,7 +22,7 @@ proc folderpick::folder_label {name standard} {
         if {$name eq $folder} {
             return [foldertree::title $role]
         }
-        if {[string match $folder/* $name] && $role ne "inbox"} {
+        if {[folders::below $name $folder] && $role ne "inbox"} {
             return "[foldertree::title $role]/[string range $name [string length $folder]+1 end]"
         }
     }

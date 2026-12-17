@@ -136,7 +136,7 @@ proc convops::run {action id folder groups unread flagged index {target ""}} {
                 }
                 # Already in the archive (or one of its years): nothing to do
                 if {$archive ne "" && ([llength $files] == 0
-                        || $folder eq $archive || [string match $archive/* $folder])} {
+                        || $folder eq $archive || [folders::below $folder $archive])} {
                     mainwindow::status [mc "The conversation is already in the archive."]
                     return
                 }
