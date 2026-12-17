@@ -108,8 +108,9 @@ version, run the command once more.
 `kielmail mailto:…` opens a new message with recipients, subject and text
 from the link, also in a KielMail that is already running. Files can be
 attached with `kielmail --attach file …`; this is also how `xdg-email` and
-Thunar's “Send To → Mail Recipient” work. Hidden files (e.g. in `~/.ssh`)
-are never attached this way.
+Thunar's “Send To → Mail Recipient” work. KielMail shows the full paths and
+asks before it attaches anything, because web pages can offer such links, too.
+Hidden files (e.g. in `~/.ssh`) are never attached this way.
 
 ### Dependencies
 
@@ -284,8 +285,9 @@ Seit Version 0.14.0 meldet der Eintrag auch `mailto:` an. Wer ihn mit einer
 `kielmail mailto:…` öffnet eine neue Mail mit Empfängern, Betreff und Text aus
 dem Link, auch in einem schon laufenden KielMail. Dateien hängt
 `kielmail --attach Datei …` an; so arbeiten auch `xdg-email` und Thunars
-„Senden an → E-Mail-Empfänger“. Versteckte Dateien (z. B. in `~/.ssh`) werden
-auf diesem Weg nie angehängt.
+„Senden an → E-Mail-Empfänger“. KielMail zeigt die vollen Pfade und fragt,
+bevor es etwas anhängt, denn auch Webseiten können solche Links anbieten.
+Versteckte Dateien (z. B. in `~/.ssh`) werden auf diesem Weg nie angehängt.
 
 ### Abhängigkeiten
 

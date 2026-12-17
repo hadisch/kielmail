@@ -7,7 +7,8 @@
 #
 # A link from outside is data. It is only passed on as text. KielMail
 # takes To, Cc, Bcc, Subject, Body and attach= from it (RFC 6068); files
-# to attach must pass mailto::checked_file. Links in mails are handled by
+# to attach must pass mailto::checked_file, and the user must agree to
+# them (mailto::ask_files). Links in mails are handled by
 # links::mailto and give only To and Subject.
 #
 # The same pipe keeps KielMail to one instance: started without a link,
@@ -29,6 +30,9 @@ namespace eval mailto {
     variable max_length 4000            ;# bytes; fits into one atomic pipe write (4096)
     variable scheme x-scheme-handler/mailto
     variable entry kielmail.desktop
+    variable answer                     ;# answer(<dialog>) = attach or no
+    array set answer {}
+    variable dialogs 0                  ;# number of dialogs so far, for their names
 }
 
 # 1 if the text is a usable link: starts with mailto:, one line, not too long
@@ -304,6 +308,10 @@ proc mailto::open_link {link} {
         mainwindow::status [mc "This mailto link is not valid."] error
         return
     }
+    set id [links::account]
+    if {$id eq ""} {
+        return
+    }
     set fields [fields $link]
     # Only files that pass the check; the others are named afterwards
     set accepted {}
@@ -316,17 +324,104 @@ proc mailto::open_link {link} {
             lappend accepted $real
         }
     }
+    # Never attach anything without asking: the link may come from a web page
+    set declined [expr {[llength $accepted] > 0 && ![ask_files $accepted]}]
+    if {$declined} {
+        set accepted {}
+    }
     dict unset fields attach
     dict set fields attachments $accepted
-    set id [links::account]
-    if {$id eq ""} {
-        return
-    }
     set w [compose::open_window $id $fields]
     raise $w
-    if {[llength $refused] > 0} {
+    if {$declined} {
+        mainwindow::status [mc "The files from the link were not attached."]
+    } elseif {[llength $refused] > 0} {
         mainwindow::status [mc "These files were not attached: %s" [join $refused ", "]] error
     }
+}
+
+# Ask whether the files named in a link may be attached (DESIGN.md,
+# section 22). Shows every full path; the default is "no". Returns 1 or 0.
+# Not a tk_messageBox: a link can name hundreds of files, and then the
+# paths or the buttons would lie outside of the screen.
+proc mailto::ask_files {files} {
+    variable answer
+    variable dialogs
+    # A name and an answer of its own: another link may arrive while this
+    # question is open, and its answer must not count for both
+    set d .mailtofiles[incr dialogs]
+    set answer($d) ""
+    toplevel $d -background [theme::color bg]
+    wm withdraw $d
+    wm title $d [mc "Attach files?"]
+    wm protocol $d WM_DELETE_WINDOW [list set ::mailto::answer($d) no]
+    ttk::frame $d.f -padding 14
+    pack $d.f -fill both -expand 1
+    ttk::label $d.f.l -font boldfont -wraplength 520 -justify left \
+        -text [mc "A link wants to attach files from your computer to a new mail. Number of files: %d" [llength $files]]
+    # One path per line; long ones are wrapped, so nothing is cut off
+    ttk::frame $d.f.list
+    text $d.f.list.t -width 70 -height [expr {min(12, [llength $files] + 2)}] \
+        -wrap char -font TkDefaultFont -padx 8 -pady 6 \
+        -background [theme::color field] -foreground [theme::color fg] \
+        -borderwidth 0 -highlightthickness 1 \
+        -highlightbackground [theme::color border] -highlightcolor [theme::color border]
+    ttk::scrollbar $d.f.list.sb -orient vertical -command [list $d.f.list.t yview]
+    $d.f.list.t configure -yscrollcommand [list $d.f.list.sb set]
+    # The second line of a long path is indented
+    $d.f.list.t tag configure path -lmargin2 24
+    foreach file $files {
+        $d.f.list.t insert end [shown_path $file]\n path
+    }
+    $d.f.list.t delete end-1c
+    $d.f.list.t configure -state disabled
+    pack $d.f.list.sb -side right -fill y
+    pack $d.f.list.t -side left -fill both -expand 1
+    ttk::label $d.f.hint -wraplength 520 -justify left \
+        -text [mc "Only agree if you have just chosen these files yourself, for example in the file manager. Web pages can offer such links, too."]
+    ttk::button $d.f.yes -text [mc "Attach these files"] \
+        -command [list set ::mailto::answer($d) attach]
+    ttk::button $d.f.no -text [mc "Do not attach"] \
+        -command [list set ::mailto::answer($d) no]
+    grid $d.f.l - - -sticky w
+    grid $d.f.list - - -sticky nsew -pady 10
+    grid $d.f.hint - - -sticky w -pady {0 12}
+    grid x $d.f.yes $d.f.no -sticky e -padx {6 0}
+    grid columnconfigure $d.f 0 -weight 1
+    grid rowconfigure $d.f 1 -weight 1
+    # Enter presses the button that has the focus: "Do not attach" at first
+    bind $d <Return> {catch {[focus] invoke}}
+    bind $d <Escape> [list set ::mailto::answer($d) no]
+    # In the middle of the screen: the main window may be in the tray
+    ::tk::PlaceWindow $d
+    tkwait visibility $d
+    focus $d.f.no
+    grab $d
+    # Wait here until a button sets the answer
+    while {$answer($d) eq ""} {
+        vwait ::mailto::answer($d)
+    }
+    set result [expr {$answer($d) eq "attach"}]
+    unset answer($d)
+    grab release $d
+    destroy $d
+    return $result
+}
+
+# Open questions stay above the main window. Called by mainwindow::show;
+# behind it they could not be seen, and KielMail would seem to hang.
+proc mailto::raise_questions {} {
+    variable answer
+    foreach d [lsort -dictionary [array names answer]] {
+        raise $d
+    }
+}
+
+# A path for the question. Control characters and those that change the
+# direction of the text could make it look like another file: shown as "?"
+proc mailto::shown_path {path} {
+    regsub -all {[[:cntrl:]\u200b-\u200f\u2028-\u202e\u2066-\u2069]} $path ? path
+    return $path
 }
 
 # --- Default mail program -------------------------------------------------------

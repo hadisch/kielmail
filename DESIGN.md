@@ -1698,7 +1698,7 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
   unteilbares Schreiben in die Pipe), nur `mailto:`.
 - **Was aus einem Link von außen übernommen wird** (RFC 6068, von Dieter
   entschieden 16.12.2026): `to` (vor dem `?` und als Parameter), `cc`, `bcc`,
-  `subject`, `body` und `attach=` (so übergeben `xdg-email` und Thunars
+  `subject`, `body` und, nur nach Rückfrage, `attach=` (so übergeben `xdg-email` und Thunars
   „Senden an → E-Mail-Empfänger“ Dateien). Prozent-Kodierung wird aufgelöst,
   mehrere Empfänger und mehrfache Parameter werden zusammengefasst, `+` bleibt
   ein Pluszeichen. Betreff nur einzeilig und höchstens 200 Zeichen, im Text
@@ -1722,8 +1722,23 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
   - eine normale, lesbare Datei ist.
 
   Angehängt wird der echte Pfad. Abgelehnte Dateien nennt die Statuszeile
-  („Diese Dateien wurden nicht angehängt: …“), es gibt keinen Dialog. Die
-  Grenze für große Anhänge fragt erst beim Senden (Abschnitt 8).
+  („Diese Dateien wurden nicht angehängt: …“), für sie gibt es keinen Dialog.
+  Die Grenze für große Anhänge fragt erst beim Senden (Abschnitt 8).
+- **Rückfrage vor jedem Anhängen aus einem Link** (von Dieter entschieden
+  17.12.2026): Die Schutzregeln allein reichen nicht, denn eine Webseite kann
+  auch eine gewöhnliche Datei wie `~/Dokumente/Steuer.pdf` nennen, und im
+  Schreibfenster übersieht man sie leicht. Das ist eine bekannte Lücke
+  (CVE-2026-13324 bei Geary; „Mailto: Me Your Secrets“, 2020).
+  - Ein eigener Dialog erscheint, **bevor** das Schreibfenster aufgeht. Er
+    nennt die Anzahl und jede Datei mit ihrem **vollen, echten Pfad**. Lange
+    Pfade werden umbrochen, nie gekürzt; viele Dateien lassen sich scrollen.
+    Steuer- und Richtungszeichen im Pfad erscheinen als `?`.
+  - Voreinstellung ist **„Nicht anhängen“** (auch bei `Esc` und beim
+    Schließen). Die Mail öffnet sich dann ohne Anhang, die übrigen Teile des
+    Links bleiben, und die Statuszeile sagt es.
+  - Die Frage kommt auch bei `--attach` und Thunars „Senden an“, weil sich die
+    Wege nicht unterscheiden lassen. Es gibt keine Einstellung zum Abschalten.
+  - Jeder Link hat seine eigene Frage; eine Antwort gilt nie für einen zweiten.
 
 ### Start im Tray
 
@@ -1994,6 +2009,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Nach Updates suchen: nur auf Klick, Umleitung von `releases/latest`, Rückfrage vor dem Browser (Abschnitt 22)
 - [x] Tray unter Cinnamon: kein Symbol und kein Autostart, solange tktray höchstens 1.3.9 ist; Patch für tktray (Abschnitt 22)
 - [x] mailto von außen: An, Kopie, Blindkopie, Betreff, Text und `attach=` mit Schutzregeln, `--attach` (Abschnitt 22)
+- [x] Anhänge aus Links: immer eine Rückfrage mit den vollen Pfaden (Abschnitt 22)
 - [x] Fehlgeschlagenes Senden: Mail in die Entwürfe, Fenster bleibt offen, bei „Verschlüsseln“ kein Entwurf (Abschnitt 8)
 - [x] Weitere Absenderadressen: ein Feld je Konto, Wahl beim Antworten und Weiterleiten, Auswahl im Absenderfeld (Abschnitte 8 und 13)
 - [ ] Absender in der Karte: Enthält der **Name** eine fremde Adresse

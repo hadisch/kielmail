@@ -84,6 +84,37 @@ expect "fehlt" [mailto::checked_file [file join $folder fehlt.txt]] ""
 expect "/proc" [mailto::checked_file /proc/self/status] ""
 expect "fremder Rechner" [mailto::checked_file file://server/etc/hostname] ""
 
+# --- Opening a link: files are only attached after a question ---
+namespace eval links { proc account {} { return test } }
+namespace eval mainwindow { proc status {text args} { set ::status $text } }
+namespace eval compose { proc open_window {id fields} { set ::opened $fields; return .w } }
+proc raise {args} {}
+rename mailto::ask_files ask_files_real
+proc mailto::ask_files {files} { set ::asked $files; return $::reply }
+# Open a link; returns: files in the question, files attached
+proc open_files {reply link} {
+    set ::reply $reply
+    set ::asked "keine Frage"
+    set ::opened ""
+    set ::status ""
+    mailto::open_link $link
+    return [list $::asked [dict get $::opened attachments]]
+}
+set ok [file join $folder ok.txt]
+set hidden [file join $home .ssh id_test]
+expect "Anhang nach Ja" [open_files 1 "mailto:a@example.org?attach=$ok"] [list [list $real] [list $real]]
+expect "kein Anhang nach Nein" [open_files 0 "mailto:a@example.org?subject=x&attach=$ok"] [list [list $real] {}]
+expect "  Rest des Links bleibt" [list [dict get $opened to] [dict get $opened subject]] {a@example.org x}
+expect "  Statuszeile" $status "Die Dateien aus dem Link wurden nicht angehängt."
+expect "ohne Anhang keine Frage" [open_files 1 "mailto:a@example.org"] {{keine Frage} {}}
+expect "nur gesperrte Datei: keine Frage" [open_files 1 "mailto:a@example.org?attach=$hidden"] {{keine Frage} {}}
+expect "  Statuszeile" $status "Diese Dateien wurden nicht angehängt: id_test"
+expect "gesperrte Datei steht nicht in der Frage" \
+    [open_files 1 "mailto:a@example.org?attach=$hidden&attach=$ok"] [list [list $real] [list $real]]
+expect "nach --attach ebenso" [open_files 0 [mailto::link_from_args [list --attach $ok]]] [list [list $real] {}]
+# In the question a path takes one line and shows no hidden characters
+expect "Pfad in der Frage" [mailto::shown_path "/x/a\nb\u202etxt.exe"] "/x/a?b?txt.exe"
+
 # Write a menu entry below the given data folder
 proc write_entry {data lines} {
     file mkdir [file join $data applications]

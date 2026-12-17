@@ -272,6 +272,7 @@ proc mainwindow::show {} {
     variable shown
     wm deiconify .                       ;# undo "minimized" and "hidden"
     raise .                              ;# on top of other windows
+    mailto::raise_questions              ;# but not on top of these
     if {!$shown} {
         set shown 1
         restore_columns
