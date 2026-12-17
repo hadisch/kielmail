@@ -129,14 +129,12 @@ proc convops::run {action id folder groups unread flagged index {target ""}} {
     set code [catch {
         switch $action {
             archive {
-                set archive [expr {[dict exists $standard archive] ? [dict get $standard archive] : ""}]
                 # Search: mails already in the archive stay where they are
-                if {$folder eq "" && $archive ne ""} {
-                    set files [outside_archive $files $id $archive]
+                if {$folder eq "" && [dict exists $standard archive]} {
+                    set files [outside_archive $files $id [dict get $standard archive]]
                 }
                 # Already in the archive (or one of its years): nothing to do
-                if {$archive ne "" && ([llength $files] == 0
-                        || $folder eq $archive || [folders::below $folder $archive])} {
+                if {[llength $files] == 0 || [in_archive $folder $standard]} {
                     mainwindow::status [mc "The conversation is already in the archive."]
                     return
                 }
@@ -241,6 +239,16 @@ proc convops::outside_folder {files dir} {
     }]
 }
 
+# 1 if the folder is the archive or lies below it (e.g. one of its years).
+# standard: dict role -> folder (folders::standard)
+proc convops::in_archive {folder standard} {
+    if {![dict exists $standard archive]} {
+        return 0
+    }
+    set archive [dict get $standard archive]
+    return [expr {$folder eq $archive || [folders::below $folder $archive]}]
+}
+
 # The files that are neither in the archive folder nor below it
 proc convops::outside_archive {files id archive} {
     set top [folders::path $id $archive]
@@ -310,6 +318,12 @@ proc convops::mail_now {action id file target} {
     set code [catch {
         switch $action {
             archive {
+                # Moving it again would only rename it, and mbsync would
+                # take it for a new mail
+                if {[in_archive $folder [folders::standard $id]]} {
+                    mainwindow::status [mc "This mail is already in the archive."]
+                    return
+                }
                 set problem [mailops::archive $files $id]
                 if {$problem ne ""} {
                     tk_messageBox -parent . -icon warning -title "KielMail" -message $problem

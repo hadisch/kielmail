@@ -381,6 +381,7 @@
 
 # --- Actions on conversations (lib/convops.tcl) ---
 ::msgcat::mcset de "The conversation is already in the archive." "Die Unterhaltung ist schon im Archiv."
+::msgcat::mcset de "This mail is already in the archive." "Diese Mail ist schon im Archiv."
 ::msgcat::mcset de "Archive the selected conversation?" "Ausgewählte Unterhaltung archivieren?"
 ::msgcat::mcset de "Archive the %d selected conversations?" "%d ausgewählte Unterhaltungen archivieren?"
 ::msgcat::mcset de "The action failed: %s" "Die Aktion ist fehlgeschlagen: %s"

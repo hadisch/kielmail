@@ -110,3 +110,5 @@ if {$failed > 0} {
     exit 1
 }
 puts "Alle Tests bestanden."
+# A module may have loaded Tk: without exit its event loop would go on
+exit 0

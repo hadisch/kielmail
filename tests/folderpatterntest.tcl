@@ -128,6 +128,18 @@ set status ""
 convops::run archive $id {[Gmail]/Archiv/2026} [list [list $file]] 1 0 0
 expect "schon im Archiv: Datei unverändert" [file exists $file] 1
 expect "schon im Archiv: Meldung" $status "Die Unterhaltung ist schon im Archiv."
+# The same for a single mail (menu "More" on a card)
+foreach folder {{[Gmail]/Archiv/2026} {[Gmail]/Archiv}} {
+    set file [put_mail $id $folder 7]
+    set status ""
+    convops::mail_now archive $id $file ""
+    expect "einzelne Mail schon in $folder: unverändert" [file exists $file] 1
+    expect "  Meldung" $status "Diese Mail ist schon im Archiv."
+}
+set file [put_mail $id INBOX 8]
+convops::mail_now archive $id $file ""
+expect "einzelne Mail aus dem Posteingang" \
+    [llength [glob -nocomplain -directory [folders::path $id {[Gmail]/Archiv/2026}] cur/1700000008*]] 1
 # From the inbox it still goes into the year folder
 set file [put_mail $id INBOX 6]
 convops::run archive $id INBOX [list [list $file]] 1 0 0
