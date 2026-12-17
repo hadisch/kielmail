@@ -10,25 +10,20 @@
 #   mime::date                          ;# for Date
 #   mime::message_id <address>          ;# for Message-ID
 #   mime::feed <command> <bytes>        ;# run a program on bytes
+#   mime::send_input <channel> <bytes>  ;# only the writing, in the background
+#   mime::stop_input <channel>          ;# before closing the channel
 #
 # mime::feed only uses pipes. "exec ... << text" would first write the text
 # to a temporary file, and a mail that is to be encrypted must never be there.
 
 namespace eval mime {
     variable failed 0          ;# 1 if the last mime::feed ended with an error
-    variable feeds             ;# state of running mime::feed calls
+    variable feeds             ;# state of running programs, by channel
     array set feeds {}
 }
 
 # Run a program, give it the bytes on standard input and return what it
-# writes. Writing and reading take turns: a program that already answers
-# while it reads would otherwise wait for us for ever.
-#
-# Why the event loop (vwait): on a non-blocking channel Tcl keeps bytes
-# the pipe cannot take yet and writes them only from the event loop.
-# Without it, they never arrive, and the program waits for them for
-# ever (KielMail froze for HTML parts over 64 KB). The window stays
-# usable meanwhile.
+# writes. The window stays usable meanwhile (vwait).
 #
 # The state of each call is kept in mime::feeds(<channel>,...), so
 # that a second call during the vwait does not disturb the first one.
@@ -36,24 +31,49 @@ proc mime::feed {command data} {
     variable failed
     variable feeds
     set fd [open |[concat $command [list 2>/dev/null]] r+]
-    fconfigure $fd -translation binary -blocking 0 -buffering none
-    set feeds($fd,data) $data      ;# the bytes for the program
-    set feeds($fd,position) 0      ;# how many of them are written
     set feeds($fd,output) ""       ;# what the program wrote so far
     set feeds($fd,done) 0          ;# 1 when the program has finished
     # Write when the pipe takes bytes, read when the program answers
-    chan event $fd writable [list mime::feed_write $fd]
+    send_input $fd $data
     chan event $fd readable [list mime::feed_read $fd]
     # Wait until the program has closed its output
     vwait mime::feeds($fd,done)
-    # Stop writing if the program ended early (the input may be closed)
-    catch {chan event $fd writable {}}
+    # The program may have ended early, without reading everything
+    stop_input $fd
     set output $feeds($fd,output)
     array unset feeds $fd,*
     # close reports an exit code other than 0 as an error
     fconfigure $fd -blocking 1
     set failed [catch {close $fd}]
     return $output
+}
+
+# Write the bytes to the standard input of a program, piece by piece in
+# the background, then close its input. Returns at once. The caller reads
+# what the program writes (chan event readable) and, when the program has
+# ended, calls stop_input before it closes the channel.
+#
+# Why in pieces: a program that already answers while it reads stops when
+# nobody takes its answer. With one large "puts" both would then wait for
+# each other for ever.
+#
+# Why the event loop: on a non-blocking channel Tcl keeps bytes the pipe
+# cannot take yet and writes them only from the event loop. Without it,
+# they never arrive (KielMail froze for HTML parts over 64 KB).
+proc mime::send_input {fd data} {
+    variable feeds
+    fconfigure $fd -translation binary -blocking 0 -buffering none
+    set feeds($fd,data) $data      ;# the bytes for the program
+    set feeds($fd,position) 0      ;# how many of them are written
+    chan event $fd writable [list mime::feed_write $fd]
+}
+
+# Stop writing and forget the bytes (also when everything is written)
+proc mime::stop_input {fd} {
+    variable feeds
+    # An error here only means that the input is closed already
+    catch {chan event $fd writable {}}
+    unset -nocomplain feeds($fd,data) feeds($fd,position)
 }
 
 # Called by the event loop when the program can take more bytes
@@ -66,16 +86,17 @@ proc mime::feed_write {fd} {
     set position $feeds($fd,position)
     if {$position >= [string length $feeds($fd,data)]} {
         # Everything written: close the input, the program sees its end
-        chan event $fd writable {}
+        stop_input $fd
         catch {chan close $fd write}
         return
     }
     # The next piece of 4096 bytes
     set piece [string range $feeds($fd,data) $position $position+4095]
     incr feeds($fd,position) 4096
-    # The program may end early without reading everything
+    # The program may end early without reading everything. That is no
+    # error here: its exit code or its messages say what happened.
     if {[catch {puts -nonewline $fd $piece}]} {
-        chan event $fd writable {}
+        stop_input $fd
     }
 }
 

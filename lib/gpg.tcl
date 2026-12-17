@@ -372,19 +372,15 @@ proc gpg::job {arguments input done tty} {
     set jobs($n,output) ""
     set jobs($n,status) ""
     set jobs($n,open) 2                  ;# two pipes still open
-    fconfigure $fd -translation binary
+    fconfigure $fd -translation binary -blocking 0
     fconfigure $err_read -translation binary -blocking 0
     fileevent $err_read readable [list gpg::on_read $n status $err_read]
-    # gpg reads everything before it asks for the passphrase
-    if {$input ne ""} {
-        catch {
-            puts -nonewline $fd $input
-            flush $fd
-        }
-        chan close $fd write
-    }
-    fconfigure $fd -blocking 0
     fileevent $fd readable [list gpg::on_read $n output $fd]
+    # In the background: when encrypting, gpg already writes while it
+    # still reads, so KielMail has to read and write in turns
+    if {$input ne ""} {
+        mime::send_input $fd $input
+    }
 }
 
 # One of the two pipes has something, or has ended
@@ -395,6 +391,7 @@ proc gpg::on_read {n which fd} {
         return
     }
     fileevent $fd readable {}
+    mime::stop_input $fd                 ;# gpg may end before reading everything
     # Blocking again, so that close waits for gpg
     fconfigure $fd -blocking 1
     catch {close $fd}                    ;# the status lines say what happened

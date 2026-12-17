@@ -245,6 +245,43 @@ expect "Groß/Klein der Adresse" [lindex [dict get [dict get $found keys] ALICE@
 expect "eigener Schlüssel kann verschlüsseln" [gpg::can_encrypt $alice_fpr] 1
 expect "unbekannter Schlüssel nicht" [gpg::can_encrypt ABCDABCDABCDABCDABCDABCDABCDABCDABCDABCD] 0
 
+# --- Large mails (attachments) ---
+# gpg already writes while it still reads. KielMail has to read and write
+# in turns, otherwise both wait for each other for ever. Random bytes,
+# because gpg would compress a repeated text to almost nothing.
+set fd [open /dev/urandom rb]
+set big "Content-Type: application/octet-stream\r\nContent-Transfer-Encoding: base64\r\n\r\n[binary encode base64 -maxlen 76 -wrapchar \r\n [read $fd 2000000]]\r\n"
+close $fd
+# Start a command of gpg.tcl and wait for its result. A timer counts
+# meanwhile: 0 would mean that the window was frozen.
+proc tick {} {
+    incr ::ticks
+    set ::timer [after 10 tick]
+}
+proc wait_for {args} {
+    set ::ticks 0
+    tick
+    set guard [after 60000 {set ::answer {ok timeout}}]
+    {*}$args {set ::answer}
+    vwait ::answer
+    after cancel $guard
+    after cancel $::timer
+    return $::answer
+}
+set result [wait_for gpg::encrypt $big [list $alice_fpr] {} ""]
+expect "große Mail verschlüsselt" [dict get $result ok] 1
+expect "  Fenster bleibt bedienbar" [expr {$ticks > 1}] 1
+set result [decrypt [encrypted_mail alice@example.org [dict get $result data]]]
+expect "  wieder entschlüsselt, vollständig" \
+    [expr {[dict get $result plain] eq [string map {\r\n \n} $big] || [dict get $result plain] eq $big}] 1
+set result [wait_for gpg::encrypt $big [list $alice_fpr] {} $alice_fpr]
+expect "große Mail signiert und verschlüsselt" [dict get $result ok] 1
+set result [wait_for gpg::sign $big $alice_fpr]
+expect "große Mail signiert" [dict get $result ok] 1
+# gpg ends at once, long before it has read everything
+set result [wait_for gpg::encrypt $big [list [string repeat 0 40]] {} ""]
+expect "unbekannter Schlüssel: Fehler statt Hänger" [dict get $result ok] 0
+
 foreach dir [list $alice $bob $carol] {
     set ::env(GNUPGHOME) $dir
     catch {exec gpgconf --kill all}
