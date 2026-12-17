@@ -194,15 +194,48 @@ proc gpg::run_verify {signed signature} {
     return [split $output \n]
 }
 
-# The result from the status lines (no window, no program: easy to test).
+# The status lines of each signature, as a list of lists. gpg writes
+# NEWSIG before every signature; what comes before the first one (e.g.
+# about the decryption) says nothing about a signature.
+proc gpg::split_signatures {status} {
+    set result {}
+    set lines {}
+    set started 0                        ;# 1 after the first NEWSIG
+    foreach line $status {
+        if {[regexp {^\[GNUPG:\] NEWSIG( |$)} $line]} {
+            if {$started} {
+                lappend result $lines
+            }
+            set started 1
+            set lines {}
+        } else {
+            lappend lines $line
+        }
+    }
+    # Without any NEWSIG: all lines together (evaluate refuses a mixture)
+    lappend result $lines
+    return $result
+}
+
+# The result for ONE signature from its status lines (no window, no
+# program: easy to test).
 #   from  the sender's address ("" if there is not exactly one)
 #   keys  the addresses in the key that signed
 proc gpg::evaluate {status from keys} {
     set words [dict create]              ;# keyword -> its arguments
+    set verdicts 0                       ;# gpg writes one of these per signature
     foreach line $status {
         if {[regexp {^\[GNUPG:\] (\S+) ?(.*)$} $line -> word rest]} {
             dict set words $word $rest
+            if {$word in {GOODSIG BADSIG ERRSIG EXPSIG EXPKEYSIG REVKEYSIG}} {
+                incr verdicts
+            }
         }
+    }
+    if {$verdicts > 1} {
+        # Lines of several signatures: which one is confirmed is not clear
+        return [dict create state bad fingerprint "" \
+            reason [mc "The signature could not be checked."]]
     }
     set fingerprint ""
     if {[dict exists $words VALIDSIG]} {
@@ -302,15 +335,31 @@ proc gpg::verify_bytes {raw file} {
     return [judge [run_verify $signed $signature] $file]
 }
 
-# The result from status lines, with the addresses of the key that signed
+# The result from status lines, with the addresses of the key that signed.
+# A mail can have several signatures. Each is judged alone, so that the
+# confirmed key of one never vouches for the address in another one. Then:
+#   one of them is bad                 -> bad
+#   one of them alone is fully valid   -> good
+#   otherwise: unconfirmed before nokey
 proc gpg::judge {status file} {
-    # First without addresses, to learn which key signed
-    set result [evaluate $status "" {}]
-    set fingerprint [dict get $result fingerprint]
-    if {$fingerprint ne ""} {
-        set result [evaluate $status [from_address $file] [key_addresses $fingerprint]]
+    set from [from_address $file]
+    set results [dict create]            ;# state -> first result with it
+    foreach lines [split_signatures $status] {
+        # First without addresses, to learn which key signed
+        set result [evaluate $lines "" {}]
+        set fingerprint [dict get $result fingerprint]
+        if {$fingerprint ne ""} {
+            set result [evaluate $lines $from [key_addresses $fingerprint]]
+        }
+        if {![dict exists $results [dict get $result state]]} {
+            dict set results [dict get $result state] $result
+        }
     }
-    return $result
+    foreach state {bad good unconfirmed nokey} {
+        if {[dict exists $results $state]} {
+            return [dict get $results $state]
+        }
+    }
 }
 
 # --- Decrypting ------------------------------------------------------------------------

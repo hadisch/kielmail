@@ -142,6 +142,54 @@ expect "abgelaufen" [dict get [gpg::evaluate [st "EXPKEYSIG 1 x" $valid TRUST_UL
 expect "keine Antwort" [dict get [gpg::evaluate {} a@example.org a@example.org] state] bad
 expect "GOODSIG ohne VALIDSIG" [dict get [gpg::evaluate [st "GOODSIG 1 x" TRUST_ULTIMATE] a@example.org a@example.org] state] bad
 
+# --- Several signatures in one mail ---
+# Each one is judged alone. Otherwise the confirmed key of one signature
+# and the address of another would together look like a valid signature.
+proc dearmor {signature} {
+    set in [file join $::home armored]
+    set fd [open $in wb]
+    puts -nonewline $fd $signature
+    close $fd
+    set out [file join $::home binary]
+    file delete $out
+    exec gpg --batch --output $out --dearmor $in 2>/dev/null
+    set fd [open $out rb]
+    set bytes [read $fd]
+    close $fd
+    return $bytes
+}
+# The signatures one after the other in one part, as base64
+proc several {args} {
+    set bytes ""
+    foreach signature $args {
+        append bytes [dearmor $signature]
+    }
+    return [binary encode base64 -maxlen 76 $bytes]
+}
+set base64_head "Content-Type: application/pgp-signature\nContent-Transfer-Encoding: base64"
+proc state_several {from args} {
+    return [state [mail $from $::part [several {*}$args] "" $::base64_head]]
+}
+set by_bob [sign $bob $canonical]
+set by_carol [sign $carol $canonical]
+set other [sign $alice "Content-Type: text/plain\r\n\r\nEtwas anderes"]
+expect "Alice + unbestätigter Bob, From: Bob" [state_several bob@example.org $good $by_bob] unconfirmed
+expect "Bob + Alice, From: Bob" [state_several bob@example.org $by_bob $good] unconfirmed
+expect "Alice + Bob, From: Alice" [state_several alice@example.org $good $by_bob] good
+expect "Bob + Alice, From: Alice" [state_several alice@example.org $by_bob $good] good
+expect "Alice + fehlender Schlüssel, From: Alice" [state_several alice@example.org $by_carol $good] good
+expect "Alice + fehlender Schlüssel, From: Carol" [state_several carol@example.org $good $by_carol] unconfirmed
+expect "eine Signatur passt nicht zum Text" [state_several alice@example.org $good $other] bad
+expect "  andere Reihenfolge" [state_several alice@example.org $other $good] bad
+# The fingerprint shown belongs to the signature that counts
+set result [gpg::verify [write [mail alice@example.org $part [several $good $by_bob] "" $base64_head]]]
+expect "Fingerabdruck der gültigen Signatur" [dict get $result fingerprint] $alice_fpr
+# Status lines of two signatures without NEWSIG between them: never "good"
+set fpr2 1234123412341234123412341234123412341234
+expect "zwei Signaturen ohne Trennung" [dict get [gpg::evaluate [st \
+    "GOODSIG 1 a" $valid TRUST_ULTIMATE "GOODSIG 2 b" "VALIDSIG $fpr2 2026-01-01 1 0 4 0 22 10 00 $fpr2" TRUST_UNDEFINED] \
+    b@example.org b@example.org] state] bad
+
 # --- Decrypting ---
 
 # Encrypt for Alice. options: e.g. --sign. Returns armored text.
@@ -203,6 +251,20 @@ set result [decrypt [encrypted_mail "Alice <alice@example.org>" [encrypt $inner_
 expect "signiert und verschlüsselt" [signature_state $result] good
 set result [decrypt [encrypted_mail "Mallory <mallory@example.org>" [encrypt $inner_bytes --sign]]]
 expect "signiert, fremder Absender" [signature_state $result] unconfirmed
+
+# Signed by two keys and encrypted in one step
+set ::env(GNUPGHOME) $bob
+set bob_secret [exec gpg --batch --armor --export-secret-keys bob@example.org 2>/dev/null]
+set both [file join $home beide]
+file copy $alice $both
+set ::env(GNUPGHOME) $both
+exec gpg --batch --quiet --import << $bob_secret 2>/dev/null
+set by_both [encrypt $inner_bytes {--sign --local-user alice@example.org --local-user bob@example.org}]
+set ::env(GNUPGHOME) $alice
+set result [decrypt [encrypted_mail "Bob <bob@example.org>" $by_both]]
+expect "zweifach signiert, From: Bob" [signature_state $result] unconfirmed
+set result [decrypt [encrypted_mail "Alice <alice@example.org>" $by_both]]
+expect "zweifach signiert, From: Alice" [signature_state $result] good
 
 # A signed mail inside the encrypted one
 set signed_inner "Content-Type: multipart/signed; protocol=\"application/pgp-signature\"; boundary=\"S\"\n\n--S\n$part\n--S\nContent-Type: application/pgp-signature\n\n$good\n--S--\n"
@@ -282,7 +344,7 @@ expect "große Mail signiert" [dict get $result ok] 1
 set result [wait_for gpg::encrypt $big [list [string repeat 0 40]] {} ""]
 expect "unbekannter Schlüssel: Fehler statt Hänger" [dict get $result ok] 0
 
-foreach dir [list $alice $bob $carol] {
+foreach dir [list $alice $bob $carol $both] {
     set ::env(GNUPGHOME) $dir
     catch {exec gpgconf --kill all}
 }

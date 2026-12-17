@@ -206,6 +206,10 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
   - **Signatur ungültig:** Mail verändert, Schlüssel widerrufen oder Aufbau
     der Mail nicht eindeutig (z. B. weitere, unsignierte Teile).
   - **Schlüssel fehlt:** Der öffentliche Schlüssel ist nicht vorhanden.
+  - **Mehrere Signaturen** in einer Mail werden einzeln bewertet. „Gültig“
+    heißt: Eine davon erfüllt allein alle Bedingungen, und keine ist ungültig.
+    Sonst könnte ein bestätigter Schlüssel für eine fremde Absenderadresse
+    bürgen.
 - KielMail lädt **nie Schlüssel aus dem Netz**.
 - **Entschlüsseln nur per Klick** auf „Entschlüsseln“ in der Karte. Der
   Klartext bleibt im Arbeitsspeicher und kommt nicht in den Suchindex. Er
