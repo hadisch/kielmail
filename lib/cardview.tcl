@@ -275,7 +275,7 @@ proc cardview::draw_card {t file} {
 
     # Room for the short line: width without padding and card margins
     set room [expr {[winfo width $t] - 2 * [$t cget -padx] - 2 * [margin] - 8}]
-    set name [threads::person [dict get $header from]]
+    set name [message::sender_label [dict get $header senders]]
     if {[own $header]} {
         set name [mc "me"]               ;# as in the list
     }
@@ -284,8 +284,12 @@ proc cardview::draw_card {t file} {
     # --- Short line: sender, beginning of the text, date on the right
     set short [concat $card short$uid head]
     set first [first_text $body]
-    set name_width [font measure boldfont "$name  "]
     set date_width [font measure TkDefaultFont $date]
+    # A long name is shortened, an address never
+    if {![string match *@* $name]} {
+        set name [convlist::fit $name boldfont [expr {$room - $date_width - 40}]]
+    }
+    set name_width [font measure boldfont "$name  "]
     set first [convlist::fit $first TkDefaultFont [expr {$room - $name_width - $date_width - 16}]]
     $t insert end $name [concat $short name] "  " $short $first [concat $short muted] \
         "\t" $short $date [concat $short muted] \n $short
@@ -299,8 +303,8 @@ proc cardview::draw_card {t file} {
     }
     set long [long_date [dict get $header date]]
     set from_room [expr {$room - [font measure TkDefaultFont "$long "] - $buttons_width - 16}]
-    $t insert end [convlist::fit [dict get $header from] boldfont $from_room] \
-        [concat $full head name] "\t" [concat $full head] \
+    lassign [sender_lines [dict get $header senders] $from_room] first_line address_lines
+    $t insert end $first_line [concat $full head name] "\t" [concat $full head] \
         "$long " [concat $full head muted]
     # Reply, reply all, forward, more: right of the date (DESIGN.md section 4)
     foreach button $buttons {
@@ -312,6 +316,10 @@ proc cardview::draw_card {t file} {
     $t tag add card $line.0 $line.end
     $t tag add card$uid $line.0 $line.end
     $t tag add full$uid $line.0 $line.end
+    # Addresses that did not fit: complete, each on a line of its own
+    foreach address $address_lines {
+        $t insert end $address [concat $full address] \n [concat $full address]
+    }
     if {$::view(headers)} {
         # "Show all headers" (h): every header line, decoded
         foreach line [split [message::all_headers $file] \n] {
@@ -593,6 +601,33 @@ proc cardview::size {bytes} {
     return [mc "%d MB" [expr {($bytes + 512 * 1024) / (1024 * 1024)}]]
 }
 
+# The sender in the head of a card (DESIGN.md, section 4). Returns a list
+# of two: the text for the first line, and the lines below it. The real
+# address is never shortened: if "Name <address>" is wider than room
+# (pixels), the first line has only the name and the address goes below.
+proc cardview::sender_lines {senders room} {
+    set parts {}
+    set addresses {}
+    foreach sender $senders {
+        lassign $sender name address
+        lappend parts [expr {$name eq "" ? $address : "$name <$address>"}]
+        lappend addresses $address
+    }
+    set text [join $parts ", "]
+    if {[font measure boldfont $text] <= $room} {
+        return [list $text {}]
+    }
+    # Only the names; without any name the word "From:"
+    set names [join [lmap sender $senders {
+        if {[lindex $sender 0] eq ""} continue
+        lindex $sender 0
+    }] ", "]
+    if {$names eq ""} {
+        set names [mc "From:"]
+    }
+    return [list [convlist::fit $names boldfont $room] $addresses]
+}
+
 # 1 if the sender is one of our own addresses (any account).
 # header: dict from message::header
 proc cardview::own {header} {
@@ -643,6 +678,7 @@ proc cardview::colours {} {
     $t tag configure head -font TkDefaultFont -spacing1 10 -spacing3 6 \
         -tabs [list $right right]
     $t tag configure name -font boldfont
+    $t tag configure address -font TkDefaultFont
     $t tag configure meta -font TkDefaultFont -foreground [theme::color muted]
     $t tag configure muted -foreground [theme::color muted]
     $t tag configure body -font mailfont

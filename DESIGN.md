@@ -119,6 +119,17 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
 ### Kopf einer aufgeklappten Karte
 
 - Absender mit Adresse, Empfänger, Kopie, Datum
+- **Absender** (von Dieter entschieden 17.12.2026): In den Namen kann ein
+  Fremder jede beliebige Adresse schreiben, z. B.
+  `"Bank <info@bank.de>" <betrug@example.net>`. Deshalb:
+  - Adressen im Namen werden weggelassen, hier, in der zugeklappten Zeile und
+    in der Liste. Bleibt kein Name übrig, steht dort die echte Adresse.
+  - Die echte Adresse wird in der Karte **nie gekürzt**. Passt „Name <Adresse>“
+    nicht in die Kopfzeile, steht dort nur der Name (notfalls gekürzt) und die
+    Adresse vollständig in einer eigenen Zeile darunter.
+  - Steuerzeichen, die die Schreibrichtung umkehren, werden entfernt, in der
+    Adresse durch `?` ersetzt.
+  - „Alle Kopfzeilen“ und der Quelltext zeigen die Zeile weiterhin unverändert.
 - Zeile mit Abzeichen:
   - GnuPG: „Signatur gültig“ / „gültig, Schlüssel nicht bestätigt“ /
     „Signatur ungültig“ / „Schlüssel fehlt“ / „verschlüsselt“
@@ -2030,12 +2041,9 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] mailto von außen: An, Kopie, Blindkopie, Betreff, Text und `attach=` mit Schutzregeln, `--attach` (Abschnitt 22)
 - [x] Anhänge aus Links: immer eine Rückfrage mit den vollen Pfaden (Abschnitt 22)
 - [x] Fehlgeschlagenes Senden: Mail in die Entwürfe, Fenster bleibt offen, bei „Verschlüsseln“ kein Entwurf (Abschnitt 8)
+- [x] Absender in der Karte: Adressen im Namen weglassen, die echte nie kürzen (Abschnitt 4)
 - [x] Beenden während des Sendens: warten oder abbrechen, Abbrechen legt die Mail in die Entwürfe (Abschnitt 8)
 - [x] Weitere Absenderadressen: ein Feld je Konto, Wahl beim Antworten und Weiterleiten, Auswahl im Absenderfeld (Abschnitte 8 und 13)
-- [ ] Absender in der Karte: Enthält der **Name** eine fremde Adresse
-  (`"Bank <info@bank.de>" <betrug@example.net>`), kann die echte Adresse
-  dahinter wegen der Breite abgeschnitten sein. Vorschlag: Adressen im Namen
-  weglassen und beim Kürzen nie die echte Adresse abschneiden (Abschnitt 4)
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim

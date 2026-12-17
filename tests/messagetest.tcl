@@ -88,8 +88,33 @@ foreach from {{"TO:Max" <fremd@example.net>} {TO:Max <fremd@example.net>} {=?UTF
     set file [mail "From: $from\nTo: ich@example.org"]
     # Without quotes mscan drops the "TO:" itself
     expect "Liste: Name $from" [expr {[people] in {TO:Max Max}}] 1
-    expect "  Karte" [threads::person [field $file from]] TO:Max
+    expect "  Karte" [message::sender_label [field $file senders]] TO:Max
 }
+
+# --- Addresses in the name are left out, the real one is kept ---
+foreach {from name address} {
+    "\"Bank <info@bank.example>\" <betrug@example.net>"          "Bank" betrug@example.net
+    "=?UTF-8?Q?Bank_=3Cinfo@bank.example=3E?= <betrug@example.net>" "Bank" betrug@example.net
+    "\"info@bank.example\" <betrug@example.net>"                 "" betrug@example.net
+    "\"Bank, info@bank.example\" <betrug@example.net>"           "Bank" betrug@example.net
+    "\"Bank (info@bank.example) Service\" <betrug@example.net>"  "Bank Service" betrug@example.net
+    "=?UTF-8?Q?info=EF=BC=A0bank.example?= <betrug@example.net>" "" betrug@example.net
+    "=?UTF-8?Q?Bank=E2=80=AE?= <betrug@example.net>"             "Bank" betrug@example.net
+    "betrug@example.net (Bank <info@bank.example>)"              "Bank" betrug@example.net
+    "Anna Muster <anna@example.net>"                             "Anna Muster" anna@example.net
+    "\"M=C3=BCller, Eva\" <eva@example.net>"                     "M=C3=BCller, Eva" eva@example.net
+    "\"Anna \\\"Anni\\\" Muster\" <anna@example.net>"            "Anna \"Anni\" Muster" anna@example.net
+    "anna@example.net"                                           "" anna@example.net
+    "<anna@example.net>"                                         "" anna@example.net
+    "anna@example.net (Anna Muster)"                             "Anna Muster" anna@example.net
+} {
+    set file [mail "From: $from\nTo: ich@example.org"]
+    expect "Name und Adresse: $from" [field $file senders] [list [list $name $address]]
+    # The list shows the name, without one the real address
+    expect "  Liste" [lindex [people] 0] [expr {$name eq "" ? $address : $name}]
+}
+set file [mail "From: \"Eins <a@bank.example>\" <eins@example.net>, zwei@example.net"]
+expect "zwei Absender" [field $file senders] {{Eins eins@example.net} {{} zwei@example.net}}
 
 # --- Normal mails stay as they were ---
 set file [mail "From: ich@example.org\nTo: Anna <anna@example.net>"]

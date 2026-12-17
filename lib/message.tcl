@@ -9,7 +9,7 @@
 #   mshow -t      list of the parts, for the attachments
 #
 # Usage:
-#   message::header <file>        ;# dict: from to cc subject date address
+#   message::header <file>        ;# dict: from to cc subject date address senders
 #   message::body <file>          ;# the text as one string
 #   message::attachments <file>   ;# list of dicts: part name size type
 #   message::lines <text>         ;# list of {kind level line}, see there
@@ -47,10 +47,11 @@ proc message::decode_value {value} {
 }
 
 # Header lines of a mail. Returns a dict with the keys from, to, cc,
-# subject (decoded text, "" if missing), date (seconds since 1970) and
-# address (only the address of the sender, see sender_address).
+# subject (decoded text, "" if missing), date (seconds since 1970),
+# address (only the address of the sender, see sender_address) and
+# senders (names and addresses to show, see senders).
 proc message::header {file} {
-    set result [dict create from "" to "" cc "" subject "" date 0 address ""]
+    set result [dict create from "" to "" cc "" subject "" date 0 address "" senders {}]
     foreach pair [raw_headers $file] {
         lassign $pair name value
         set key [string tolower $name]
@@ -59,6 +60,7 @@ proc message::header {file} {
             dict set result $key [decode_value $value]
             if {$key eq "from"} {
                 dict set result address [sender_address $value]
+                dict set result senders [senders $value]
             }
         }
     }
@@ -82,6 +84,58 @@ proc message::sender_address {raw} {
     # Old form "a@x.de (Name)": the comment is not part of the address
     regsub {\s*\([^()]*\)\s*$} [lindex $entries 0] "" entry
     return [send::address_of $entry]
+}
+
+# The senders in a "From" line as it is in the mail: a list of {name
+# address}, normally with one entry. The name is decoded and without
+# addresses, "" if nothing else is in it.
+proc message::senders {raw} {
+    set result {}
+    foreach entry [send::split_addresses $raw] {
+        # Old form "a@x.de (Name)"
+        set name ""
+        regexp {^(.*?)\s*\(([^()]*)\)\s*$} $entry -> entry name
+        # Normal form "Name <a@x.de>"
+        regexp {^(.*\S)\s*<[^<>]*>\s*$} $entry -> name
+        set address [plain_direction [send::address_of $entry] ?]
+        lappend result [list [clean_name $name] $address]
+    }
+    return $result
+}
+
+# The name of a sender for the display. A stranger can write any address
+# into the name, e.g. "Bank <info@bank.de>" <stranger@...>. Only the real
+# address behind it may look like one (DESIGN.md, section 4).
+proc message::clean_name {raw} {
+    set name [plain_direction [decode_value $raw] ""]
+    # Outer quotes, and \" inside of them
+    if {[regexp {^"(.*)"$} $name -> inside]} {
+        regsub -all {\\(.)} $inside {\1} name
+    }
+    # \uff20 and \ufe6b look like "@"
+    if {![regexp {[@\uff20\ufe6b]} $name]} {
+        return [string trim $name]
+    }
+    # The address itself, then brackets and quotes that are empty now
+    regsub -all {[^\s<>()"',;:]*[@\uff20\ufe6b][^\s<>()"',;:]*} $name "" name
+    regsub -all {<\s*>|\(\s*\)|"\s*"|'\s*'} $name "" name
+    regsub -all {\s+} $name " " name
+    return [string trim $name " ,;:<>\"'-"]
+}
+
+# Replace the invisible characters that change the direction of a text:
+# with them, the parts of a line could appear in another order
+proc message::plain_direction {text replacement} {
+    regsub -all {[\u200e\u200f\u202a-\u202e\u2066-\u2069]} $text $replacement text
+    return $text
+}
+
+# Short form of the senders: the names; without a name the address
+proc message::sender_label {senders} {
+    return [join [lmap sender $senders {
+        lassign $sender name address
+        expr {$name eq "" ? $address : $name}
+    }] ", "]
 }
 
 # The text of a mail. mshow options:

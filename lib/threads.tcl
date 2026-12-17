@@ -121,13 +121,13 @@ proc threads::build {cmd list dir in_sent keep_dirs} {
         signed    [pick $files multipart/signed] \
         encrypted [pick $files multipart/encrypted]]
 
-    # Mails we wrote ourselves: mscan marks them with "TO:"
-    set own [own_mails [concat {*}$threads]]
+    # Senders that need a closer look than the text of mscan
+    set checked [check_senders [concat {*}$threads]]
 
     # 6. One dict per conversation; only those with a mail in this folder
     set result {}
     foreach mails $threads {
-        set conversation [summary $mails $in_sent $kinds $own]
+        set conversation [summary $mails $in_sent $kinds $checked]
         # Search: a conversation that lies only in those folders
         # is acted on there (DESIGN.md, section 20)
         if {$dir eq "" && [llength [dict get $conversation here]] == 0} {
@@ -158,14 +158,18 @@ proc threads::pick {files type} {
     return $result
 }
 
-# Which of the mails are our own. Returns a dict file -> 1.
-# mscan writes "TO:" and the recipient for own mails, but a stranger can
-# have a name like "TO:Max". So for these mails the address decides. One
-# call of mhdr for all of them; -H prints "<file><tab><From line>".
-proc threads::own_mails {mails} {
+# Look closer at senders whose text from mscan could deceive:
+#   "TO:..."  mscan writes this and the recipient for own mails, but a
+#             stranger can have a name like "TO:Max"
+#   with "@"  the address of a mail without a name, or an address that a
+#             stranger wrote into the name
+# Here the "From" line itself decides. Returns a dict file -> {own label}.
+# One call of mhdr for all of them; -H prints "<file><tab><From line>".
+proc threads::check_senders {mails} {
     set files {}
     foreach mail $mails {
-        if {[string match TO:* [dict get $mail from]]} {
+        # \uff20 and \ufe6b look like "@", the others change the direction
+        if {[regexp {^TO:|[@\uff20\ufe6b\u200e\u200f\u202a-\u202e\u2066-\u2069]} [dict get $mail from]]} {
             lappend files [dict get $mail file]
         }
     }
@@ -177,9 +181,10 @@ proc threads::own_mails {mails} {
     foreach line [split $text \n] {
         set tab [string first \t $line]
         set from [string range $line $tab+1 end]
-        if {[accounts::is_own_address [message::sender_address $from]]} {
-            dict set result [string range $line 0 $tab-1] 1
-        }
+        set own [accounts::is_own_address [message::sender_address $from]]
+        # The name is only needed for strangers
+        set label [expr {$own ? "" : [message::sender_label [message::senders $from]]}]
+        dict set result [string range $line 0 $tab-1] [list $own $label]
     }
     return $result
 }
@@ -192,8 +197,8 @@ proc threads::compare {a b} {
 # Build the dict of one conversation from its mails (list of dicts).
 # in_sent: 1 when the sent folder itself is shown; then the recipients of
 # own mails are shown instead of "me". kinds: see step 5 in threads::load;
-# own: from own_mails.
-proc threads::summary {mails in_sent kinds own} {
+# checked: from check_senders.
+proc threads::summary {mails in_sent kinds checked} {
     # The first mail (top of the tree) gives the subject
     set subject [dict get [lindex $mails 0] subject]
     # Everything else in the order of time
@@ -205,7 +210,15 @@ proc threads::summary {mails in_sent kinds own} {
     set flagged 0
     set marks [dict create attach 0 signed 0 encrypted 0]
     foreach mail $mails {
-        set name [person [dict get $mail from] [dict exists $own [dict get $mail file]] $in_sent]
+        set own 0
+        set from [dict get $mail from]
+        if {[dict exists $checked [dict get $mail file]]} {
+            lassign [dict get $checked [dict get $mail file]] own label
+            if {!$own && $label ne ""} {
+                set from $label
+            }
+        }
+        set name [person $from $own $in_sent]
         if {$name ni $people} {
             lappend people $name
         }
