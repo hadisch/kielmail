@@ -1,7 +1,7 @@
 # KielMail - conversations of a folder (DESIGN.md, section 17)
 #
 # mblaze does the work:
-#   mthread -r -S <sent> <folder>   groups the mails into conversations,
+#   mthread -r                      groups the mails into conversations,
 #                                   own replies from the sent folder included
 #   mscan -f ...                    one line per mail: depth, date, flags,
 #                                   file, sender, subject
@@ -39,14 +39,16 @@ proc threads::load {id folder} {
         return {}
     }
 
-    # 2. Group into conversations; the list of mails is the input.
-    #    The sent folder is only added for the replies (-S: mails that
-    #    belong to a conversation); not when it is the shown folder itself.
-    set cmd [list mthread -r]
-    if {$sent_folder ne "" && $sent_folder ne $folder} {
-        lappend cmd -S [folders::path $id $sent_folder]
+    # 2. Own replies: the mails of the sent folder are part of the input
+    #    (not when it is the shown folder itself). Not with "mthread -S":
+    #    mblaze 1.1 leaves out such a mail when it answers the first mail
+    #    directly and has no answer yet (DESIGN.md, section 17).
+    if {$sent_folder ne "" && $sent_folder ne $folder
+            && ![catch {exec -ignorestderr mlist [folders::path $id $sent_folder]} sent]
+            && $sent ne ""} {
+        append list \n $sent
     }
-    return [build $cmd $list $dir [expr {$folder eq $sent_folder}] ""]
+    return [build [list mthread -r] $list $dir [expr {$folder eq $sent_folder}] ""]
 }
 
 # Turn a list of mail files (one per line) into conversations, newest
@@ -61,6 +63,13 @@ proc threads::load {id folder} {
 proc threads::build {cmd list dir in_sent keep_dirs} {
     if {[catch {exec -ignorestderr {*}$cmd << $list} threaded] || $threaded eq ""} {
         return {}
+    }
+    # A folder: only the conversations with a mail in it go on to mscan
+    if {$dir ne ""} {
+        set threaded [only_here $threaded $dir]
+        if {$threaded eq ""} {
+            return {}
+        }
     }
 
     # 3. One line per mail. mscan cuts lines to the width of the terminal;
@@ -139,6 +148,35 @@ proc threads::build {cmd list dir in_sent keep_dirs} {
     }
     # Newest conversation first
     return [lsort -decreasing -command threads::compare $result]
+}
+
+# Keep only the conversations of the output of mthread that have a mail
+# in the folder dir; the others hold only mails of the sent folder.
+# A line without indent starts a conversation, deeper lines belong to it.
+# A line is a file, or "<Message-ID>" of a mail that is not there.
+proc threads::only_here {threaded dir} {
+    set result {}
+    set lines {}                         ;# lines of the current conversation
+    set keep 0                           ;# 1 = it has a mail in dir
+    foreach line [split $threaded \n] {
+        if {[string index $line 0] ne " " && [llength $lines] > 0} {
+            if {$keep} {
+                lappend result {*}$lines
+            }
+            set lines {}
+            set keep 0
+        }
+        lappend lines $line
+        # The file lies in <folder>/cur or <folder>/new
+        set file [string trimleft $line " "]
+        if {[file dirname [file dirname $file]] eq $dir} {
+            set keep 1
+        }
+    }
+    if {$keep} {
+        lappend result {*}$lines
+    }
+    return [join $result \n]
 }
 
 # The files whose Content-Type starts with the given type, e.g.

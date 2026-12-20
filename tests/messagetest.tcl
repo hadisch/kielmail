@@ -132,6 +132,29 @@ expect "Kopie" [field $file cc] c@example.net
 expect "Datum" [field $file date] [clock scan "2026-12-17 10:00:00 +0100" -format "%Y-%m-%d %H:%M:%S %z"]
 expect "alle Kopfzeilen dekodiert" [regexp -line {^X-Test: ä$} [message::all_headers $file]] 1
 
+# --- Own replies without an answer belong to the conversation ---
+# mthread -S of mblaze 1.1 left them out (DESIGN.md, section 17)
+set sent_cur [file join [folders::path $id Sent] cur]
+file delete {*}[glob -nocomplain -directory $sent_cur *]
+# Write a mail into the sent folder; returns its path
+proc sent_mail {name text} {
+    set file [file join $::sent_cur $name]
+    set fd [open $file wb]
+    puts -nonewline $fd $text
+    close $fd
+    return $file
+}
+set original [mail "From: Anna <anna@example.net>\nTo: ich@example.org\nSubject: Hallo"]
+set reply1 [sent_mail 1700000003.1.host:2,S "From: ich@example.org\nTo: anna@example.net\nSubject: Re: Hallo\nDate: Thu, 17 Dec 2026 11:00:00 +0100\nMessage-ID: <2@example.org>\nIn-Reply-To: <1@example.net>\nReferences: <1@example.net>\n\nErste Antwort\n"]
+set reply2 [sent_mail 1700000004.1.host:2,S "From: ich@example.org\nTo: anna@example.net\nSubject: Re: Hallo\nDate: Thu, 17 Dec 2026 12:00:00 +0100\nMessage-ID: <3@example.org>\nIn-Reply-To: <1@example.net>\nReferences: <1@example.net>\n\nZweite Antwort\n"]
+# A sent mail that belongs to no conversation of the inbox
+sent_mail 1700000005.1.host:2,S "From: ich@example.org\nTo: bob@example.net\nSubject: Anderes\nDate: Thu, 17 Dec 2026 13:00:00 +0100\nMessage-ID: <4@example.org>\n\nText\n"
+set conversations [threads::load $id INBOX]
+expect "nur Unterhaltungen mit Mail im Ordner" [llength $conversations] 1
+set conversation [lindex $conversations 0]
+expect "zwei eigene Antworten dabei" [dict get $conversation files] [list $original $reply1 $reply2]
+expect "  Aktionen nur im Ordner" [dict get $conversation here] [list $original]
+expect "  Beteiligte" [dict get $conversation people] [list Anna [mc "me"]]
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]

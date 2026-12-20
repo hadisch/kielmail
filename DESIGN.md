@@ -1267,10 +1267,18 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 
 ### Laden
 
-- `mthread -r -S <Gesendet> <Ordner>` bündelt, `mscan` liefert Datum,
+- `mthread -r` bündelt die Mails des Ordners **und** des
+  Gesendet-Ordners (beide als gewöhnliche Eingabe), `mscan` liefert Datum,
   Flags, Absender und Betreff (eine Zeile pro Mail; Aufruf mit großem
   `COLUMNS`, sonst kürzt mscan auf Terminalbreite). Beide werden einzeln
   aufgerufen, die Ausgabe von mthread geht als Eingabe an mscan.
+- Gleich nach mthread fallen die Unterhaltungen weg, die keine Mail im
+  aktuellen Ordner haben. So laufen mscan und mpick nicht über den
+  ganzen Gesendet-Ordner.
+- **Nicht** `mthread -S <Gesendet>`: mblaze 1.1 lässt so hinzugenommene
+  Mails weg, wenn sie direkt auf die erste Mail antworten und selbst
+  noch keine Antwort haben. Die eigenen Antworten auf eine neue Mail
+  fehlten dann in der Unterhaltung.
 - **Eigene Mails** erkennt mscan an den Adressen im Profil (siehe
   unten) und zeigt dann `TO:<Empfänger>`. In der Liste steht für sie
   „ich“; im Gesendet-Ordner selbst stehen stattdessen die Empfänger.
