@@ -85,23 +85,26 @@ proc threads::build {cmd list dir in_sent keep_dirs} {
     }
 
     # 4. Collect the mails per conversation. A line with depth 0
-    #    (no indent) starts a new conversation.
+    #    (no indent) starts a new conversation. That is also the line
+    #    "\_ <Message-ID>" of a first mail that is not there (deleted, or
+    #    only the replies are in this folder): its replies below it are a
+    #    conversation of their own, not part of the one before.
     set threads {}
     set mails {}
     foreach line [split $scanned \n] {
+        if {$line ne "" && [string index $line 0] ne " " && [llength $mails] > 0} {
+            lappend threads $mails
+            set mails {}
+        }
         set fields [split $line \t]
         if {[llength $fields] < 6} {
-            continue
+            continue                     ;# also the line of a missing mail
         }
         lassign $fields indent date flags file from
         set subject [join [lrange $fields 5 end] \t]
         # mthread also prints Message-IDs of mails that are not there
         if {![file isfile $file]} {
             continue
-        }
-        if {[string length $indent] == 0 && [llength $mails] > 0} {
-            lappend threads $mails
-            set mails {}
         }
         # Date from mscan; without a readable "Date:" the time of the file
         if {[catch {clock scan [string trim $date] -format "%Y-%m-%d %H:%M:%S"} time]} {

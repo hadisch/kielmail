@@ -155,6 +155,12 @@ set conversation [lindex $conversations 0]
 expect "zwei eigene Antworten dabei" [dict get $conversation files] [list $original $reply1 $reply2]
 expect "  Aktionen nur im Ordner" [dict get $conversation here] [list $original]
 expect "  Beteiligte" [dict get $conversation people] [list Anna [mc "me"]]
+# In the sent folder itself the first mail is missing: the two replies
+# are one conversation, the other mail is a second one
+set conversations [threads::load $id Sent]
+expect "Gesendet-Ordner: zwei Unterhaltungen" [llength $conversations] 2
+expect "  ohne erste Mail zusammen" [lsort [lmap c $conversations {dict get $c count}]] {1 2}
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]
