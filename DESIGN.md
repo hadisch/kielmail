@@ -176,7 +176,8 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
   bekommen „ (2)“, „ (3)“ … angehängt; vorhandene Dateien werden nie
   überschrieben.
 - **Dateinamen werden bereinigt:** nur der letzte Teil (kein Pfad, kein
-  `../`), ohne Steuerzeichen, ohne führende Punkte oder Leerzeichen;
+  `../`), ohne Steuerzeichen und Zeichen für die Schreibrichtung (mit U+202E
+  sähe `gnp.exe` aus wie `exe.png`), ohne führende Punkte oder Leerzeichen;
   eine Tilde am Anfang wird zu `_` (Tcl 8.6 hielte sie für ein Home-Verzeichnis);
   leer bleibt „Anhang“. Lange Namen werden auf 200 Bytes gekürzt, die
   Endung bleibt dabei erhalten.

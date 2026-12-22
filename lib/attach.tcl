@@ -32,6 +32,9 @@ proc attach::safe_name {name} {
     set name [lindex [split $name "/\\"] end]
     # Control characters (newline, tab, ...) out
     regsub -all {[\x00-\x1f\x7f]} $name "" name
+    # Characters that change the direction of the text, too: with U+202E,
+    # "gnp.exe" is shown as "exe.png"
+    set name [message::plain_direction $name ""]
     # No hidden file and no name made only of dots ("..", ".")
     set name [string trimleft $name ". "]
     set name [string trimright $name " "]

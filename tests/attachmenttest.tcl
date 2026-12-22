@@ -143,6 +143,17 @@ expect "  speichern gelingt" [catch {attach::write_part $file 3 $target}] 0
 expect "  liegt im gewählten Ordner" [file exists $home/_plan.pdf] 1
 expect "Name einer eigenen Datei" [attach::file_name "/tmp/~plan.pdf"] ~plan.pdf
 
+# --- Characters that change the direction of the text ---
+expect "U+202E entfernt" [attach::safe_name "\u202egnp.exe"] gnp.exe
+expect "  mitten im Namen" [attach::safe_name "Bild\u202egnp.exe"] Bildgnp.exe
+expect "  andere Richtungszeichen" [attach::safe_name "a\u200f\u2066b\u2069\u061c.pdf"] ab.pdf
+expect "  Punkt dahinter wird entfernt" [attach::safe_name "\u202e.bashrc"] bashrc
+expect "  nur Richtungszeichen" [attach::safe_name "\u202e"] Anhang
+# As it arrives in a mail, encoded
+set found [lindex [names [mail [part "filename*=UTF-8''%E2%80%AEgnp.exe"]]] 0 1]
+expect "  aus einer Mail" [attach::safe_name $found] gnp.exe
+expect "  wird nicht geöffnet" [attach::is_risky [attach::safe_name $found]] 1
+
 # --- Long names: counted in bytes, and the ending stays ---
 proc bytes {text} { return [string length [encoding convertto utf-8 $text]] }
 set smile [encoding convertfrom utf-8 [binary format H* f09f9880]]

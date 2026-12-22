@@ -126,7 +126,7 @@ proc message::clean_name {raw} {
 # Replace the invisible characters that change the direction of a text:
 # with them, the parts of a line could appear in another order
 proc message::plain_direction {text replacement} {
-    regsub -all {[\u200e\u200f\u202a-\u202e\u2066-\u2069]} $text $replacement text
+    regsub -all {[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]} $text $replacement text
     return $text
 }
 
