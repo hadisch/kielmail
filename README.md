@@ -157,6 +157,21 @@ FreeBSD:
 sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsyncer w3m gnupg xdg-utils curl tktray
 ```
 
+### Reporting bugs
+
+Help → Report a bug shows the versions of KielMail, the most important tools
+and your distribution, but no mail addresses, account names or mail contents.
+From there you have two ways:
+
+- **GitHub:** “Report on GitHub” opens the
+  [issue page](https://github.com/hadisch/kielmail/issues/new?template=bug_report.yml)
+  with this information filled in. You need a GitHub account, and the report
+  is public.
+- **Mail:** “Report by mail” opens a new mail to <info@kielmail.org> with this
+  information in the text.
+
+KielMail never sends anything by itself. Reports in German are welcome, too.
+
 ### Design specification
 
 The design specification (`DESIGN.md`) is written in German. Comments in
@@ -333,6 +348,21 @@ FreeBSD:
 ```bash
 sudo pkg install isync msmtp mblaze libsecret notmuch py312-khard py312-vdirsyncer w3m gnupg xdg-utils curl tktray
 ```
+
+### Fehler melden
+
+Hilfe → Fehler melden zeigt die Versionen von KielMail und den wichtigsten
+Werkzeugen sowie die Distribution, aber keine Mailadressen, Kontonamen oder
+Mailinhalte. Von dort gibt es zwei Wege:
+
+- **GitHub:** „Auf GitHub melden“ öffnet die
+  [Issue-Seite](https://github.com/hadisch/kielmail/issues/new?template=bug_report.yml),
+  diese Angaben sind schon eingetragen. Dafür ist ein GitHub-Konto nötig, und
+  die Meldung ist öffentlich.
+- **Mail:** „Per Mail melden“ öffnet eine neue Mail an <info@kielmail.org> mit
+  diesen Angaben im Text.
+
+KielMail sendet nie etwas von selbst. Meldungen auf Deutsch sind willkommen.
 
 ### Autoren
 
