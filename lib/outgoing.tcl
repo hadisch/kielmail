@@ -168,6 +168,7 @@ proc outgoing::build {fields} {
     if {![regexp {boundary="([^"]+)"} $multi -> boundary]} {
         error [mc "The mail could not be built (unexpected output of mmime)."]
     }
+    set multi [protect_spaces $multi $boundary]
     # The encoded text as first part: its Content-Type and
     # Content-Transfer-Encoding from the text-only mail above
     regexp {(?n)^Content-Type: .*$} $text_head type_line
@@ -178,8 +179,58 @@ proc outgoing::build {fields} {
     return "[string range $multi 0 $first-1]$part[string range $multi $first end]"
 }
 
-# Run mmime with the text on stdin; returns its output.
-# Without -r it reads "#type path" lines; only built by KielMail itself.
+# mmime sends attachments of plain ASCII text as "7bit", as they are. Some
+# servers remove spaces at the end of lines there: the file is changed, and
+# the signature of a signed mail becomes invalid. So such parts are encoded
+# as quoted-printable, like the text of the mail.
+#   multi     multipart mail from mmime
+#   boundary  the line between its parts
+proc outgoing::protect_spaces {multi boundary} {
+    set separator "\n--$boundary\n"
+    set result ""
+    set rest $multi
+    # Take one part after the other from the start of the rest
+    while {$rest ne ""} {
+        set end [string first $separator $rest]
+        if {$end < 0} {
+            # The last part; it ends with "--boundary--"
+            set end [string first "\n--$boundary--" $rest]
+            if {$end < 0} {
+                return $result$rest      ;# never lose anything
+            }
+            set after [string range $rest $end end]
+            set rest_next ""
+        } else {
+            set after $separator
+            set rest_next [string range $rest $end+[string length $separator] end]
+        }
+        append result [protect_part [string range $rest 0 $end-1]] $after
+        set rest $rest_next
+    }
+    return $result
+}
+
+# One part (header lines, empty line, content): encoded anew if it is
+# "7bit" and has a space or tab at the end of a line, otherwise unchanged
+proc outgoing::protect_part {part} {
+    set split [string first \n\n $part]
+    set head [string range $part 0 $split-1]
+    # An attached mail (message/...) must not be encoded (RFC 2046)
+    if {$split < 0 || [regexp -line -nocase {^Content-Type: *(message|multipart)/} $head]
+            || ![regsub -line {^Content-Transfer-Encoding: 7bit$} $head \
+                "Content-Transfer-Encoding: quoted-printable" head]} {
+        return $part
+    }
+    set content [string range $part $split+2 end]
+    if {![regexp -line {[ \t]$} $content]} {
+        return $part
+    }
+    # mmime -r encodes a whole mail: a header line is needed, and the line
+    # break added at the end is taken off again by mmime_call
+    set encoded [mmime_call -r "Subject: x\n\n$content\n"]
+    return "$head\n\n[string range $encoded [string first \n\n $encoded]+2 end]"
+}
+
 # Split a finished mail into its outer header lines and the part that gets
 # signed: the Content-* lines with the body. Returns {outer entity}.
 proc outgoing::split_entity {mail} {
@@ -236,6 +287,8 @@ proc outgoing::wrap_encrypted {outer armored} {
     return $mail
 }
 
+# Run mmime with the text on stdin; returns its output.
+# Without -r it reads "#type path" lines; only built by KielMail itself.
 proc outgoing::mmime_call {options input} {
     # Through a pipe, never through a file (see mime::feed)
     set bytes [mime::feed [list mmime {*}$options] [encoding convertto utf-8 $input]]

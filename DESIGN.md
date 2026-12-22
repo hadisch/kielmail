@@ -704,6 +704,12 @@ Von oben nach unten:
   Zeilen `#typ pfad>name`, und KielMail setzt den kodierten Text als
   ersten Teil davor. KielMail ergänzt nur `; format=flowed` im
   `Content-Type` des Textteils. MIME-Typ der Anhänge mit `file`.
+- **Anhänge mit Leerzeichen am Zeilenende:** `mmime` schickt reine
+  ASCII-Dateien unverändert als `7bit`. Entfernt ein Server Leerzeichen am
+  Zeilenende, wäre der Anhang verändert und die eigene Signatur ungültig.
+  Solche Teile kodiert KielMail deshalb neu als `quoted-printable`, ebenfalls
+  mit `mmime -r`. Ausnahme: angehängte Mails (`message/…`), dort ist das nicht
+  erlaubt (RFC 2046).
 - **Sicherheit:** `mmime` liest im Modus mit Anhängen jede Zeile, die
   mit `#` beginnt, als „hänge diese Datei an“. Der Mailtext geht
   deshalb **nie** in diesem Modus durch `mmime`; sonst könnte eine Zeile
