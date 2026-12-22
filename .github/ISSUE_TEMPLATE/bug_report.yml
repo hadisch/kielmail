@@ -1,0 +1,45 @@
+# Form for bug reports on GitHub (DESIGN.md, section 22).
+# KielMail opens it with Help -> Report a bug and fills in the field with
+# the id "system". Keep that id and the file name: lib/bugreport.tcl uses both.
+name: Bug report
+description: Something in KielMail does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! Reports in German are welcome, too.
+        *Meldungen auf Deutsch sind willkommen.*
+
+        This page is public. Please do not post passwords, private mail
+        addresses or the contents of private mails.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: The steps that lead to the bug, one after the other.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: If there was an error message, please copy its text.
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: System information
+      description: >-
+        Filled in if you came here from KielMail. Otherwise use
+        Help → Report a bug → Copy and paste the text here, or name your
+        version of KielMail and your distribution.
+    validations:
+      required: true
