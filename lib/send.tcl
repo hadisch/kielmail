@@ -131,9 +131,12 @@ proc send::start {w} {
         [mc "The attachments are larger than %d MB. Send them anyway?" [attach::limit_mb]]]} {
         return
     }
-    # Encrypted: are all the keys there? Asks if one is not confirmed
+    # Encrypted: are all the keys there? Asks if one is not confirmed.
+    # The two switches are read once, here: this is what the user sent.
     set plan ""
-    if {[compose::wants_encrypting $w]} {
+    set encrypt [compose::wants_encrypting $w]
+    set sign [compose::wants_signing $w]
+    if {$encrypt} {
         set plan [encryption_plan $w $fields]
         if {$plan eq ""} {
             return
@@ -166,17 +169,17 @@ proc send::start {w} {
     variable pending
     variable job
     incr job
-    set pending($w) [list $id $mail $fields [compose::wants_encrypting $w] $job]
+    set pending($w) [list $id $mail $fields $encrypt $job]
 
     if {$plan ne ""} {
         mainwindow::status [mc "Encrypting the mail …"]
         lassign [outgoing::split_entity $mail] outer entity
-        set sign_key [expr {[compose::wants_signing $w] ? [accounts::get $id gpg_key] : ""}]
+        set sign_key [expr {$sign ? [accounts::get $id gpg_key] : ""}]
         gpg::encrypt [string map {\n \r\n} $entity] [dict get $plan recipients] \
             [dict get $plan hidden] $sign_key [list send::encrypted $w $job $id $outer]
         return
     }
-    if {[compose::wants_signing $w]} {
+    if {$sign} {
         mainwindow::status [mc "Signing the mail …"]
         lassign [outgoing::split_entity $mail] outer entity
         gpg::sign [string map {\n \r\n} $entity] [accounts::get $id gpg_key] \
@@ -615,11 +618,18 @@ proc send::cancel {w} {
     return 1
 }
 
-# While msmtp runs: watch cursor, buttons disabled, a note in the title
+# While msmtp runs: watch cursor, buttons disabled, a note in the title.
+# Sign, Encrypt and From as well: they belong to the mail that is on its
+# way. Encrypt switched on now would come too late, and a failed mail
+# would go into the drafts without encryption.
 proc send::busy {w on} {
     set state [expr {$on ? "disabled" : "!disabled"}]
-    foreach b [list $w.tb.send $w.tb.attach $w.tb.draft $w.tb.template $w.tb.external] {
+    foreach b [list $w.tb.send $w.tb.attach $w.tb.draft $w.tb.template $w.tb.external \
+            $w.tb.sign $w.tb.encrypt $w.h.from] {
         $b state $state
+    }
+    if {!$on} {
+        compose::lock_without_key $w     ;# no key: Sign and Encrypt stay locked
     }
     $w configure -cursor [expr {$on ? "watch" : ""}]
     if {$on} {

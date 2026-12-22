@@ -9,7 +9,8 @@
 # The start of the name stays, so the file is looked up every time.
 #
 # Usage:
-#   drafts::store <fields> <old> ?sync?  ;# save, replace draft <old>; returns reference
+#   drafts::store <fields> <old> ?sync? ?allowed?
+#                                ;# save, replace draft <old>; returns reference
 #   drafts::store_mail <id> <mail> <old> ;# the same for a mail that is built already
 #   drafts::remove <reference> ?sync?    ;# delete it (waits for a running fetch)
 #   drafts::read_file <reference>        ;# the saved mail as bytes, "" if missing
@@ -45,8 +46,14 @@ proc drafts::find {reference} {
 # Save the fields of a compose window as a new draft. The old draft is
 # deleted only after the new one is safely written, so a failure never
 # loses text. Raises an error with a translated text on a problem.
-proc drafts::store {fields old {sync 1}} {
-    return [store_mail [dict get $fields id] [outgoing::build $fields] $old $sync]
+# allowed: command that is asked when the mail is built, just before it is
+# written; if it returns 0, nothing is saved and the result is "".
+proc drafts::store {fields old {sync 1} {allowed ""}} {
+    set mail [outgoing::build $fields]
+    if {$allowed ne "" && ![{*}$allowed]} {
+        return ""
+    }
+    return [store_mail [dict get $fields id] $mail $old $sync]
 }
 
 # Save a mail built by outgoing::build as a new draft of account id and

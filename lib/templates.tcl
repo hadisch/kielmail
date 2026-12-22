@@ -7,7 +7,7 @@
 # Usage:
 #   templates::has_folder <id>            ;# 1 if the account has the folder
 #   templates::without_signature <id> <text>  ;# text without the account's signature
-#   templates::store <fields>             ;# save; returns the folder name
+#   templates::store <fields> ?allowed?   ;# save; returns the folder name
 #   templates::fields <file> <id>         ;# dict for compose::open_window
 #   templates::is_template <file>         ;# 1 if it is in the shown account's folder
 #   templates::in_folder                  ;# 1 if a template is selected in the list
@@ -42,7 +42,8 @@ proc templates::without_signature {id text} {
 
 # Save the fields of a compose window as a new template. Raises an error
 # with a translated text on a problem. Returns the name of the folder.
-proc templates::store {fields} {
+# allowed: as in drafts::store.
+proc templates::store {fields {allowed ""}} {
     variable counter
     set id [dict get $fields id]
     set standard [folders::standard $id]
@@ -56,6 +57,9 @@ proc templates::store {fields} {
     dict set fields references ""
     dict set fields body [without_signature $id [dict get $fields body]]
     set mail [outgoing::build $fields]
+    if {$allowed ne "" && ![{*}$allowed]} {
+        return ""
+    }
 
     set dir [folders::path $id $folder]
     folderops::make_maildir $dir

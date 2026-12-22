@@ -573,6 +573,10 @@ Von oben nach unten:
   keinen Entwurf und keine Vorlage, auch nicht automatisch, damit kein Klartext
   auf den Server gelangt. Beim Schließen warnt es, dass der Text verloren geht.
   Gibt es schon einen unverschlüsselten Entwurf, bietet es an, ihn zu löschen.
+  Das gilt auch, wenn der Schalter erst betätigt wird, während ein Entwurf oder
+  eine Vorlage gerade gebaut wird: Dann wird nichts mehr gespeichert.
+- **Während des Sendens** sind „Signieren“, „Verschlüsseln“ und „Von“ gesperrt.
+  Es zählt, was beim Klick auf „Senden“ eingestellt war.
 - **Antworten und Weiterleiten** einer verschlüsselten Mail: KielMail
   entschlüsselt sie bei Bedarf zuerst, das Zitat enthält den Klartext, und
   „Verschlüsseln“ ist eingeschaltet. Ausschalten geht nur nach einer Rückfrage.

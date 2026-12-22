@@ -1,0 +1,157 @@
+#!/usr/bin/env tclsh
+# KielMail - test of the switch "Encrypt" in the compose window: while a
+# mail is being sent it is locked, and no text may get into the drafts
+# without encryption. Needs a display (e.g. Xvfb). Uses a temporary home
+# folder and a stand-in for msmtp; sends nothing.
+# Usage: tclsh tests/composelocktest.tcl
+
+set root [file dirname [file dirname [file normalize [info script]]]]
+set version test                 ;# for the line User-Agent
+set home [file join [pwd] composelocktest-home-[pid]]
+file mkdir [file join $home bin]
+set env(HOME) $home
+set env(PATH) "[file join $home bin]:$env(PATH)"
+package require Tk 8.6
+
+# The modules this test needs, in the same order as in kielmail.tcl
+foreach module {settings i18n theme syscheck keys tooltip keyring accounts toolconf mime folders threads message mailops attach outgoing reply forward drafts templates exteditor contacts completion editfind editmenu compose send gpg cardview folderops} {
+    source -encoding utf-8 [file join $root lib $module.tcl]
+}
+i18n::init [file join $root msgs] de
+theme::init [file join $root images]
+theme::apply light
+font create mailfont -family Courier -size 11
+
+# Replace the parts of the program that this test does not need
+namespace eval fetch { proc busy {id} { return 0 } }
+namespace eval mainwindow { proc status {args} {} }
+namespace eval foldertree { proc fill {} {} }
+namespace eval convlist {
+    variable id ""
+    variable folder ""
+}
+proc mailops::sync_soon {id} {}
+# Every question gets the answer in ::answer; a command can run meanwhile
+proc tk_messageBox {args} {
+    lappend ::messages [dict get $args -message]
+    uplevel #0 $::while_asking
+    return $::answer
+}
+set messages {}
+set answer yes
+set while_asking ""
+
+set failed 0
+# Compare a result with the expected value and print the outcome
+proc expect {what result expected} {
+    if {$result eq $expected} {
+        puts "ok      $what"
+    } else {
+        puts "FEHLER  $what:\n  bekommen: \"$result\"\n  erwartet: \"$expected\""
+        incr ::failed
+    }
+}
+proc bgerror {text} { expect "kein Hintergrundfehler" $text "" }
+
+# msmtp waits a second, then reports an error: the mail goes to the drafts
+set fd [open [file join $home bin msmtp] w]
+puts $fd "#!/bin/sh\ncat >/dev/null\nsleep 1\necho 'msmtp: cannot connect'\nexit 69"
+close $fd
+file attributes [file join $home bin msmtp] -permissions 0755
+syscheck::run
+
+# Two accounts, with and without a key
+set id [accounts::create Privat]
+accounts::put $id address ich@example.org
+accounts::put $id gpg_key 0123456789ABCDEF0123456789ABCDEF01234567
+set other [accounts::create Ohne]
+accounts::put $other address ohne@example.org
+foreach account [list $id $other] {
+    foreach folder {INBOX Drafts Templates Sent} {
+        folderops::make_maildir [folders::path $account $folder]
+    }
+}
+proc files {folder} {
+    return [glob -nocomplain -directory [file join [folders::path $::id $folder] cur] *]
+}
+proc clean {} { file delete {*}[files Drafts] {*}[files Templates] }
+proc locked {w} {
+    return [lmap b {tb.encrypt tb.sign h.from} {$w.$b instate disabled}]
+}
+proc wait {ms} {
+    after $ms {set ::go 1}
+    vwait ::go
+}
+set values {to du@example.org subject Test body "Geheimer Text"}
+
+# --- While sending ---
+set w [compose::open_window $id $values]
+update
+expect "vorher frei" [locked $w] {0 0 0}
+send::start $w
+expect "beim Senden gesperrt" [locked $w] {1 1 1}
+$w.tb.encrypt invoke                     ;# a click on a locked button
+expect "  Klick wirkt nicht" $compose::data($w,encrypt) 0
+wait 1500
+expect "  Meldung" [lindex $messages end] "Senden fehlgeschlagen. Die Mail liegt in den Entwürfen."
+expect "danach wieder frei" [locked $w] {0 0 0}
+expect "  Entwurf ohne Verschlüsseln" [llength [files Drafts]] 1
+compose::discard $w
+clean
+
+# Without a key Sign and Encrypt stay locked after sending
+set w [compose::open_window $other $values]
+send::busy $w 1
+send::busy $w 0
+expect "Konto ohne Schlüssel" [locked $w] {1 1 0}
+compose::discard $w
+
+# --- "Encrypt" switched on while a draft is being built ---
+# Building runs the event loop (mime::feed); here with a click in between
+rename outgoing::build outgoing::build_real
+proc outgoing::build {fields} {
+    set mail [outgoing::build_real $fields]
+    uplevel #0 $::while_building
+    return $mail
+}
+foreach {what command folder} {
+    "Entwurf speichern"  {compose::save_draft $w}    Drafts
+    "Automatisch"        {compose::autosave $w}      Drafts
+    "Vorlage speichern"  {compose::save_template $w} Templates
+} {
+    foreach {how click count} {
+        "ohne Klick"        {}                      1
+        "mit Verschlüsseln" {$w.tb.encrypt invoke}  0
+        "Fenster zu"        {compose::discard $w}   0
+    } {
+        set w [compose::open_window $id $values]
+        $w.text insert 1.0 "Neu "
+        set while_building $click
+        eval $command
+        set while_building ""
+        expect "$what, $how" [llength [files $folder]] $count
+        if {[winfo exists $w]} {
+            compose::discard $w
+        }
+        clean
+    }
+}
+
+# --- Question "Really send without encryption?" for a reply ---
+# The automatic save while the question is open must not save anything
+set w [compose::open_window $id [dict merge $values {encrypt 1}]]
+$w.text insert 1.0 "Neu "
+set while_asking {compose::autosave $w}
+set answer no
+$w.tb.encrypt invoke
+expect "Rückfrage offen: kein Entwurf" [files Drafts] {}
+expect "  Nein: bleibt an" $compose::data($w,encrypt) 1
+set answer yes
+$w.tb.encrypt invoke
+expect "  Ja: aus" $compose::data($w,encrypt) 0
+expect "  immer noch kein Entwurf" [files Drafts] {}
+compose::discard $w
+
+file delete -force $home
+puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
+exit [expr {$failed ? 1 : 0}]

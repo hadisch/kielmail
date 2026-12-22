@@ -398,17 +398,20 @@ proc compose::encrypt_changed {w} {
     if {!$data($w,encrypt)} {
         # This text came from an encrypted mail: only on purpose without
         if {$data($w,from_encrypted)} {
+            # Still on while the question is open: the automatic save must
+            # not write a draft in this time
+            set data($w,encrypt) 1
             set reply [tk_messageBox -parent $w -icon warning -type yesno -default no \
                 -title [mc "Encrypt"] \
                 -message [mc "This text comes from an encrypted mail. Really send it without encryption? It can then also be saved as a draft on the server."]]
             if {$reply ne "yes"} {
-                set data($w,encrypt) 1
                 return
             }
+            set data($w,encrypt) 0
             set data($w,from_encrypted) 0
         }
         # Without a key the toggle can only be switched off, not on again
-        sign_state_after_encrypt $w
+        lock_without_key $w
         return
     }
     if {$data($w,draft) eq ""} {
@@ -425,12 +428,26 @@ proc compose::encrypt_changed {w} {
     }
 }
 
-# Without a key in the account the toggle stays off once it was switched off
-proc compose::sign_state_after_encrypt {w} {
+# Without a key in the account there is nothing to sign with, and "Encrypt"
+# stays off once it was switched off
+proc compose::lock_without_key {w} {
     variable data
-    if {[accounts::get $data($w,id) gpg_key] eq "" && !$data($w,encrypt)} {
+    if {[accounts::get $data($w,id) gpg_key] ne ""} {
+        return
+    }
+    $w.tb.sign state disabled
+    if {!$data($w,encrypt)} {
         $w.tb.encrypt state disabled
     }
+}
+
+# 1 if the text may be saved without encryption right now. Asked again
+# when the mail is built: that takes a moment, and in this time the window
+# may be closed, "Encrypt" switched on or "Send" clicked.
+proc compose::may_save {w} {
+    variable data
+    return [expr {[winfo exists $w] && !$data($w,encrypt)
+        && ![$w.tb.send instate disabled]}]
 }
 
 # 1 if this mail is to be signed when it is sent
@@ -491,7 +508,7 @@ proc compose::set_locked {w on} {
         $b state $state
     }
     if {!$on} {
-        sign_state_after_encrypt $w
+        lock_without_key $w
     }
     $w.text configure -state [expr {$on ? "disabled" : "normal"}]
 }
@@ -702,9 +719,16 @@ proc compose::save_draft {w} {
         return 0
     }
     set now [fields $w]
-    if {[catch {drafts::store $now $data($w,draft)} result]} {
+    if {[catch {drafts::store $now $data($w,draft) 1 [list compose::may_save $w]} result]} {
         tk_messageBox -parent $w -icon error -title [mc "Save draft"] \
             -message [mc "The draft could not be saved."] -detail $result
+        return 0
+    }
+    if {$result eq ""} {
+        # Not saved. If "Encrypt" is on now, say why
+        if {[winfo exists $w] && $data($w,encrypt)} {
+            save_draft $w
+        }
         return 0
     }
     draft_stored $w $result $now
@@ -733,9 +757,16 @@ proc compose::save_template {w} {
             -message [mc "This mail is to be encrypted, so it is not saved as a template. Otherwise its text would be on the server without encryption."]
         return
     }
-    if {[catch {templates::store [fields $w]} result]} {
+    if {[catch {templates::store [fields $w] [list compose::may_save $w]} result]} {
         tk_messageBox -parent $w -icon error -title [mc "Save as template"] \
             -message [mc "The template could not be saved."] -detail $result
+        return
+    }
+    if {$result eq ""} {
+        # Not saved. If "Encrypt" is on now, say why
+        if {[winfo exists $w] && $data($w,encrypt)} {
+            save_template $w
+        }
         return
     }
     drafts::refresh $data($w,id) $result
@@ -789,7 +820,7 @@ proc compose::autosave_all {} {
 proc compose::autosave {w} {
     variable data
     # A mail to be encrypted is never saved (DESIGN.md, section 8)
-    if {$data($w,encrypt) || ![is_changed $w] || [$w.tb.send instate disabled]} {
+    if {![may_save $w] || ![is_changed $w]} {
         return
     }
     set now [fields $w]
@@ -797,9 +828,12 @@ proc compose::autosave {w} {
     if {$data($w,draft) ne "" && !$data($w,auto)} {
         set keep [list $data($w,draft) [drafts::read_file $data($w,draft)]]
     }
-    if {[catch {drafts::store $now $data($w,draft) 0} result]} {
+    if {[catch {drafts::store $now $data($w,draft) 0 [list compose::may_save $w]} result]} {
         mainwindow::status [mc "The draft could not be saved automatically: %s" $result] error
         return
+    }
+    if {$result eq ""} {
+        return                           ;# not allowed any more, see may_save
     }
     if {$keep ne "" && [lindex $keep 1] ne ""} {
         set data($w,original) $keep
