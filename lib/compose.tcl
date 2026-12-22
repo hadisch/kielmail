@@ -671,7 +671,7 @@ proc compose::show_attachments {w} {
         incr i
         set size [expr {[file exists $file] ? [cardview::size [file size $file]] : "?"}]
         ttk::label $f.l$i -image img::attach -compound left \
-            -text " [file tail $file] · $size"
+            -text " [attach::file_name $file] · $size"
         ttk::button $f.x$i -text "×" -style Toolbutton -width 2 \
             -command [list compose::remove_attachment $w $file]
         tooltip::add $f.x$i [mc "Remove attachment"]
@@ -703,7 +703,7 @@ proc compose::risky_attachments {w} {
     set result {}
     foreach file $data($w,attachments) {
         if {[attach::is_risky_file $file]} {
-            lappend result [file tail $file]
+            lappend result [attach::file_name $file]
         }
     }
     return $result

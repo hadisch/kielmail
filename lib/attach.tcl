@@ -26,7 +26,7 @@ namespace eval attach {
 }
 
 # Clean a file name from a mail: only the last part (no path, no "../"),
-# no control characters, no leading dots or spaces, not too long.
+# no control characters, no leading dots, spaces or "~", not too long.
 proc attach::safe_name {name} {
     # Slashes and backslashes would make it a path: keep the part after them
     set name [lindex [split $name "/\\"] end]
@@ -35,6 +35,9 @@ proc attach::safe_name {name} {
     # No hidden file and no name made only of dots ("..", ".")
     set name [string trimleft $name ". "]
     set name [string trimright $name " "]
+    # Tcl 8.6 takes "~name" for the home folder of a user, even after
+    # "file join" with a folder: the file could not be written
+    regsub {^~} $name "_" name
     if {$name eq ""} {
         set name [mc "Attachment"]
     }
@@ -50,6 +53,12 @@ proc attach::safe_name {name} {
         set root [string trimright [cut_bytes $root [expr {200 - [byte_length $extension]}]]]
     }
     return $root$extension
+}
+
+# The name of a file on the disk without its folder. Like "file tail", but
+# that would write "./~name" for a name with "~" at the start.
+proc attach::file_name {path} {
+    return [string range $path [string last / $path]+1 end]
 }
 
 # Length of a text in bytes, as in a file name: "ü" has two
@@ -91,7 +100,7 @@ proc attach::is_risky {name} {
 # also the execute permission, and the start of the content ("#!" for
 # scripts, ELF for programs), which catches a script called "notiz.txt".
 proc attach::is_risky_file {path} {
-    if {[is_risky [file tail $path]] || [file executable $path]} {
+    if {[is_risky [file_name $path]] || [file executable $path]} {
         return 1
     }
     # A file that cannot be read counts as harmless here: sending reports it

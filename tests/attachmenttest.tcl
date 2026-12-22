@@ -133,6 +133,16 @@ expect "  heißt Anhang" [attach::safe_name ""] Anhang
 expect "  wird nur gespeichert" [attach::is_risky [attach::safe_name ""]] 1
 expect "Teil ohne Namen ist kein Anhang" [names [mail "Content-Type: text/plain" [part "filename*=UTF-8''a%0Ab.pdf"]]] {{4 {a b.pdf}}}
 
+# --- "~" at the start: the home folder of a user for Tcl 8.6 ---
+expect "Tilde am Anfang" [attach::safe_name "~plan.pdf"] _plan.pdf
+expect "  auch hinter Punkten und Pfad" [attach::safe_name "../ .~root"] _root
+expect "  sonst bleibt sie" [attach::safe_name "Plan~1.pdf"] Plan~1.pdf
+set file [mail [part {filename="~plan.pdf"}]]
+set target [attach::unique $home [attach::safe_name [lindex [names $file] 0 1]]]
+expect "  speichern gelingt" [catch {attach::write_part $file 3 $target}] 0
+expect "  liegt im gewählten Ordner" [file exists $home/_plan.pdf] 1
+expect "Name einer eigenen Datei" [attach::file_name "/tmp/~plan.pdf"] ~plan.pdf
+
 # --- Long names: counted in bytes, and the ending stays ---
 proc bytes {text} { return [string length [encoding convertto utf-8 $text]] }
 set smile [encoding convertfrom utf-8 [binary format H* f09f9880]]

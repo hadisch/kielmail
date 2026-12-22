@@ -53,12 +53,15 @@ proc error_of {cmd} {
 
 # One account; the names are typical for Exchange or hard for Tcl lists
 set names [list INBOX "Gesendete Elemente" "Gelöschte Elemente" \
-    "Projekte/Alte Sachen" "Klammer \{auf" "Quote \" \$x \[y\]" "Back\\slash"]
+    "Projekte/Alte Sachen" "Klammer \{auf" "Quote \" \$x \[y\]" "Back\\slash" ~alt Projekte/~root]
 set id [accounts::create Privat]
 accounts::put $id address ich@example.org
 foreach name $names {
     folderops::make_maildir [folders::path $id $name]
 }
+# "~" is the home folder of a user for Tcl 8.6: "~root" even exists
+expect "alle Ordner gefunden" [folders::all $id] [lsort -dictionary $names]
+expect "  liegen im Konto" [file isdirectory [accounts::maildir $id]/Projekte/~root/cur] 1
 syscheck::run                  ;# which tools are installed
 toolconf::write_mblaze         ;# settings of mblaze, as in the program
 

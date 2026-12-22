@@ -61,9 +61,11 @@ namespace eval folders {
     }
 }
 
-# Full path of a folder on disk
+# Full path of a folder on disk. Not with "file join": a part like
+# "~alt" would count as the home folder of a user and replace the path.
 proc folders::path {id name} {
-    return [file join [accounts::maildir $id] {*}[split $name /]]
+    set top [accounts::maildir $id]
+    return [expr {$name eq "" ? $top : "$top/$name"}]
 }
 
 # 1 if the folder lies below the folder top, at any level
@@ -88,7 +90,8 @@ proc folders::all {id} {
 proc folders::collect {dir prefix found} {
     upvar 1 $found result
     foreach sub [glob -nocomplain -types d -directory $dir *] {
-        set tail [file tail $sub]
+        # Not with "file tail": it would write "./~alt" for "~alt"
+        set tail [string range $sub [string last / $sub]+1 end]
         # The parts of a Maildir folder are not folders themselves;
         # hidden directories are left out as well
         if {$tail in {cur new tmp} || [string index $tail 0] eq "."} {

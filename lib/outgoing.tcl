@@ -161,7 +161,7 @@ proc outgoing::build {fields} {
         if {[regexp {[>\n]} $path] || ![file isfile $path]} {
             error [mc "The attachment cannot be added: %s" $path]
         }
-        append lines "#[mime_type $path] $path>[attach::safe_name [file tail $path]]\n"
+        append lines "#[mime_type $path] $path>[attach::safe_name [attach::file_name $path]]\n"
     }
     set multi [mmime_call {} "$head\n$lines"]
     # Boundary of the multipart message, from its Content-Type

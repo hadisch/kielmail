@@ -177,6 +177,7 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
   überschrieben.
 - **Dateinamen werden bereinigt:** nur der letzte Teil (kein Pfad, kein
   `../`), ohne Steuerzeichen, ohne führende Punkte oder Leerzeichen;
+  eine Tilde am Anfang wird zu `_` (Tcl 8.6 hielte sie für ein Home-Verzeichnis);
   leer bleibt „Anhang“. Lange Namen werden auf 200 Bytes gekürzt, die
   Endung bleibt dabei erhalten.
 - **Liste der Teile** (`mshow -t`): Ein Name kann kodierte Zeilenumbrüche
