@@ -35,6 +35,9 @@ expect "Mehrere Ressourcen" \
 expect "Nur Anzahl der Mails" [quota::parse "* QUOTA INBOX (MESSAGE 3 100)\r\n"] ""
 expect "Keine Quota" [quota::parse "* QUOTAROOT INBOX\r\n"] ""
 
+expect "Führende Nullen" [quota::parse "* QUOTA INBOX (STORAGE 08 0010)\r\n"] {8 10}
+expect "Nur Nullen" [quota::parse "* QUOTA INBOX (STORAGE 000 0)\r\n"] {0 0}
+
 # --- Colours at the limits ---
 foreach {percent colour} {0 green 69 green 70 yellow 89 yellow 90 red 100 red} {
     expect "$percent % ist $colour" [quota::level $percent] $colour

@@ -148,8 +148,10 @@ proc quota::forget {id} {
 
 # The answer of the server is data: it is only searched for two numbers.
 # Returns {used limit} in KiB, or "" if there is no storage quota.
+# "0*" leaves out zeros at the start: Tcl would read "010" as an octal
+# number, and "08" would be an error.
 proc quota::parse {text} {
-    if {[regexp -line -nocase {^\* QUOTA .*\(.*\mSTORAGE ([0-9]+) ([0-9]+)} \
+    if {[regexp -line -nocase {^\* QUOTA .*\(.*\mSTORAGE 0*([0-9]+) 0*([0-9]+)} \
             $text -> used_kib limit_kib]} {
         return [list $used_kib $limit_kib]
     }
