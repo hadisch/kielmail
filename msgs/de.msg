@@ -612,7 +612,7 @@
 ::msgcat::mcset de "not installed" "nicht installiert"
 ::msgcat::mcset de "unknown" "unbekannt"
 ::msgcat::mcset de "This information about your system helps to find the bug:" "Diese Angaben zum System helfen bei der Fehlersuche:"
-::msgcat::mcset de "It contains no mail addresses, account names or mail contents. KielMail never sends anything by itself: you submit the report on GitHub or send the mail." "Sie enthalten keine Mailadressen, Kontonamen oder Mailinhalte. KielMail sendet nie etwas von selbst: Den Bericht auf GitHub oder die Mail schicken Sie selbst ab."
+::msgcat::mcset de "It contains no mail addresses, account names or mail contents. KielMail never sends anything by itself: you submit the report on GitHub or send the mail." "Sie enthalten keine Mailadressen, Kontonamen oder Mailinhalte. KielMail sendet nie etwas von selbst: Den Bericht auf GitHub oder die Mail schickst du selbst ab."
 ::msgcat::mcset de "Report on GitHub" "Auf GitHub melden"
 ::msgcat::mcset de "Report by mail" "Per Mail melden"
 ::msgcat::mcset de "The system information was copied." "Die Systeminfos wurden kopiert."
