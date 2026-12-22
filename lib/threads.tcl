@@ -46,7 +46,10 @@ proc threads::load {id folder} {
     if {$sent_folder ne "" && $sent_folder ne $folder
             && ![catch {exec -ignorestderr mlist [folders::path $id $sent_folder]} sent]
             && $sent ne ""} {
-        append list \n $sent
+        # The shown folder last: a mail to oneself is in both folders with
+        # the same Message-ID, and mthread only keeps the last one it reads.
+        # Otherwise such a mail would be missing in the inbox.
+        set list $sent\n$list
     }
     return [build [list mthread -r] $list $dir [expr {$folder eq $sent_folder}] ""]
 }

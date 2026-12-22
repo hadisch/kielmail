@@ -161,6 +161,31 @@ set conversations [threads::load $id Sent]
 expect "Gesendet-Ordner: zwei Unterhaltungen" [llength $conversations] 2
 expect "  ohne erste Mail zusammen" [lsort [lmap c $conversations {dict get $c count}]] {1 2}
 
+# --- A mail to oneself: the same Message-ID in the inbox and in Sent ---
+file delete {*}[glob -nocomplain -directory $sent_cur *]
+set text "From: ich@example.org\nTo: info@example.org\nSubject: Test\nDate: Tue, 22 Dec 2026 12:00:00 +0100\nMessage-ID: <5@example.org>\n\nText\n"
+set copy [sent_mail 1700000006.1.host:2,S $text]
+# Just arrived, unread: in new/
+set arrived [file join [folders::path $id INBOX] new 1700000007.1.host]
+set fd [open $arrived wb]
+puts -nonewline $fd $text
+close $fd
+# The conversation with this subject in a folder, {} if it is missing
+proc shown {folder} {
+    foreach conversation [threads::load $::id $folder] {
+        if {[dict get $conversation subject] eq "Test"} {
+            return $conversation
+        }
+    }
+    return {files {} here {} unread {}}
+}
+expect "Mail an sich selbst im Posteingang" [dict get [shown INBOX] here] [list $arrived]
+expect "  ungelesen" [dict get [shown INBOX] unread] 1
+expect "  auch in Gesendet" [dict get [shown Sent] here] [list $copy]
+# Answered: the mail of the inbox stays the first one
+set answer [sent_mail 1700000008.1.host:2,S "From: ich@example.org\nTo: info@example.org\nSubject: Re: Test\nDate: Tue, 22 Dec 2026 13:00:00 +0100\nMessage-ID: <6@example.org>\nIn-Reply-To: <5@example.org>\nReferences: <5@example.org>\n\nAntwort\n"]
+expect "  mit eigener Antwort" [dict get [shown INBOX] files] [list $arrived $answer]
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]

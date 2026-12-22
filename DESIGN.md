@@ -1311,6 +1311,9 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 - Gleich nach mthread fallen die Unterhaltungen weg, die keine Mail im
   aktuellen Ordner haben. So laufen mscan und mpick nicht über den
   ganzen Gesendet-Ordner.
+- Der angezeigte Ordner steht in der Eingabe **zuletzt**: Eine Mail an sich
+  selbst liegt mit derselben Message-ID auch in Gesendet, und mthread behält
+  nur die zuletzt gelesene. Sonst fehlte sie im Posteingang.
 - **Nicht** `mthread -S <Gesendet>`: mblaze 1.1 lässt so hinzugenommene
   Mails weg, wenn sie direkt auf die erste Mail antworten und selbst
   noch keine Antwort haben. Die eigenen Antworten auf eine neue Mail
