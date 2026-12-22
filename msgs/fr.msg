@@ -492,6 +492,7 @@
 ::msgcat::mcset fr "Sending was cancelled, but the mail could not be saved as a draft: %s" "L’envoi a été annulé, mais le message n’a pas pu être enregistré comme brouillon : %s"
 ::msgcat::mcset fr "Sending was cancelled. The mail is in the drafts." "L’envoi a été annulé. Le message se trouve dans les brouillons."
 ::msgcat::mcset fr "Sending was cancelled." "L’envoi a été annulé."
+::msgcat::mcset fr "Nothing has happened for %d minutes, so sending was stopped. Perhaps the keyring is locked. If sending was nearly finished, the mail may still arrive." "Rien ne s’est passé depuis %d minutes, l’envoi a donc été arrêté. Le trousseau de clés est peut-être verrouillé. Si l’envoi était presque terminé, le message peut tout de même arriver."
 
 # --- Replies (lib/reply.tcl) ---
 ::msgcat::mcset fr "%Y-%m-%d at %H:%M" "%d/%m/%Y à %H:%M"

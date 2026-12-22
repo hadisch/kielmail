@@ -492,6 +492,7 @@
 ::msgcat::mcset da "Sending was cancelled, but the mail could not be saved as a draft: %s" "Afsendelsen blev annulleret, men mailen kunne ikke gemmes som kladde: %s"
 ::msgcat::mcset da "Sending was cancelled. The mail is in the drafts." "Afsendelsen blev annulleret. Mailen ligger i kladderne."
 ::msgcat::mcset da "Sending was cancelled." "Afsendelsen blev annulleret."
+::msgcat::mcset da "Nothing has happened for %d minutes, so sending was stopped. Perhaps the keyring is locked. If sending was nearly finished, the mail may still arrive." "Der er ikke sket noget i %d minutter, så afsendelsen blev afbrudt. Måske er nøgleringen låst. Hvis mailen næsten var sendt, kan den stadig nå frem."
 
 # --- Replies (lib/reply.tcl) ---
 ::msgcat::mcset da "%Y-%m-%d at %H:%M" "%d.%m.%Y kl. %H:%M"

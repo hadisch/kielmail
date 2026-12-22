@@ -12,6 +12,7 @@
 #   mime::feed <command> <bytes>        ;# run a program on bytes
 #   mime::send_input <channel> <bytes>  ;# only the writing, in the background
 #   mime::stop_input <channel>          ;# before closing the channel
+#   mime::written <channel>             ;# how many bytes are handed over
 #
 # mime::feed only uses pipes. "exec ... << text" would first write the text
 # to a temporary file, and a mail that is to be encrypted must never be there.
@@ -74,6 +75,16 @@ proc mime::stop_input {fd} {
     # An error here only means that the input is closed already
     catch {chan event $fd writable {}}
     unset -nocomplain feeds($fd,data) feeds($fd,position)
+}
+
+# How many bytes of send_input the program has taken so far, "" when it
+# has got everything
+proc mime::written {fd} {
+    variable feeds
+    if {[info exists feeds($fd,position)]} {
+        return $feeds($fd,position)
+    }
+    return ""
 }
 
 # Called by the event loop when the program can take more bytes

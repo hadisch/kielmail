@@ -492,6 +492,7 @@
 ::msgcat::mcset nl "Sending was cancelled, but the mail could not be saved as a draft: %s" "Het verzenden is geannuleerd, maar de mail kon niet als concept worden opgeslagen: %s"
 ::msgcat::mcset nl "Sending was cancelled. The mail is in the drafts." "Het verzenden is geannuleerd. De mail staat bij de concepten."
 ::msgcat::mcset nl "Sending was cancelled." "Het verzenden is geannuleerd."
+::msgcat::mcset nl "Nothing has happened for %d minutes, so sending was stopped. Perhaps the keyring is locked. If sending was nearly finished, the mail may still arrive." "Er is %d minuten niets gebeurd, daarom is het verzenden gestopt. Misschien is de sleutelbos vergrendeld. Was het verzenden bijna klaar, dan kan de mail toch aankomen."
 
 # --- Replies (lib/reply.tcl) ---
 ::msgcat::mcset nl "%Y-%m-%d at %H:%M" "%d-%m-%Y om %H:%M"

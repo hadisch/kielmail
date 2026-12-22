@@ -492,6 +492,7 @@
 ::msgcat::mcset it "Sending was cancelled, but the mail could not be saved as a draft: %s" "L’invio è stato annullato, ma non è stato possibile salvare il messaggio come bozza: %s"
 ::msgcat::mcset it "Sending was cancelled. The mail is in the drafts." "L’invio è stato annullato. Il messaggio si trova nelle bozze."
 ::msgcat::mcset it "Sending was cancelled." "L’invio è stato annullato."
+::msgcat::mcset it "Nothing has happened for %d minutes, so sending was stopped. Perhaps the keyring is locked. If sending was nearly finished, the mail may still arrive." "Non è successo nulla per %d minuti, quindi l’invio è stato interrotto. Forse il portachiavi è bloccato. Se l’invio era quasi terminato, il messaggio potrebbe arrivare comunque."
 
 # --- Replies (lib/reply.tcl) ---
 ::msgcat::mcset it "%Y-%m-%d at %H:%M" "%d/%m/%Y alle %H:%M"

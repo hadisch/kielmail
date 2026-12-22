@@ -248,6 +248,34 @@ expect "Warten: Fehler, bleibt offen" [wait_quit] 0
 expect "  Entwurf" [llength [drafts]] 1
 clean
 
+# --- Time limit: msmtp hangs, e.g. because the keyring is locked ---
+set send::check_ms 100                   ;# 12 checks: 1.2 seconds
+fake_msmtp "echo \$\$ > '$home/pid'\nsleep 20 &\nsleep 20"
+foreach {what size encrypt drafts} {
+    "kleine Mail"         1000    0 1
+    "große Mail"          3000000 0 1
+    "mit Verschlüsseln"   3000000 1 0
+} {
+    set mail [mail $size]
+    set start [clock milliseconds]
+    expect "Zeitgrenze, $what" [send_mail $mail $encrypt] failed
+    expect "  bald nach der Grenze" [expr {[clock milliseconds] - $start < 4000}] 1
+    expect "  Grund genannt" [string match "*Schlüsselbund gesperrt*" $detail] 1
+    expect "  msmtp beendet" [alive] 0
+    expect "  Fenster wieder frei" $busy 0
+    expect "  Zahl der Entwürfe" [llength [drafts]] $drafts
+    expect "  nichts mehr aktiv" [list [send::active] [array names send::watcher]] {{} {}}
+    clean
+}
+# Slow, but it gets on: no time limit, although it takes much longer
+set send::check_ms 50                    ;# 0.6 seconds without progress
+fake_msmtp "for i in 1 2 3 4 5 6 7 8; do head -c 100000 >/dev/null; sleep 0.3; done\ncat > /dev/null"
+expect "langsamer Versand läuft weiter" [send_mail [mail 1000000]] sent
+expect "  länger als die Grenze" [expr {$ticks > 100}] 1
+expect "  keine Prüfung bleibt übrig" [array names send::watcher] {}
+clean
+set send::check_ms 10000
+
 # Cancelled while gpg still signs: its late result must not send the mail
 set ::sent_anyway 0
 rename send::transmit transmit_real

@@ -492,6 +492,7 @@
 ::msgcat::mcset de "Sending was cancelled, but the mail could not be saved as a draft: %s" "Das Senden wurde abgebrochen, aber die Mail konnte nicht als Entwurf gespeichert werden: %s"
 ::msgcat::mcset de "Sending was cancelled. The mail is in the drafts." "Das Senden wurde abgebrochen. Die Mail liegt in den Entwürfen."
 ::msgcat::mcset de "Sending was cancelled." "Das Senden wurde abgebrochen."
+::msgcat::mcset de "Nothing has happened for %d minutes, so sending was stopped. Perhaps the keyring is locked. If sending was nearly finished, the mail may still arrive." "Seit %d Minuten ist nichts passiert, deshalb wurde das Senden abgebrochen. Vielleicht ist der Schlüsselbund gesperrt. War das Senden fast fertig, kann die Mail trotzdem ankommen."
 
 # --- Replies (lib/reply.tcl) ---
 ::msgcat::mcset de "%Y-%m-%d at %H:%M" "%d.%m.%Y um %H:%M"

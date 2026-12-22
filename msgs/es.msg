@@ -492,6 +492,7 @@
 ::msgcat::mcset es "Sending was cancelled, but the mail could not be saved as a draft: %s" "Se canceló el envío, pero el correo no se pudo guardar como borrador: %s"
 ::msgcat::mcset es "Sending was cancelled. The mail is in the drafts." "Se canceló el envío. El correo está en los borradores."
 ::msgcat::mcset es "Sending was cancelled." "Se canceló el envío."
+::msgcat::mcset es "Nothing has happened for %d minutes, so sending was stopped. Perhaps the keyring is locked. If sending was nearly finished, the mail may still arrive." "No ha ocurrido nada durante %d minutos, por lo que se ha detenido el envío. Quizá el llavero esté bloqueado. Si el envío casi había terminado, es posible que el correo llegue de todos modos."
 
 # --- Replies (lib/reply.tcl) ---
 ::msgcat::mcset es "%Y-%m-%d at %H:%M" "%d/%m/%Y a las %H:%M"

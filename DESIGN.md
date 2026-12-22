@@ -648,6 +648,16 @@ Von oben nach unten:
     gespeichert, weil sie verschlüsselt werden soll.“
   - Lässt sich der Entwurf nicht speichern, sagt die Meldung das; ein
     älterer Entwurf bleibt dann erhalten.
+- **Zeitgrenze:** Kommt der Versand **2 Minuten lang nicht voran**, beendet
+  KielMail msmtp und verfährt wie bei jedem anderen Fehler (Mail in die
+  Entwürfe, Meldung mit Hinweis auf den Schlüsselbund).
+  - Gezählt wird nur Stillstand: msmtp nimmt nichts mehr von der Mail ab und
+    schreibt nichts. Ein langes, langsames Hochladen läuft weiter.
+  - Antwortet der Server nicht, bricht msmtp schon selbst nach 30 Sekunden ab
+    (`timeout` in der msmtprc). Die Grenze ist vor allem für das Warten auf
+    das Passwort da, z. B. bei gesperrtem Schlüsselbund.
+  - Für die Passphrase beim Signieren gilt sie nicht: Dort steht ein Fenster
+    von `pinentry` offen, das man abbrechen kann.
 - **Beenden, während eine Mail gesendet wird** (von Dieter entschieden
   17.12.2026): KielMail fragt „Warten, dann beenden“ oder „Senden abbrechen“.
   Es läuft nie unsichtbar weiter und lässt msmtp nie allein zurück.

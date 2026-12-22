@@ -22,6 +22,10 @@ namespace eval send {
     variable job 0             ;# number of the last mail; tells an old result of gpg
     variable process           ;# process(<w>) = {channel mail} while msmtp runs
     array set process {}
+    variable check_ms 10000    ;# how often to check that msmtp gets on
+    variable max_checks 12     ;# so many checks without progress: 2 minutes
+    variable watcher           ;# watcher(<w>) = "after" id of the next check
+    array set watcher {}
     variable quit_answer ""    ;# answer in the question when quitting
     variable quit_waiting 0    ;# 1 = quit as soon as everything is sent
 }
@@ -324,6 +328,91 @@ proc send::transmit {w id mail} {
     # no error here; on_output sees its exit code and its message.
     mime::send_input $fd $mail
     fileevent $fd readable [list send::on_output $fd $w $id $mail]
+    watch $w "" 0
+}
+
+# --- Time limit (DESIGN.md, section 8) ---
+
+# Check again and again whether msmtp gets on: does it take more of the
+# mail, or write something? msmtp itself gives up after 30 seconds if the
+# server does not answer ("timeout" in msmtprc). But it waits for ever for
+# the password, e.g. while the keyring is locked.
+#   before  the state at the last check
+#   count   how many checks in a row found nothing new
+# Checks are counted, not the time: after the computer has slept for an
+# hour, the mail still gets its two minutes.
+proc send::watch {w before count} {
+    variable process
+    variable output
+    variable watcher
+    variable check_ms
+    variable max_checks
+    set now [list [mime::written [lindex $process($w) 0]] [string length $output($w)]]
+    set count [expr {$now eq $before ? $count + 1 : 0}]
+    if {$count >= $max_checks} {
+        timed_out $w
+        return
+    }
+    set watcher($w) [after $check_ms [list send::watch $w $now $count]]
+}
+
+# msmtp has ended or was stopped: no more checks
+proc send::unwatch {w} {
+    variable watcher
+    if {[info exists watcher($w)]} {
+        after cancel $watcher($w)
+        unset watcher($w)
+    }
+}
+
+# No progress for too long: stop msmtp. The mail goes into the drafts, as
+# after any other error.
+proc send::timed_out {w} {
+    variable pending
+    variable process
+    variable output
+    variable check_ms
+    variable max_checks
+    set mail [lindex $process($w) 1]
+    set said [string trim $output($w)]   ;# what msmtp has written, if anything
+    if {[catch {stop $w} result]} {
+        watch $w "" 0                    ;# could not be stopped: go on waiting
+        return
+    }
+    if {$result eq "sent"} {
+        sent $w [lindex $pending($w) 0] $mail
+        return
+    }
+    set text [mc "Nothing has happened for %d minutes, so sending was stopped. Perhaps the keyring is locked. If sending was nearly finished, the mail may still arrive." \
+        [expr {$check_ms * $max_checks / 60000}]]
+    if {$said ne ""} {
+        append text "\n\n" $said
+    }
+    if {[winfo exists $w]} {
+        busy $w 0
+    }
+    failed $w $text
+}
+
+# Stop the msmtp of this window. Returns "sent" if it had just finished:
+# then the mail is out. Otherwise "stopped". Raises an error if msmtp
+# cannot be stopped.
+proc send::stop {w} {
+    variable process
+    variable output
+    set fd [lindex $process($w) 0]
+    # KILL: msmtp must not go on and take the part it has for a whole
+    # mail. It has no files or settings that could be damaged.
+    exec kill -KILL {*}[pid $fd] 2>@1
+    unwatch $w
+    mime::stop_input $fd
+    fileevent $fd readable {}
+    unset process($w)
+    unset -nocomplain output($w)
+    # close waits for msmtp and reports how it ended. No error: it had
+    # finished before we stopped it, so the mail is out.
+    fconfigure $fd -blocking 1
+    return [expr {[catch {close $fd}] ? "stopped" : "sent"}]
 }
 
 # msmtp wrote something, or ended
@@ -335,6 +424,7 @@ proc send::on_output {fd w id mail} {
         return
     }
     mime::stop_input $fd                 ;# msmtp may end before reading everything
+    unwatch $w
     unset -nocomplain process($w)
     # Blocking again, so that close reports the exit status of msmtp
     fconfigure $fd -blocking 1
@@ -578,24 +668,14 @@ proc send::cancel_all {} {
 proc send::cancel {w} {
     variable pending
     variable process
-    variable output
     if {[info exists process($w)]} {
-        lassign $process($w) fd mail
-        # KILL: msmtp must not go on and take the part it has for a whole
-        # mail. It has no files or settings that could be damaged.
-        if {[catch {exec kill -KILL {*}[pid $fd] 2>@1} problem]} {
+        set mail [lindex $process($w) 1]
+        if {[catch {stop $w} result]} {
             tk_messageBox -parent . -icon error -title [mc "Cancel sending"] \
-                -message [mc "Sending could not be cancelled."] -detail $problem
+                -message [mc "Sending could not be cancelled."] -detail $result
             return 0
         }
-        mime::stop_input $fd
-        fileevent $fd readable {}
-        unset process($w)
-        unset -nocomplain output($w)
-        # close waits for msmtp and reports how it ended. No error: it had
-        # finished before we stopped it, so the mail is out.
-        fconfigure $fd -blocking 1
-        if {![catch {close $fd}]} {
+        if {$result eq "sent"} {
             sent $w [lindex $pending($w) 0] $mail
             return 1
         }
