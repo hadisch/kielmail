@@ -2099,6 +2099,9 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Absender in der Karte: Adressen im Namen weglassen, die echte nie kürzen (Abschnitt 4)
 - [x] Beenden während des Sendens: warten oder abbrechen, Abbrechen legt die Mail in die Entwürfe (Abschnitt 8)
 - [x] Weitere Absenderadressen: ein Feld je Konto, Wahl beim Antworten und Weiterleiten, Auswahl im Absenderfeld (Abschnitte 8 und 13)
+- [x] Während des Sendens: „Verschlüsseln“, „Signieren“ und „Von“ gesperrt (Abschnitt 8)
+- [x] Hängender Versand: Abbruch nach 2 Minuten ohne Fortschritt (Abschnitt 8)
+- [x] Alias als Absender auch im Umschlag (Abschnitte 8 und 13)
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
