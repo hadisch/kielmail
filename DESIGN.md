@@ -652,7 +652,8 @@ Von oben nach unten:
     gespeichert, weil sie verschlüsselt werden soll.“
   - Lässt sich der Entwurf nicht speichern, sagt die Meldung das; ein
     älterer Entwurf bleibt dann erhalten.
-- **Zeitgrenze:** Kommt der Versand **2 Minuten lang nicht voran**, beendet
+- **Zeitgrenze** (von Dieter bestätigt 22.12.2026): Kommt der Versand
+  **2 Minuten lang nicht voran**, beendet
   KielMail msmtp und verfährt wie bei jedem anderen Fehler (Mail in die
   Entwürfe, Meldung mit Hinweis auf den Schlüsselbund).
   - Gezählt wird nur Stillstand: msmtp nimmt nichts mehr von der Mail ab und
