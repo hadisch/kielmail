@@ -177,7 +177,7 @@
 ::msgcat::mcset de "Sending the test mail …" "Testmail wird gesendet …"
 ::msgcat::mcset de "The test mail has been sent to %s. It should arrive in a moment." "Die Testmail wurde an %s gesendet. Sie sollte gleich ankommen."
 ::msgcat::mcset de "The test mail could not be sent." "Die Testmail konnte nicht gesendet werden."
-::msgcat::mcset de "This is a test mail from KielMail. If you can read it, sending mail works." "Dies ist eine Testmail von KielMail. Wenn Sie sie lesen können, funktioniert der Versand."
+::msgcat::mcset de "This is a test mail from KielMail. If you can read it, sending mail works." "Dies ist eine Testmail von KielMail. Wenn du sie lesen kannst, funktioniert der Versand."
 ::msgcat::mcset de "KielMail test mail" "KielMail-Testmail"
 ::msgcat::mcset de "Please enter the password first (tab \"Server\")." "Bitte zuerst das Passwort eingeben (Reiter „Server“)."
 
