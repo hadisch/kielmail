@@ -604,3 +604,17 @@
 ::msgcat::mcset nl "GitHub could not be reached. Please try again later." "GitHub is niet bereikbaar. Probeer het later opnieuw."
 ::msgcat::mcset nl "GitHub sent an unexpected answer." "GitHub gaf een onverwacht antwoord."
 ::msgcat::mcset nl "The browser could not be started." "De browser kon niet worden gestart."
+
+# Help -> Report a bug (lib/bugreport.tcl)
+::msgcat::mcset nl "Report a &bug …" "&Fout melden …"
+::msgcat::mcset nl "Report a bug" "Fout melden"
+::msgcat::mcset nl "Distribution: %s" "Distributie: %s"
+::msgcat::mcset nl "not installed" "niet geïnstalleerd"
+::msgcat::mcset nl "unknown" "onbekend"
+::msgcat::mcset nl "This information about your system helps to find the bug:" "Deze gegevens over het systeem helpen om de fout te vinden:"
+::msgcat::mcset nl "It contains no mail addresses, account names or mail contents. KielMail never sends anything by itself: you submit the report on GitHub or send the mail." "Ze bevatten geen e-mailadressen, accountnamen of inhoud van mails. KielMail verstuurt nooit iets uit zichzelf: je verstuurt de melding op GitHub of de mail zelf."
+::msgcat::mcset nl "Report on GitHub" "Melden op GitHub"
+::msgcat::mcset nl "Report by mail" "Melden per mail"
+::msgcat::mcset nl "The system information was copied." "De systeemgegevens zijn gekopieerd."
+::msgcat::mcset nl "Bug report for KielMail %s" "Foutmelding over KielMail %s"
+::msgcat::mcset nl "System information:" "Systeemgegevens:"

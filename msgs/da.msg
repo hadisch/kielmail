@@ -604,3 +604,17 @@
 ::msgcat::mcset da "GitHub could not be reached. Please try again later." "GitHub kunne ikke nås. Prøv igen senere."
 ::msgcat::mcset da "GitHub sent an unexpected answer." "GitHub sendte et uventet svar."
 ::msgcat::mcset da "The browser could not be started." "Browseren kunne ikke startes."
+
+# Help -> Report a bug (lib/bugreport.tcl)
+::msgcat::mcset da "Report a &bug …" "&Rapportér en fejl …"
+::msgcat::mcset da "Report a bug" "Rapportér en fejl"
+::msgcat::mcset da "Distribution: %s" "Distribution: %s"
+::msgcat::mcset da "not installed" "ikke installeret"
+::msgcat::mcset da "unknown" "ukendt"
+::msgcat::mcset da "This information about your system helps to find the bug:" "Disse oplysninger om systemet hjælper med at finde fejlen:"
+::msgcat::mcset da "It contains no mail addresses, account names or mail contents. KielMail never sends anything by itself: you submit the report on GitHub or send the mail." "De indeholder ingen e-mailadresser, kontonavne eller mailindhold. KielMail sender aldrig noget af sig selv: Du indsender selv rapporten på GitHub eller sender mailen."
+::msgcat::mcset da "Report on GitHub" "Rapportér på GitHub"
+::msgcat::mcset da "Report by mail" "Rapportér via mail"
+::msgcat::mcset da "The system information was copied." "Systemoplysningerne blev kopieret."
+::msgcat::mcset da "Bug report for KielMail %s" "Fejlrapport om KielMail %s"
+::msgcat::mcset da "System information:" "Systemoplysninger:"

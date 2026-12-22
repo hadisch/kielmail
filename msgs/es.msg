@@ -604,3 +604,17 @@
 ::msgcat::mcset es "GitHub could not be reached. Please try again later." "No se pudo conectar con GitHub. Inténtelo de nuevo más tarde."
 ::msgcat::mcset es "GitHub sent an unexpected answer." "GitHub envió una respuesta inesperada."
 ::msgcat::mcset es "The browser could not be started." "No se pudo iniciar el navegador."
+
+# Help -> Report a bug (lib/bugreport.tcl)
+::msgcat::mcset es "Report a &bug …" "Informar de un &error …"
+::msgcat::mcset es "Report a bug" "Informar de un error"
+::msgcat::mcset es "Distribution: %s" "Distribución: %s"
+::msgcat::mcset es "not installed" "no instalado"
+::msgcat::mcset es "unknown" "desconocida"
+::msgcat::mcset es "This information about your system helps to find the bug:" "Estos datos del sistema ayudan a encontrar el error:"
+::msgcat::mcset es "It contains no mail addresses, account names or mail contents. KielMail never sends anything by itself: you submit the report on GitHub or send the mail." "No contienen direcciones de correo, nombres de cuentas ni contenido de mensajes. KielMail nunca envía nada por sí solo: es usted quien envía el informe en GitHub o el correo."
+::msgcat::mcset es "Report on GitHub" "Informar en GitHub"
+::msgcat::mcset es "Report by mail" "Informar por correo"
+::msgcat::mcset es "The system information was copied." "Se han copiado los datos del sistema."
+::msgcat::mcset es "Bug report for KielMail %s" "Informe de error de KielMail %s"
+::msgcat::mcset es "System information:" "Datos del sistema:"
