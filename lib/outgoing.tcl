@@ -87,6 +87,20 @@ proc outgoing::fix_signature {text} {
 
 # --- The mail ---------------------------------------------------------------------------
 
+# The address a mail is sent from: the one chosen in "From" (key "from" of
+# the fields). Only an address of the account counts; anything else gives
+# its main address. Used for the line From and by send.tcl for msmtp.
+proc outgoing::sender_address {id fields} {
+    if {[dict exists $fields from]} {
+        foreach own [accounts::aliases $id] {
+            if {[string equal -nocase [dict get $fields from] $own]} {
+                return $own
+            }
+        }
+    }
+    return [accounts::get $id address]
+}
+
 # Build the mail. fields is a dict with the keys
 #   id           account (sender name and address come from it)
 #   from         optional: another address of this account (DESIGN.md, section 13)
@@ -98,16 +112,7 @@ proc outgoing::fix_signature {text} {
 # sent folder. Raises an error with a translated text on a problem.
 proc outgoing::build {fields} {
     set id [dict get $fields id]
-    set address [accounts::get $id address]
-    # Another address of the same account, if one was chosen. Only an
-    # address of the account counts; anything else gives the main address.
-    if {[dict exists $fields from]} {
-        foreach own [accounts::aliases $id] {
-            if {[string equal -nocase [dict get $fields from] $own]} {
-                set address $own
-            }
-        }
-    }
+    set address [sender_address $id $fields]
     set name [accounts::get $id sender_name]
 
     # --- Header lines. From and Subject are encoded here (mime.tcl);

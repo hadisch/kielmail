@@ -1,7 +1,11 @@
 # KielMail - send a mail from a compose window (DESIGN.md, section 8)
 #
-#   msmtp -C ~/.config/kielmail/msmtprc -a <id> -t --remove-bcc-headers=on
+#   msmtp -C ~/.config/kielmail/msmtprc -a <id> --from=<address> -t \
+#       --remove-bcc-headers=on
 #
+# --from: the envelope sender is the address chosen in "From", also if it
+# is an alias. Otherwise the check of the sender (SPF, DMARC) could fail at
+# the recipient if the alias has another domain.
 # -t: msmtp takes the recipients from To, Cc and Bcc of the mail and
 # removes the Bcc line before sending. msmtp only sends; the copy in the
 # sent folder is written by KielMail itself, mbsync uploads it with the
@@ -313,7 +317,9 @@ proc send::forget {w} {
 
 # Give the finished mail to msmtp, in the background
 proc send::transmit {w id mail} {
-    set cmd [list msmtp -C [toolconf::msmtprc] -a $id -t --remove-bcc-headers=on]
+    variable pending
+    set from [outgoing::sender_address $id [lindex $pending($w) 2]]
+    set cmd [list msmtp -C [toolconf::msmtprc] -a $id --from=$from -t --remove-bcc-headers=on]
     if {[catch {open |[concat $cmd [list 2>@1]] r+} fd]} {
         busy $w 0
         failed $w $fd

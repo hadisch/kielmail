@@ -90,14 +90,14 @@ proc tick {} {
     incr ::ticks
     set ::timer [after 10 tick]
 }
-proc send_mail {mail {encrypt 0}} {
+proc send_mail {mail {encrypt 0} {fields {}}} {
     foreach name {stored closed message detail} {
         set ::$name ""
     }
     set ::done ""
     set ::ticks 0
     set ::busy 1
-    set send::pending(.w) [list $::id $mail {} $encrypt 1]
+    set send::pending(.w) [list $::id $mail $fields $encrypt 1]
     set send::draft_of(.w) ""
     tick
     set guard [after 30000 {set ::done timeout}]
@@ -155,6 +155,22 @@ foreach size {1000 3000000} {
     expect "  Kopie in Gesendet" [expr {[read_bytes [lindex $files 0]] eq $mail}] 1
     expect "  kein Entwurf" [glob -nocomplain -directory $drafts_dir *] {}
     file delete {*}$files
+}
+
+# --- The envelope sender is the address chosen in "From" ---
+fake_msmtp "echo \"\$@\" > '$home/args'\ncat >/dev/null"
+accounts::put $id aliases "info@example.net, Shop@Example.org"
+foreach {what from expected} {
+    "Hauptadresse"         ich@example.org   ich@example.org
+    "Alias, andere Domain" info@example.net  info@example.net
+    "Schreibweise"         shop@example.org  Shop@Example.org
+    "fremde Adresse"       evil@example.com  ich@example.org
+} {
+    send_mail [mail 1000] 0 [list from $from]
+    set args [string trim [read_bytes [file join $home args]]]
+    expect "Umschlag-Absender: $what" [regexp -inline -- {--from=\S+} $args] --from=$expected
+    expect "  über das Konto" [string match "* -a $id *" $args] 1
+    file delete {*}[glob -directory $sent_dir *]
 }
 
 # --- Quitting while a mail is being sent ---

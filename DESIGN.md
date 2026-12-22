@@ -626,7 +626,8 @@ Von oben nach unten:
 - msmtp verschickt nur. Die Kopie im Gesendet-Ordner legt KielMail
   selbst im lokalen Maildir an; mbsync lädt sie beim nächsten Abruf
   auf den Server.
-- **Senden:** `msmtp -C … -a <konto> -t --remove-bcc-headers=on` im
+- **Senden:** `msmtp -C … -a <konto> --from=<absender> -t
+  --remove-bcc-headers=on` im
   Hintergrund (Fenster gesperrt, Statuszeile „wird gesendet“). msmtp
   liest die Empfänger aus To, Cc und Bcc und entfernt die Bcc-Zeile;
   die Kopie im Gesendet-Ordner behält sie (wie bei anderen Programmen).
@@ -985,8 +986,14 @@ Aufruf: Menü Konten → Konten bearbeiten …
   geschriebene ungültige Adresse soll nicht den Abruf des Kontos stoppen;
   sie wird nur übergangen. Doppelte und die Hauptadresse selbst werden
   ebenfalls übergangen.
-- Gesendet wird weiter über dasselbe Konto (`msmtp -a <kürzel>`, Umschlag-
-  Absender bleibt die Hauptadresse). Nur die Kopfzeile `From` ändert sich.
+- Gesendet wird weiter über dasselbe Konto (`msmtp -a <kürzel>`). Die
+  Kopfzeile `From` **und der Umschlag-Absender** (Envelope-From,
+  `msmtp --from=…`) sind der gewählte Alias (von Dieter entschieden
+  22.12.2026, vorher blieb es die Hauptadresse). Sonst könnte bei einem Alias
+  auf einer anderen Domain die SPF/DMARC-Prüfung beim Empfänger fehlschlagen.
+  Meldungen über unzustellbare Mails gehen damit an den Alias. Lehnt der
+  Server den Alias als Absender ab, landet die Mail wie bei jedem Fehler in
+  den Entwürfen.
 - Verwendung: Absenderfeld und Antworten (Abschnitt 8).
 
 ### Voreinstellungen für bekannte Anbieter
