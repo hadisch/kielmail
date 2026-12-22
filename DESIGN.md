@@ -839,6 +839,7 @@ deutsche Text, in Klammern der englische Originaltext im Code.
 - Tastenkürzel (Keyboard shortcuts)
 - Systemprüfung (System check) – siehe Abschnitt 22
 - Nach Updates suchen (Check for updates) – siehe Abschnitt 22
+- Fehler melden … (Report a bug …) – siehe Abschnitt 22
 - Über KielMail (About KielMail) – Logo, Version, Autoren, Copyright mit
   aktuellem Jahr und Lizenz, untereinander und mittig, 500 Pixel breit;
   Aufbau wie im SVM Journal, Farben aus dem Theme
@@ -1657,6 +1658,7 @@ kielmail/
 ├── data/            Anbieterliste (Abschnitt 13)
 ├── tools/           Erzeugungsskripte, Quellen (SVGs) und Paketbau, nur für Entwickler
 ├── tests/           Testprogramme und Tests
+├── .github/         Vorlage für Fehlermeldungen auf GitHub (Abschnitt 22)
 ├── DESIGN.md
 ├── CLAUDE.md
 ├── kielmail.desktop Vorlage für das Anwendungsmenü (Abschnitt 22)
@@ -1972,6 +1974,27 @@ vorhanden sind, die Tk-Erweiterung tktray mit `package require`.
 - Das GitHub-Release legt Dieter von Hand an. Es kann kurz hinter dem Tag
   auf Forgejo liegen; das ist gewollt.
 
+### Fehler melden
+
+- **Hilfe → Fehler melden …** zeigt einen Dialog mit Systeminfos: Versionen
+  von KielMail und Tcl/Tk, Distribution (`PRETTY_NAME` aus
+  `/etc/os-release`), Versionen von `mbsync`, `msmtp` und `gpg`.
+- **Keine Mailadressen, Kontonamen oder Mailinhalte.** Von den Werkzeugen
+  wird nur die Versionsnummer aus der ersten Zeile von `--version`
+  übernommen: `msmtp` und `gpg` geben darunter auch Pfade aus, in denen
+  der Benutzername steht.
+- **Es wird nie etwas automatisch gesendet.** Knöpfe:
+  - **„Kopieren“**: Systeminfos in die Zwischenablage.
+  - **„Auf GitHub melden“**: öffnet
+    `https://github.com/hadisch/kielmail/issues/new` mit der Vorlage
+    `.github/ISSUE_TEMPLATE/bug_report.yml` über `xdg-open`. Die
+    Systeminfos stehen schon im Feld `system`. Diese `id` in der Vorlage
+    und der Name in der Adresse müssen übereinstimmen. Ohne `xdg-open`
+    ist der Knopf ausgegraut.
+  - **„Per Mail melden“**: öffnet das Schreibfenster mit einer neuen Mail
+    an `info@kielmail.org`, Betreff mit Versionsnummer, die Systeminfos
+    im Text. Absender ist das angezeigte Konto, sonst das erste.
+
 ## 23. Vorlagen
 
 Für wiederkehrende Mails (z. B. Munitionsbestellung, Zuweisung eines
@@ -2106,6 +2129,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Während des Sendens: „Verschlüsseln“, „Signieren“ und „Von“ gesperrt (Abschnitt 8)
 - [x] Hängender Versand: Abbruch nach 2 Minuten ohne Fortschritt (Abschnitt 8)
 - [x] Alias als Absender auch im Umschlag (Abschnitte 8 und 13)
+- [x] Fehler melden: nur Versionen, GitHub-Seite oder neue Mail, nie automatisch (Abschnitt 22)
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim

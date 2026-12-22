@@ -186,6 +186,9 @@ proc action::shortcuts {} { shortcuts::show }
 # Help -> Check for updates (lib/update.tcl)
 proc action::check_updates {} { update::check }
 
+# Help -> Report a bug (lib/bugreport.tcl)
+proc action::report_bug {} { bugreport::show }
+
 # Help -> About KielMail (lib/about.tcl)
 proc action::about {} { about::show }
 

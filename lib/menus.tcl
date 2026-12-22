@@ -108,6 +108,7 @@ proc menus::build {} {
     # Only possible with curl and xdg-open (DESIGN.md, section 22)
     item $m "Check for &updates"   check_updates \
         -state [expr {[syscheck::have curl] && [syscheck::have xdg-open] ? "normal" : "disabled"}]
+    item $m "Report a &bug …"      report_bug
     $m add separator
     item $m "&About KielMail"      about
 }

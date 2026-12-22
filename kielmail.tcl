@@ -152,6 +152,8 @@ source -encoding utf-8 [file join $root lib tray.tcl]
 source -encoding utf-8 [file join $root lib autostart.tcl]
 # Help -> Check for updates: asks GitHub with curl
 source -encoding utf-8 [file join $root lib update.tcl]
+# Help -> Report a bug: system information, GitHub page or mail
+source -encoding utf-8 [file join $root lib bugreport.tcl]
 
 # --- Start ------------------------------------------------------------------------
 fonts::setup                             ;# creates the font "mailfont"
