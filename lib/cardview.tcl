@@ -1014,6 +1014,13 @@ proc cardview::check_next {round} {
             set result [dict create state unchecked fingerprint "" \
                 reason [mc "The mail could not be read for the check."]]
         }
+        # The window can be used while gpg works. If the cards were drawn
+        # anew in this time (another conversation), badge number k is now
+        # the one of another mail: this result must not go there. The new
+        # drawing has started its own checks.
+        if {$round != $check_round} {
+            return
+        }
         set verdict($uid) $result
     }
     set state [dict get $verdict($uid) state]
