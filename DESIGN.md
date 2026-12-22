@@ -577,6 +577,11 @@ Von oben nach unten:
   eine Vorlage gerade gebaut wird: Dann wird nichts mehr gespeichert.
 - **Während des Sendens** sind „Signieren“, „Verschlüsseln“ und „Von“ gesperrt.
   Es zählt, was beim Klick auf „Senden“ eingestellt war.
+- **Bekannte Einschränkung:** Gibt es Blindkopie-Empfänger, sehen die Empfänger
+  einer verschlüsselten Mail zwar nicht, *wer* sie bekommt, aber *wie viele*
+  es sind. OpenPGP legt für jeden Schlüssel ein eigenes Paket in die Mail; bei
+  Blindkopien fehlt darin nur die Schlüsselkennung. Das bleibt so (von Dieter
+  entschieden 22.12.2026).
 - **Antworten und Weiterleiten** einer verschlüsselten Mail: KielMail
   entschlüsselt sie bei Bedarf zuerst, das Zitat enthält den Klartext, und
   „Verschlüsseln“ ist eingeschaltet. Ausschalten geht nur nach einer Rückfrage.
