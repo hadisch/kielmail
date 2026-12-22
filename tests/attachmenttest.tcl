@@ -13,7 +13,7 @@ file mkdir $home
 set env(HOME) $home
 
 # The modules this test needs, in the same order as in kielmail.tcl
-foreach module {settings i18n keyring accounts syscheck toolconf mime folders message threads mailops reply send folderops attach cardview browser} {
+foreach module {settings i18n keyring accounts syscheck toolconf mime folders message threads mailops reply send folderops attach cardview browser mailfile} {
     source -encoding utf-8 [file join $root lib $module.tcl]
 }
 i18n::init [file join $root msgs] de
@@ -153,6 +153,17 @@ expect "  nur Richtungszeichen" [attach::safe_name "\u202e"] Anhang
 set found [lindex [names [mail [part "filename*=UTF-8''%E2%80%AEgnp.exe"]]] 0 1]
 expect "  aus einer Mail" [attach::safe_name $found] gnp.exe
 expect "  wird nicht geöffnet" [attach::is_risky [attach::safe_name $found]] 1
+
+# --- Suggested name when a mail is saved (lib/mailfile.tcl) ---
+foreach {subject name} {
+    "Rechnung 03/2026"   "Rechnung 03-2026"
+    "C:\\Temp"           "C:-Temp"
+    "../../etc/passwd"   "-..-etc-passwd"
+    "Hallo Jürgen"       "Hallo Jürgen"
+    ""                   "Nachricht"
+} {
+    expect "Betreff \"$subject\"" [mailfile::suggested_name $subject] $name
+}
 
 # --- Long names: counted in bytes, and the ending stays ---
 proc bytes {text} { return [string length [encoding convertto utf-8 $text]] }

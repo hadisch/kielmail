@@ -144,7 +144,8 @@ Bei Mail ist die Höhe wertvoll für Liste und Lesebereich.
   kopierbar. `Esc` schließt.
 - **Nachricht speichern unter …** (Menü „Datei“, „Mehr“): die Mail
   unverändert als `.eml`; Vorschlag für den Namen aus dem Betreff,
-  bereinigt wie bei Anhängen.
+  bereinigt wie bei Anhängen; `/` und `\` werden zu `-` („Rechnung 03/2026“
+  → `Rechnung 03-2026.eml`).
 - Aus den Menüs gilt beides für die neueste Mail der gewählten
   Unterhaltung, aus „Mehr“ für die Mail der Karte.
 

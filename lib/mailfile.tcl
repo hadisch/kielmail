@@ -50,13 +50,21 @@ proc mailfile::show_source {mail} {
     focus $w.t
 }
 
+# File name for a subject, without ".eml". A slash in a subject is no path:
+# "Rechnung 03/2026" becomes "Rechnung 03-2026" (safe_name alone would
+# only keep "2026").
+proc mailfile::suggested_name {subject} {
+    set name [attach::safe_name [string map {/ - \\ -} $subject]]
+    if {$name eq [mc "Attachment"]} {
+        return [mc "Message"]            ;# no subject
+    }
+    return $name
+}
+
 # Save a copy of the mail; the suggested name comes from the subject
 proc mailfile::save_as {mail} {
     variable last_dir
-    set name [attach::safe_name [subject $mail]]
-    if {$name eq [mc "Attachment"]} {
-        set name [mc "Message"]          ;# no subject
-    }
+    set name [suggested_name [subject $mail]]
     set target [tk_getSaveFile -parent . -title [mc "Save message"] \
         -initialdir $last_dir -initialfile $name.eml -defaultextension .eml \
         -filetypes [list [list [mc "Mail files"] {.eml}] [list [mc "All files"] *]]]
