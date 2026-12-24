@@ -148,6 +148,32 @@ if {[syscheck::have w3m]} {
     expect "HTML as text" [lindex [split [dict get [reply::fields $m 0] body] \n] 1] "> Grüße"
 }
 
+# --- Text with an HTML version, and a text file: only the text is quoted ---
+# (mshow numbers the parts differently in its list and in the text)
+set m [mail $privat "From: h@example.org\nTo: ich@example.org\nSubject: H\n${date}MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary=M
+
+--M
+Content-Type: multipart/alternative; boundary=A
+
+--A
+Content-Type: text/plain
+
+Hallo
+--A
+Content-Type: text/html
+
+<p>Hallo</p>
+--A--
+--M
+Content-Type: text/plain; name=\"a.txt\"
+Content-Disposition: attachment; filename=\"a.txt\"
+
+ANHANG
+--M--
+"]
+expect "attachment is not quoted" [message::own_text $m] "Hallo"
+
 # --- Names in To/Cc when sending: the quote must not be encoded ---
 set encoded {=?UTF-8?B?TcO8bGxlciwgRXZh?= <eva@example.org>}
 expect "name with umlaut and comma" \

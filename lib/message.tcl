@@ -180,12 +180,13 @@ proc message::clean_body {text} {
     return $text
 }
 
-# The start of the marker lines mshow prints for the parts of this mail,
-# as a dict: start -> 1 if the part is an attachment (has a name), else 0.
+# The marker lines mshow prints for the parts of this mail, in a short form,
+# as a dict: marker -> 1 if the part is an attachment (has a name), else 0.
 # They are built from the list of parts ("mshow -t"), e.g.
 #   "    3: text/plain size=18 name="a.txt""
-#   -> "--- --- 3: text/plain size=18"
-# The rest of a marker differs (charset=, render=), so it is not compared.
+#   -> "--- --- text/plain size=18 name"
+# The number is left out: the list counts all parts, the markers only the
+# parts that are shown. After a text part with an HTML version they differ.
 proc message::part_markers {file} {
     return [markers_of [part_list $file]]
 }
@@ -194,28 +195,27 @@ proc message::part_markers {file} {
 proc message::markers_of {text} {
     set result {}
     foreach line [split $text \n] {
-        if {[regexp {^( +)([0-9]+: \S+ size=[0-9]+)(.*)$} $line -> indent part rest]} {
+        if {[regexp {^( +)[0-9]+: (\S+ size=[0-9]+)( name=")?} $line -> indent part name]} {
             set depth [expr {[string length $indent] / 2}]
-            set start "[string repeat {--- } $depth]$part"
-            dict set result $start [regexp { name="} $rest]
+            set named [expr {$name ne ""}]
+            set marker "[string repeat {--- } $depth]$part[expr {$named ? " name" : ""}]"
+            dict set result $marker $named
         }
     }
     return $result
 }
 
 # The marker a line belongs to, or "" if it is a normal line of text.
-# A marker has the number, type and size of a real part of this mail and
-# ends with " ---", so a line that merely looks similar stays text.
+# A marker has the depth, type and size of a real part of this mail and
+# ends with " ---", so a line that merely looks similar stays text. E.g.
+#   "--- --- 3: text/plain size=18 name="a.txt" render="..." ---"
 proc message::marker_of {line markers} {
-    if {[string range $line end-3 end] ne " ---"} {
+    if {![regexp {^((?:--- )+)[0-9]+: (\S+ size=[0-9]+)( name=")?.* ---$} $line \
+            -> dashes part name]} {
         return ""
     }
-    dict for {start attachment} $markers {
-        if {[string first "$start " $line] == 0} {
-            return $start
-        }
-    }
-    return ""
+    set marker "$dashes$part[expr {$name ne "" ? " name" : ""}]"
+    return [expr {[dict exists $markers $marker] ? $marker : ""}]
 }
 
 # Only the text a person wrote: like message::body, but without the
