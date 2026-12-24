@@ -322,17 +322,10 @@ proc threads::person {from {own 0} {in_sent 0}} {
 }
 
 # First line of text of a mail, without quotes, at most 200 characters.
-# mshow decodes the text; HTML is turned into text by the filter in the
-# mblaze directory (w3m, see toolconf::write_mblaze).
-#   -n  do not change the "current mail" of mblaze
-#   -N  no markers for the MIME parts
-#   -h  no header lines
+# message::body gives the same text as the card shows.
 proc threads::preview {file} {
-    if {[catch {exec -ignorestderr mshow -n -N -h "" $file} text]} {
-        return ""
-    }
     set result ""
-    foreach line [split $text \n] {
+    foreach line [split [message::body $file] \n] {
         set line [string trim $line]
         # The signature ends the text
         if {$line eq "--"} {
@@ -340,11 +333,6 @@ proc threads::preview {file} {
         }
         # Skip empty lines and quotes
         if {$line eq "" || [string index $line 0] eq ">"} {
-            continue
-        }
-        # mshow writes this line for parts it cannot show as text
-        # (attachments, signatures, encrypted parts)
-        if {$line eq "no filter or default handler"} {
             continue
         }
         append result $line " "

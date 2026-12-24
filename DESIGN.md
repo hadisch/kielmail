@@ -275,6 +275,24 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
 
 - Hat eine Mail einen Textteil, wird **der Textteil** angezeigt.
 - Reine HTML-Mails werden mit `w3m -dump` in Text umgewandelt.
+- **HTML-Quellcode im Textteil:** Manche Absender schreiben versehentlich
+  HTML in den `text/plain`-Teil. Eine solche Mail wird wie eine reine
+  HTML-Mail behandelt (Karte, Vorschau, Antworten, Weiterleiten; Hinweis
+  mit den Browser-Links). Beide Bedingungen müssen erfüllt sein:
+  1. Der Text beginnt mit `<!DOCTYPE html` oder `<html` (Groß-/
+     Kleinschreibung egal, Leerraum und BOM davor erlaubt). Nur der Anfang
+     zählt: Eine Textmail mit HTML-Beispielen bleibt unverändert.
+  2. Dieselbe `multipart/alternative`-Gruppe enthält einen
+     `text/html`-Teil (auch in einem `multipart/related` darin). Ein Teil
+     mit Dateinamen ist ein Anhang und zählt nicht. Ohne HTML-Teil bleibt
+     der Quellcode stehen.
+
+  Umsetzung: `message::html_in_plain` prüft den Text, den `mshow` ohnehin
+  liefert. Nur wenn er so beginnt, liest KielMail die Liste der Teile und
+  ruft `mshow` noch einmal mit `-A text/html:…` auf (HTML-Teil bevorzugt).
+  Für normale Mails läuft kein weiteres Programm. Entschlüsselte Mails
+  gehen dabei wie immer nur durch Pipes; den Browser-Hinweis gibt es bei
+  ihnen nicht, wie bei verschlüsselten reinen HTML-Mails.
 - Knopf **„Im Browser öffnen“** zeigt bei Bedarf das HTML-Original.
 - Bilder von fremden Servern werden nie nachgeladen.
 
@@ -303,7 +321,7 @@ Für HTML-Mails, die w3m nicht brauchbar darstellt.
       wegen `rel="dns-prefetch"` und `rel="preconnect"`. Externe
       Stylesheets entfallen damit; HTML-Mails setzen Stile ohnehin
       inline.
-- **Reine HTML-Mails** (kein Textteil) zeigen über dem Text eine graue
+- **Reine HTML-Mails** (kein Textteil, oder HTML-Quellcode darin) zeigen über dem Text eine graue
   Zeile „Diese Mail ist nur als HTML verfügbar.“ mit den Links
   „Im Browser öffnen“ und „mit Bildern“.
 - Umsetzung: `mshow -t` findet den ersten `text/html`-Teil, `mshow -O`

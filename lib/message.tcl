@@ -11,12 +11,18 @@
 # Usage:
 #   message::header <file>        ;# dict: from to cc subject date address senders
 #   message::body <file>          ;# the text as one string
+#   message::text <file>          ;# list: the text, 1 if the HTML part was
+#                                 ;# used because the text part is HTML source
 #   message::attachments <file>   ;# list of dicts: part name size type
 #   message::lines <text>         ;# list of {kind level line}, see there
 #   message::html_only <file>     ;# 1 if the mail has HTML but no text part
 #   message::all_headers <file>   ;# all header lines, decoded
 
-namespace eval message {}
+namespace eval message {
+    # Order for "mshow -A" when the HTML part is wanted. HTML with embedded
+    # images is inside a multipart/related, with attachments in a mixed.
+    variable prefer_html text/html:multipart/related:multipart/mixed
+}
 
 # The header lines of a mail as a list of {name value}, not decoded.
 # mhdr prints every header on one line (folded lines are joined).
@@ -138,23 +144,86 @@ proc message::sender_label {senders} {
     }] ", "]
 }
 
-# The text of a mail. mshow options:
+# Run mshow for a mail and return what it prints, "" after an error.
 #   -n  do not change the "current mail" of mblaze
-#   -N  no markers for the MIME parts
 #   -h  no header lines (they are shown separately)
-# Spaces at the end of lines are kept (signature "-- ", DESIGN.md section 7).
-proc message::body {file} {
-    if {[catch {exec -ignorestderr mshow -n -N -h "" $file} text]} {
+# options: more options for mshow.
+# plain: the bytes of a decrypted mail, instead of the file. They go to
+# mshow through a pipe ("-" = standard input), so they never land in a file.
+proc message::show {file plain args} {
+    if {$plain ne ""} {
+        return [encoding convertfrom utf-8 [mime::feed [list mshow -n -h "" {*}$args -] $plain]]
+    }
+    if {[catch {exec -ignorestderr mshow -n -h "" {*}$args $file} text]} {
         return ""
     }
-    return [clean_body $text]
+    return $text
 }
 
-# The same for a decrypted mail, given as bytes. It goes to mshow through
-# a pipe ("-" = standard input), so it never lands in a file.
+# The text of a mail, and whether it comes from the HTML part because the
+# text part is HTML source by mistake (see html_in_plain). Returns a list
+# {text as_html}. -N: no markers for the MIME parts.
+# Spaces at the end of lines are kept (signature "-- ", DESIGN.md section 7).
+proc message::text {file {plain ""}} {
+    variable prefer_html
+    set text [clean_body [show $file $plain -N]]
+    if {![html_in_plain $text $file $plain]} {
+        return [list $text 0]
+    }
+    return [list [clean_body [show $file $plain -N -A $prefer_html]] 1]
+}
+
+# Only the text of a mail
+proc message::body {file} {
+    return [lindex [text $file] 0]
+}
+
+# The same for a decrypted mail, given as bytes
 proc message::plain_body {plain} {
-    set bytes [mime::feed [list mshow -n -N -h "" -] $plain]
-    return [clean_body [encoding convertfrom utf-8 $bytes]]
+    return [lindex [text "" $plain] 0]
+}
+
+# 1 if the text part of a mail is HTML source by mistake, and the mail also
+# has the real HTML part (DESIGN.md, section 5). text: what mshow printed.
+# Only the start of the text counts, so a mail about HTML stays text.
+# For normal mails this is one comparison, no program is started.
+proc message::html_in_plain {text file {plain ""}} {
+    # \ufeff is the byte order mark some programs write at the start
+    if {![regexp -nocase {^[\s\ufeff]*<(!doctype\s+html|html)\M} $text]} {
+        return 0
+    }
+    # The parts as a list of {depth type named}
+    set parts {}
+    foreach line [split [part_list $file $plain] \n] {
+        if {[regexp {^( +)[0-9]+: (\S+) size=[0-9]+(.*)$} $line -> indent type rest]} {
+            lappend parts [list [string length $indent] [string tolower $type] \
+                [regexp { name="} $rest]]
+        }
+    }
+    # The text part, and going back from it the group it is in: the
+    # first line that is less indented
+    set start [lsearch -exact -index 1 $parts text/plain]
+    if {$start < 0} {
+        return 0
+    }
+    set depth [lindex $parts $start 0]
+    while {$start >= 0 && [lindex $parts $start 0] >= $depth} {
+        incr start -1
+    }
+    if {$start < 0 || [lindex $parts $start 1] ne "multipart/alternative"} {
+        return 0
+    }
+    # Is there an HTML part in this group? With a name it is an attachment.
+    foreach part [lrange $parts $start+1 end] {
+        lassign $part part_depth type named
+        if {$part_depth < $depth} {
+            break                        ;# the group ends here
+        }
+        if {$type eq "text/html" && !$named} {
+            return 1
+        }
+    }
+    return 0
 }
 
 # The attachments of a decrypted mail, like message::attachments
@@ -187,11 +256,7 @@ proc message::clean_body {text} {
 #   -> "--- --- text/plain size=18 name"
 # The number is left out: the list counts all parts, the markers only the
 # parts that are shown. After a text part with an HTML version they differ.
-proc message::part_markers {file} {
-    return [markers_of [part_list $file]]
-}
-
-# The same from the list of parts (part_list)
+# text: the list of parts (part_list)
 proc message::markers_of {text} {
     set result {}
     foreach line [split $text \n] {
@@ -224,15 +289,26 @@ proc message::marker_of {line markers} {
 # keep_start = 1 keeps empty lines at the start (a draft stays as written).
 # plain: the bytes of a decrypted mail; they only go through pipes.
 proc message::own_text {file {keep_start 0} {plain ""}} {
-    if {$plain ne ""} {
-        set text [encoding convertfrom utf-8 [mime::feed [list mshow -n -h "" -] $plain]]
-        set markers [markers_of [part_list "" $plain]]
-    } else {
-        if {[catch {exec -ignorestderr mshow -n -h "" $file} text]} {
-            return ""
-        }
-        set markers [part_markers $file]
+    variable prefer_html
+    set markers [markers_of [part_list $file $plain]]
+    set text [without_attachments [show $file $plain] $markers]
+    # HTML source in the text part: take the HTML part, as in the card
+    if {[html_in_plain $text $file $plain]} {
+        set text [without_attachments [show $file $plain -A $prefer_html] $markers]
     }
+    if {$keep_start} {
+        # mshow writes one empty line where the header would end
+        regsub {^\n} $text "" text
+    } else {
+        regsub {^\n+} $text "" text
+    }
+    regsub {\n+$} $text "" text
+    return $text
+}
+
+# The output of mshow without the marker lines and without the attachments
+# below them. markers: see markers_of
+proc message::without_attachments {text markers} {
     set lines {}
     set in_attachment 0
     foreach line [split $text \n] {
@@ -246,15 +322,7 @@ proc message::own_text {file {keep_start 0} {plain ""}} {
         }
         lappend lines $line
     }
-    set text [join $lines \n]
-    if {$keep_start} {
-        # mshow writes one empty line where the header would end
-        regsub {^\n} $text "" text
-    } else {
-        regsub {^\n+} $text "" text
-    }
-    regsub {\n+$} $text "" text
-    return $text
+    return [join $lines \n]
 }
 
 # 1 if a mail has an HTML part (also next to a text part)

@@ -281,6 +281,15 @@ set attachments [message::plain_attachments [dict get $result plain]]
 expect "Anhang erkannt" [dict get [lindex $attachments 0] name] plan.pdf
 expect "Anhang entschlüsselt" [mime::feed [list mshow -O - [dict get [lindex $attachments 0] part]] [dict get $result plain]] "Hallo PDF"
 
+# HTML source in the text part, and the real HTML part (DESIGN.md, section 5)
+toolconf::write_mblaze         ;# filter for HTML, as in the program
+set source "Content-Type: multipart/alternative; boundary=\"I\"\n\n--I\nContent-Type: text/plain; charset=UTF-8\n\n<!DOCTYPE html>\n<html><p>QUELLE</p></html>\n--I\nContent-Type: text/html; charset=UTF-8\n\n<!DOCTYPE html>\n<html><p>Schöne Grüße</p></html>\n--I--\n"
+set result [decrypt [encrypted_mail alice@example.org [encrypt [encoding convertto utf-8 $source]]]]
+set plain [dict get $result plain]
+set shown [expr {[syscheck::have w3m] ? "Schöne Grüße" : ""}]
+expect "HTML-Quellcode im Textteil: Karte" [message::plain_body $plain] $shown
+expect "  Antwort" [message::own_text "" 0 $plain] $shown
+
 set result [decrypt [encrypted_mail "Alice <alice@example.org>" [encrypt $inner_bytes --sign]]]
 expect "signiert und verschlüsselt" [signature_state $result] good
 set result [decrypt [encrypted_mail "Mallory <mallory@example.org>" [encrypt $inner_bytes --sign]]]

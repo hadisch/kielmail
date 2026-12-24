@@ -244,9 +244,12 @@ proc cardview::render {} {
 proc cardview::content {file} {
     variable cache
     if {![info exists cache($file)]} {
+        # as_html: the text part was HTML source by mistake, so the mail is
+        # treated like one that has only HTML (DESIGN.md, section 5)
+        lassign [message::text $file] body as_html
         set cache($file) [dict create header [message::header $file] \
-            body [message::body $file] attachments [message::attachments $file] \
-            html_only [message::html_only $file] \
+            body $body attachments [message::attachments $file] \
+            html_only [expr {$as_html || [message::html_only $file]}] \
             signed [expr {[syscheck::have gpg] && [gpg::is_signed $file]}] \
             encrypted [gpg::is_encrypted $file]]
     }
