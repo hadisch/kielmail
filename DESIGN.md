@@ -279,17 +279,27 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
   HTML in den `text/plain`-Teil. Eine solche Mail wird wie eine reine
   HTML-Mail behandelt (Karte, Vorschau, Antworten, Weiterleiten; Hinweis
   mit den Browser-Links). Beide Bedingungen müssen erfüllt sein:
-  1. Der Text beginnt mit `<!DOCTYPE html` oder `<html` (Groß-/
-     Kleinschreibung egal, Leerraum und BOM davor erlaubt). Nur der Anfang
-     zählt: Eine Textmail mit HTML-Beispielen bleibt unverändert.
+  1. Der Textteil enthält HTML-Quellcode. Dafür gibt es zwei Regeln
+     (Groß-/Kleinschreibung egal):
+     - **Ganze Seite:** Der Text beginnt mit `<!DOCTYPE html` oder `<html`
+       (Leerraum und BOM davor erlaubt).
+     - **Mittendrin:** Der Text enthält irgendwo ein schließendes Tag
+       `</table>`, `</tr>`, `</td>`, `</th>`, `</div>`, `</span>`,
+       `</font>` oder `</p>`, und im mit w3m umgewandelten HTML-Teil ist
+       kein solches Tag als Text sichtbar. Ist dort eines sichtbar, zeigt
+       der Absender absichtlich HTML-Code, und der Textteil bleibt.
+       Textdateien im Anhang zählen auf beiden Seiten nicht. Ohne w3m oder
+       bei leerem Ergebnis von w3m bleibt der Textteil ebenfalls stehen,
+       damit der lesbare Text nicht verloren geht.
   2. Dieselbe `multipart/alternative`-Gruppe enthält einen
      `text/html`-Teil (auch in einem `multipart/related` darin). Ein Teil
      mit Dateinamen ist ein Anhang und zählt nicht. Ohne HTML-Teil bleibt
      der Quellcode stehen.
 
   Umsetzung: `message::html_in_plain` prüft den Text, den `mshow` ohnehin
-  liefert. Nur wenn er so beginnt, liest KielMail die Liste der Teile und
-  ruft `mshow` noch einmal mit `-A text/html:…` auf (HTML-Teil bevorzugt).
+  liefert. Nur wenn eine der Regeln dort zutrifft, liest KielMail die Liste
+  der Teile und ruft `mshow` noch einmal mit `-A text/html:…` auf
+  (HTML-Teil bevorzugt).
   Für normale Mails läuft kein weiteres Programm. Entschlüsselte Mails
   gehen dabei wie immer nur durch Pipes; den Browser-Hinweis gibt es bei
   ihnen nicht, wie bei verschlüsselten reinen HTML-Mails.

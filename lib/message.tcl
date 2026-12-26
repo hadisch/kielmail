@@ -185,13 +185,41 @@ proc message::plain_body {plain} {
 
 # 1 if the text part of a mail is HTML source by mistake, and the mail also
 # has the real HTML part (DESIGN.md, section 5). text: what mshow printed.
-# Only the start of the text counts, so a mail about HTML stays text.
-# For normal mails this is one comparison, no program is started.
+# For normal mails these are two comparisons, no program is started.
 proc message::html_in_plain {text file {plain ""}} {
-    # \ufeff is the byte order mark some programs write at the start
-    if {![regexp -nocase {^[\s\ufeff]*<(!doctype\s+html|html)\M} $text]} {
+    variable prefer_html
+    # The whole text is a page. \ufeff is the byte order mark some programs
+    # write at the start.
+    if {[regexp -nocase {^[\s\ufeff]*<(!doctype\s+html|html)\M} $text]} {
+        return [has_html_version $file $plain]
+    }
+    # HTML source somewhere in the text. This text is partly readable, so
+    # without w3m it is better than nothing and stays.
+    if {![has_closing_tag $text] || ![syscheck::have w3m]
+            || ![has_html_version $file $plain]} {
         return 0
     }
+    # Compare both versions without attachments: a text file with HTML in it
+    # says nothing about the mail
+    set markers [markers_of [part_list $file $plain]]
+    if {![has_closing_tag [without_attachments [show $file $plain] $markers]]} {
+        return 0
+    }
+    set html [without_attachments [show $file $plain -A $prefer_html] $markers]
+    # A tag that is visible in the HTML version too is there on purpose
+    # (a mail about HTML). An empty version must not replace the text.
+    return [expr {[string trim $html] ne "" && ![has_closing_tag $html]}]
+}
+
+# 1 if a text contains a closing HTML tag that is common in mails. Opening
+# tags do not count: "<a@example.org>" and "<https://...>" look similar.
+proc message::has_closing_tag {text} {
+    return [regexp -nocase {</(table|tr|td|th|div|span|font|p)\s*>} $text]
+}
+
+# 1 if the first text part is in a multipart/alternative group that also has
+# an HTML part, so that both are versions of the same text
+proc message::has_html_version {file {plain ""}} {
     # The parts as a list of {depth type named}
     set parts {}
     foreach line [split [part_list $file $plain] \n] {

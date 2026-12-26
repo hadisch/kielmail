@@ -137,6 +137,43 @@ expect "Hinweis" [dict get [cardview::content $file] html_only] 1
 expect "Zitat ohne Anhang" [message::own_text $file] $good
 expect "Anhang" [dict get [lindex [message::attachments $file] 0] name] notiz.txt
 
+# --- Normal text with HTML source in the middle ---
+set table "<table border=\"0\">\n<tr><td>Tarif</td><td>Preis</td></tr>\n</table>"
+set mixed "Guten Tag,\n\nhier die Übersicht:\n\n$table\n\nViele Grüße"
+set mixed_html "<html><body><p>Guten Tag,</p>$table<p>Viele Grüße</p></body></html>"
+set mixed_good "Guten Tag,\n\nTarif   Preis\n\nViele Grüße"
+foreach {charset encoding} {utf-8 8bit   utf-8 base64   iso-8859-1 quoted-printable} {
+    check "Tabelle im Text, $charset, $encoding" [group alternative \
+        [part text/plain $mixed $charset $encoding] \
+        [part text/html $mixed_html $charset $encoding]] $mixed_good 1
+}
+foreach tag {</TABLE> </tr> </td> </th> </div> </span> </font> "</p >"} {
+    check "nur $tag im Text" [group alternative [part text/plain "Hallo $tag Welt"] \
+        [part text/html $html]] $good 1
+}
+# The HTML part shows a tag as text: the mail is about HTML
+set about "So geht eine Tabelle:\n\n<table>\n</table>"
+check "absichtliches HTML-Beispiel" [group alternative [part text/plain $about] \
+    [part text/html "<p>So geht eine Tabelle:</p><p>&lt;table&gt;<br>&lt;/table&gt;</p>"]] $about 0
+check "Tabelle ohne HTML-Teil" [part text/plain $mixed] $mixed 0
+check "Tabelle, HTML-Teil ist leer" [group alternative [part text/plain $mixed] \
+    [part text/html "<html><body><p></p></body></html>"]] $mixed 0
+set links "Siehe <https://example.org> oder <a@example.org>"
+check "Adressen in spitzen Klammern" [group alternative [part text/plain $links] \
+    [part text/html $html]] $links 0
+
+# A text file with HTML in it, attached: only the text of the mail decides
+foreach {what text shown note} [list \
+    "normaler Text"    "Hallo Jürgen" "Hallo Jürgen" 0 \
+    "Tabelle im Text"  $mixed         $mixed_good    1 \
+] {
+    set file [mail [group mixed [group alternative [part text/plain $text] \
+        [part text/html $mixed_html]] [part text/plain $table utf-8 8bit code.txt]]]
+    puts "--- Textdatei mit HTML als Anhang, $what"
+    expect "Hinweis" [dict get [cardview::content $file] html_only] $note
+    expect "  Zitat" [message::own_text $file] $shown
+}
+
 # --- Everything else stays as it was ---
 check "normale Mail" [group alternative [part text/plain "Hallo Jürgen"] [part text/html $html]] \
     "Hallo Jürgen" 0
@@ -169,6 +206,10 @@ puts "--- entschlüsselt"
 set bytes [group alternative [part text/plain $source] [part text/html $html]]
 expect "Karte" [message::plain_body $bytes] $good
 expect "  Zitat" [message::own_text "" 0 $bytes] $good
+set bytes [encoding convertto utf-8 [group alternative [part text/plain $mixed utf-8 base64] \
+    [part text/html $mixed_html utf-8 base64]]]
+expect "Tabelle im Text: Karte" [message::plain_body $bytes] $mixed_good
+expect "  Zitat" [message::own_text "" 0 $bytes] $mixed_good
 
 # --- No additional programs for normal mails ---
 puts "--- Aufwand"
@@ -184,6 +225,9 @@ puts "--- ohne w3m"
 set syscheck::found(w3m) 0     ;# as if it was not installed
 toolconf::write_mblaze
 check "ohne w3m" [group alternative [part text/plain $source] [part text/html $html]] "" 1
+# Partly readable text must not get lost
+check "ohne w3m, Tabelle im Text" [group alternative [part text/plain $mixed] \
+    [part text/html $mixed_html]] $mixed 0
 
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

@@ -290,6 +290,15 @@ set shown [expr {[syscheck::have w3m] ? "Schöne Grüße" : ""}]
 expect "HTML-Quellcode im Textteil: Karte" [message::plain_body $plain] $shown
 expect "  Antwort" [message::own_text "" 0 $plain] $shown
 
+# The same with normal text around the HTML source. Without w3m the text stays.
+set text "Guten Tag,\n<table><tr><td>Tarif</td></tr></table>\nTschüss"
+set source "Content-Type: multipart/alternative; boundary=\"I\"\n\n--I\nContent-Type: text/plain; charset=UTF-8\n\n$text\n--I\nContent-Type: text/html; charset=UTF-8\n\n<p>Schöne Grüße</p>\n--I--\n"
+set result [decrypt [encrypted_mail alice@example.org [encrypt [encoding convertto utf-8 $source]]]]
+set plain [dict get $result plain]
+set shown [expr {[syscheck::have w3m] ? "Schöne Grüße" : $text}]
+expect "HTML-Quellcode mitten im Text: Karte" [message::plain_body $plain] $shown
+expect "  Antwort" [message::own_text "" 0 $plain] $shown
+
 set result [decrypt [encrypted_mail "Alice <alice@example.org>" [encrypt $inner_bytes --sign]]]
 expect "signiert und verschlüsselt" [signature_state $result] good
 set result [decrypt [encrypted_mail "Mallory <mallory@example.org>" [encrypt $inner_bytes --sign]]]
