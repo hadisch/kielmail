@@ -14,6 +14,9 @@
 
 namespace eval toolconf {
     variable dir [file join $::env(HOME) .config kielmail]
+    # Script for the text w3m makes of HTML mails (in data/, next to lib/)
+    variable unindent [file join [file dirname [file dirname \
+        [file normalize [info script]]]] data unindent.awk]
     # mblaze reads its settings from $MBLAZE (default ~/.mblaze). KielMail
     # uses its own directory, so the user's settings stay untouched
     # (DESIGN.md, section 17). Set at once, before the first mblaze call.
@@ -176,8 +179,10 @@ proc toolconf::write_notmuch {} {
 # Files in the mblaze directory (DESIGN.md, section 17):
 #   profile  addresses of all accounts, so that mscan knows our own mails
 #   filter   HTML parts as text with w3m (only if w3m is installed)
+#   unindent.awk  copy of data/unindent.awk, used by the filter
 #   seq      empty; mblaze complains if it is missing
 proc toolconf::write_mblaze {} {
+    variable unindent
     set addresses {}
     foreach id [accounts::ids] {
         set address [accounts::get $id address]
@@ -199,7 +204,14 @@ proc toolconf::write_mblaze {} {
         # (without it, w3m loses e.g. the umlauts of ISO-8859-1 mails).
         # mshow runs the line with sh; in double quotes the value from the
         # mail is only inserted as text, never run as a command.
-        set filter "text/html: w3m -dump -T text/html -I \"\${PIPE_CHARSET:-UTF-8}\" -O UTF-8 -cols 400\n"
+        set filter "text/html: w3m -dump -T text/html -I \"\${PIPE_CHARSET:-UTF-8}\" -O UTF-8 -cols 400"
+        # awk removes the huge gaps of centered text and wide tables. The
+        # copy in $MBLAZE is used, so no path has to be quoted for sh.
+        append filter " | awk -f \"\$MBLAZE/unindent.awk\"\n"
+        set fd [open $unindent r]
+        fconfigure $fd -encoding utf-8
+        write_file [file join $::env(MBLAZE) unindent.awk] [read $fd]
+        close $fd
     } else {
         # Without w3m: show nothing instead of the HTML source
         set filter "text/html: cat >/dev/null\n"

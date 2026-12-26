@@ -275,6 +275,21 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
 
 - Hat eine Mail einen Textteil, wird **der Textteil** angezeigt.
 - Reine HTML-Mails werden mit `w3m -dump` in Text umgewandelt.
+- **Große Lücken kürzen:** w3m rechnet mit einer sehr breiten Seite
+  (`-cols 400`), damit es Absätze nicht selbst umbricht. Zentrierter Text
+  bekommt dadurch rund 160 Leerzeichen davor, und bei Tabellen mit
+  `width="100%"` stehen die Spalten ähnlich weit auseinander.
+  `data/unindent.awk` läuft im mblaze-Filter direkt hinter w3m und wirkt
+  damit überall gleich (Karte, Vorschau, Zitat, entschlüsselte Mails),
+  aber nie auf Textteile. Als groß gilt eine Lücke ab 40 Leerzeichen:
+  - Am Zeilenanfang: In jedem Block (getrennt durch Leerzeilen) wird die
+    kleinste große Einrückung abgeschnitten. Listen und Code behalten ihre
+    Form. Kleinere Einrückungen bleiben und zählen nicht mit, z. B. die
+    Zeile `*` eines Zählpixels.
+  - In der Zeile: Die Lücke wird auf drei Leerzeichen gekürzt.
+
+  In Kauf genommen: Zentrierte Überschriften stehen links, und die Spalten
+  breiter Tabellen stehen nicht mehr genau untereinander.
 - **HTML-Quellcode im Textteil:** Manche Absender schreiben versehentlich
   HTML in den `text/plain`-Teil. Eine solche Mail wird wie eine reine
   HTML-Mail behandelt (Karte, Vorschau, Antworten, Weiterleiten; Hinweis
@@ -1388,6 +1403,8 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
     Vorschau und Kartenansicht (mshow nennt den Zeichensatz des Teils in
     `PIPE_CHARSET`; ohne `-I` fehlen bei ISO-8859-1 die Umlaute),
     `text/plain: mflow …` für `format=flowed`.
+  - `unindent.awk`: Kopie von `data/unindent.awk`; der Filter schickt die
+    Ausgabe von w3m hindurch (große Lücken kürzen, Abschnitt 5).
   - `seq`: leer (mblaze erwartet die Datei).
 
 ## 18. Linke Spalte: Konten und Ordner
@@ -1683,7 +1700,7 @@ kielmail/
 ├── msgs/            Übersetzungen (de.msg, …)
 ├── images/          PNGs + LICENSE-tabler-icons.txt
 ├── fonts/           Courier Prime + Lizenztext (OFL)
-├── data/            Anbieterliste (Abschnitt 13)
+├── data/            Anbieterliste (Abschnitt 13), unindent.awk (Abschnitt 5)
 ├── tools/           Erzeugungsskripte, Quellen (SVGs) und Paketbau, nur für Entwickler
 ├── tests/           Testprogramme und Tests
 ├── .github/         Vorlage für Fehlermeldungen auf GitHub (Abschnitt 22)

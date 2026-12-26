@@ -206,10 +206,32 @@ puts "--- entschlüsselt"
 set bytes [group alternative [part text/plain $source] [part text/html $html]]
 expect "Karte" [message::plain_body $bytes] $good
 expect "  Zitat" [message::own_text "" 0 $bytes] $good
-set bytes [encoding convertto utf-8 [group alternative [part text/plain $mixed utf-8 base64] \
-    [part text/html $mixed_html utf-8 base64]]]
+set bytes [group alternative [part text/plain $mixed] [part text/html $mixed_html]]
 expect "Tabelle im Text: Karte" [message::plain_body $bytes] $mixed_good
 expect "  Zitat" [message::own_text "" 0 $bytes] $mixed_good
+
+# --- Huge gaps from w3m: centered text and wide tables (data/unindent.awk) ---
+set pixel "<img src=\"https://example.org/pixel.gif\" width=\"1\" height=\"1\">"
+set centered "<table width=\"100%\"><tr><td align=\"center\"><table width=\"600\"><tr><td>
+<h1 align=\"center\">Rechnung</h1><p>Guten Tag Jürgen,</p>
+<ul><li>Domain<ul><li>Laufzeit</li></ul></li><li>Postfach</li></ul>
+<pre>if (a) {\n    b();\n}</pre></td></tr></table></td></tr></table>$pixel"
+set centered_good "Rechnung\n\nGuten Tag Jürgen,\n\n• Domain\n    □ Laufzeit\n• Postfach\n\nif (a) {\n    b();\n}\n\n*"
+check "zentriert mit Zählpixel, nur HTML" [part text/html $centered] $centered_good 1
+check "zentriert mit Zählpixel, HTML im Textteil" [group alternative \
+    [part text/plain $mixed] [part text/html $centered]] $centered_good 1
+expect "zentriert, entschlüsselt" [message::plain_body \
+    [part text/html $centered]] $centered_good
+# The pixel directly below the text, without an empty line
+check "Zählpixel im selben Block" [part text/html "<center>Hallo Welt</center>$pixel"] \
+    "Hallo Welt\n*" 1
+check "Tabelle über die ganze Breite" [part text/html "<table width=\"100%\">
+<tr><td>Tarif</td><td>Preis</td></tr><tr><td>Basis</td><td>4,90 EUR</td></tr></table>"] \
+    "Tarif   Preis\nBasis   4,90 EUR" 1
+check "kleine Einrückung bleibt" [part text/html "<pre>a\n        b          c</pre>"] \
+    "a\n        b          c" 1
+set wide "Hallo\n[string repeat { } 160]Köln[string repeat { } 50]Kiel"
+check "Textmail mit vielen Leerzeichen" [part text/plain $wide] $wide 0
 
 # --- No additional programs for normal mails ---
 puts "--- Aufwand"
