@@ -147,7 +147,8 @@ proc settings::save {} {
     set tmp $file.tmp
     if {[catch {
         file mkdir [file dirname $file]
-        set fd [open $tmp w]
+        # Only for the user: the file names mail addresses and servers
+        set fd [open $tmp {WRONLY CREAT TRUNC} 0600]
         fconfigure $fd -encoding utf-8
         puts -nonewline $fd $out
         close $fd
@@ -169,6 +170,7 @@ proc settings::backup {} {
     if {[file exists $file]} {
         catch {
             file copy -force $file $file.bak.tmp
+            file attributes $file.bak.tmp -permissions 0600
             file rename -force $file.bak.tmp $file.bak
         }
     }

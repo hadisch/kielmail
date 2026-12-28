@@ -49,6 +49,18 @@ foreach {what command get old} {
     expect "  alte Fassung noch da" [$get privat] $old
 }
 
+# --- Only the user may read them (KN10) ---
+file mkdir [file dirname $settings::file]
+close [open $settings::file w 0644]      ;# from an older version
+settings::load
+settings::put general mode dark
+settings::save
+settings::save
+accounts::set_signature privat "Gruß"
+expect "Rechte der Einstellungen" [file attributes $settings::file -permissions] 00600
+expect "  der Sicherung" [file attributes $settings::file.bak -permissions] 00600
+expect "  der Signatur" [file attributes [accounts::signature_file privat] -permissions] 00600
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]
