@@ -1,5 +1,6 @@
 #!/usr/bin/env tclsh
-# KielMail - test of mails with HTML source in the text part
+# KielMail - test of mails with HTML source in the text part, or with an
+# empty text part next to the HTML part
 # (DESIGN.md, section 5; message::html_in_plain). Runs without a window.
 # Uses a temporary home folder, only addresses at example.org, sends nothing.
 # Usage: tclsh tests/htmlsourcetest.tcl
@@ -174,6 +175,77 @@ foreach {what text shown note} [list \
     expect "  Zitat" [message::own_text $file] $shown
 }
 
+# --- Empty text part: only white space or invisible characters ---
+# The smallest mail of this kind, written out. The boundary comes from a
+# real newsletter: "=", "?" and ":" in it are special in many programs.
+set boundary "0bIA4xloVl67=_?:"
+set newsletter "Content-Type: multipart/alternative; boundary=\"$boundary\"
+
+--$boundary
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+
+
+--$boundary
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+$html
+
+--$boundary--
+"
+check "Newsletter mit leerem Textteil" $newsletter $good 1
+
+# Everything that counts as empty. base64, so nothing gets lost on the way.
+foreach {what blank} [list \
+    "Leerzeichen und Tabs"      "  \n\t\n   \n" \
+    "Zeilenenden CRLF"          "\r\n\r\n  \r\n" \
+    "geschützte Leerzeichen"    "\u00a0\u00a0\n\u00a0" \
+    "U+200B"                    "\u200b" \
+    "U+200C"                    "\u200c\u200c" \
+    "U+200D"                    "\u200d" \
+    "U+FEFF"                    "\ufeff" \
+    "alles gemischt"            "\ufeff\n \u00a0\u200c\u200b \n\n\u200d\u00a0\n" \
+] {
+    check "leerer Textteil, $what" [group alternative [part text/plain $blank utf-8 base64] \
+        [part text/html $html]] $good 1
+}
+check "leerer Textteil, U+00A0 in iso-8859-1" [group alternative \
+    [part text/plain "\u00a0\n\u00a0" iso-8859-1 quoted-printable] [part text/html $html]] $good 1
+check "leerer Textteil, eingebettetes Bild" [group alternative [part text/plain "\n \n"] \
+    [group related [part text/html $html] [part image/png xx utf-8 base64 bild.png]]] $good 1
+
+# mshow also prints attached text files: they do not fill the text part
+foreach {what blank} [list "Leerzeilen" "\n\n" "U+200C" "\u200c\u00a0"] {
+    set file [mail [group mixed [group alternative [part text/plain $blank] [part text/html $html]] \
+        [part text/plain ANHANG utf-8 8bit notiz.txt]]]
+    puts "--- leerer Textteil ($what), Textdatei als Anhang"
+    expect "Karte" [string match "$good*" [message::body $file]] 1
+    expect "  Hinweis" [dict get [cardview::content $file] html_only] 1
+    expect "  Zitat" [message::own_text $file] $good
+}
+
+# One visible character is enough: the text part stays. Without an HTML
+# version there is nothing better to show. (Not with "check": drafts and
+# templates keep empty lines at the start on purpose.)
+foreach {what content text} [list \
+    "Leerzeilen vor dem Text" [group alternative [part text/plain "\n\n\u00a0\nHallo"] \
+                                  [part text/html $html]] "\u00a0\nHallo" \
+    "nur ein Punkt"           [group alternative [part text/plain "\n.\n"] [part text/html $html]] . \
+    "leere Textmail"          [part text/plain "\n \n"] " " \
+] {
+    set file [mail $content]
+    puts "--- $what"
+    expect "Karte" [message::body $file] $text
+    expect "  kein Hinweis" [dict get [cardview::content $file] html_only] 0
+    expect "  Zitat" [message::own_text $file] $text
+}
+set file [mail [group mixed [part text/plain "\n \n"] [part text/html $html utf-8 8bit seite.html]]]
+puts "--- leerer Textteil, HTML-Datei als Anhang"
+expect "kein Hinweis" [dict get [cardview::content $file] html_only] 0
+expect "  Zitat" [string trim [message::own_text $file]] ""
+
 # --- Everything else stays as it was ---
 check "normale Mail" [group alternative [part text/plain "Hallo Jürgen"] [part text/html $html]] \
     "Hallo Jürgen" 0
@@ -209,6 +281,8 @@ expect "  Zitat" [message::own_text "" 0 $bytes] $good
 set bytes [group alternative [part text/plain $mixed] [part text/html $mixed_html]]
 expect "Tabelle im Text: Karte" [message::plain_body $bytes] $mixed_good
 expect "  Zitat" [message::own_text "" 0 $bytes] $mixed_good
+expect "leerer Textteil: Karte" [message::plain_body $newsletter] $good
+expect "  Zitat" [message::own_text "" 0 $newsletter] $good
 
 # --- Huge gaps from w3m: centered text and wide tables (data/unindent.awk) ---
 set pixel "<img src=\"https://example.org/pixel.gif\" width=\"1\" height=\"1\">"
@@ -247,6 +321,7 @@ puts "--- ohne w3m"
 set syscheck::found(w3m) 0     ;# as if it was not installed
 toolconf::write_mblaze
 check "ohne w3m" [group alternative [part text/plain $source] [part text/html $html]] "" 1
+check "ohne w3m, leerer Textteil" $newsletter "" 1
 # Partly readable text must not get lost
 check "ohne w3m, Tabelle im Text" [group alternative [part text/plain $mixed] \
     [part text/html $mixed_html]] $mixed 0
