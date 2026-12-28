@@ -122,6 +122,8 @@ proc convops::run {action id folder groups unread flagged index {target ""}} {
     if {[llength $files] == 0} {
         return                           ;# gone meanwhile (e.g. deleted elsewhere)
     }
+    # Search: to recognize the conversation afterwards (reload_next)
+    set ids [expr {$folder eq "" ? [message_ids $files] : {}}]
     set standard [folders::standard $id]
     set removed 0                        ;# 1 if the conversation leaves the list
     # catch returns 1 for an error and 2 for "return" (action stopped,
@@ -193,7 +195,7 @@ proc convops::run {action id folder groups unread flagged index {target ""}} {
         convlist::show $id $convlist::folder
     } elseif {$folder eq ""} {
         if {$removed} {
-            convlist::reload_next $index $here
+            convlist::reload_next $index $ids
         } else {
             convlist::show $id $convlist::folder
         }
@@ -227,6 +229,14 @@ proc convops::delete_files {files id folder standard} {
         mailops::move $files $id $trash
     }
     return 1
+}
+
+# The Message-IDs of mails (one call of mhdr for all of them)
+proc convops::message_ids {files} {
+    if {[catch {exec -ignorestderr mhdr -h message-id << [join $files \n]} text]} {
+        return {}
+    }
+    return [reply::message_ids $text]
 }
 
 # The files that are not directly in the given folder (full path)
@@ -312,6 +322,7 @@ proc convops::mail_now {action id file target} {
         return
     }
     set file [lindex $files 0]
+    set ids [message_ids $files]
     set folder [folder_of $id $file]
     set flags ""
     regexp {:2,([A-Za-z]*)$} [file tail $file] -> flags
@@ -346,8 +357,13 @@ proc convops::mail_now {action id file target} {
     # any more, it is gone: then the next one is selected.
     set index $convlist::selected
     convlist::show $convlist::id $convlist::folder
+    # In search results another copy of the mail may have taken its place.
     if {$convlist::selected < 0 && $index >= 0} {
-        convlist::reload_select $index
+        if {$convlist::query ne ""} {
+            convlist::reload_next $index $ids
+        } else {
+            convlist::reload_select $index
+        }
     }
     foldertree::fill
     mailops::sync_soon $id

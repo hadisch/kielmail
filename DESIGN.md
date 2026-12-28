@@ -1688,7 +1688,9 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
   **nur zum Suchen**, nicht für dessen Schlagwort-Funktionen.
 - Ein gemeinsamer Index über alle Konten. Die Einschränkung auf das
   aktuelle Konto und das Ausnehmen von Spam und Papierkorb geschieht in
-  der Abfrage (`path:<kontoordner>/**`, `not folder:…`).
+  der Abfrage: Sie zählt die erlaubten Ordner auf (`folder:…`). Ein
+  Ausschluss (`not folder:…`) würde auch Mails verstecken, von denen nur
+  eine von mehreren Kopien im Papierkorb liegt.
 - Nach jedem Abruf (`mbsync`) ruft KielMail `notmuch new` auf.
 - Konfiguration wie bei den anderen Werkzeugen von KielMail erzeugt
   (`~/.config/kielmail/notmuch`, Aufruf mit gesetztem `NOTMUCH_CONFIG`).
@@ -1725,7 +1727,9 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
 - Liegt eine Unterhaltung **nur** in Gesendet, wirkt die Aktion dort.
 - Liegt **dieselbe Mail mehrfach** im Konto (z. B. eine Mail an sich selbst in
   Posteingang und Gesendet), wirken Aktionen nur auf die **angezeigte Kopie**,
-  nie auf die anderen (von Dieter entschieden 28.12.2026).
+  nie auf die anderen (von Dieter entschieden 28.12.2026). Angezeigt wird zuerst
+  die im Posteingang, dann die in einem anderen Ordner, dann die im Archiv,
+  zuletzt die in Gesendet, Entwürfen oder Vorlagen.
 - Auch **Entwürfe und Vorlagen** bleiben unberührt, damit eine
   angefangene Antwort nicht mitarchiviert oder mitgelöscht wird.
 - Mails, die schon im Archiv oder im Zielordner liegen, bleiben, wo sie sind.

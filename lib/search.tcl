@@ -143,6 +143,9 @@ proc search::find {id text} {
 
     # 1. The mails with a hit, and the conversations they belong to
     set query [build_query $id $text]
+    if {$query eq ""} {
+        return {}                        ;# account without folders
+    }
     set hits [allowed $id [split [exec -ignorestderr notmuch search --output=files $query] \n]]
     if {[llength $hits] == 0} {
         return {}
@@ -153,6 +156,7 @@ proc search::find {id text} {
     set files [allowed $id [thread_files $ids]]
 
     # 3. Group them. Nothing is "shown" as a folder: dir is empty.
+    #    Of several copies of a mail, mthread keeps the last one it reads.
     set standard [folders::standard $id]
     set keep_dirs {}
     foreach role {sent drafts templates} {
@@ -160,7 +164,7 @@ proc search::find {id text} {
             lappend keep_dirs [folders::path $id [dict get $standard $role]]
         }
     }
-    set conversations [threads::build [list mthread -r] [join $files \n] "" 0 $keep_dirs]
+    set conversations [threads::build [list mthread -r] [join [by_place $id $files $keep_dirs] \n] "" 0 $keep_dirs]
 
     # 4. Note where the hits lie. mthread may group a little differently
     #    than notmuch: a part without any hit is left out.
@@ -198,19 +202,33 @@ proc search::refresh {} {
     catch {exec -ignorestderr notmuch new --no-hooks --quiet </dev/null}
 }
 
-# The query for notmuch: the input in brackets, limited to the account,
-# without spam and trash. "allowed" checks the result once more, because
-# brackets in the input could end this bracket early.
+# The query for notmuch: the input in brackets, limited to the folders of
+# the account that are searched. "allowed" checks the result once more,
+# because brackets in the input could end this bracket early.
+# The folders are named one by one. "not spam, not trash" would be wrong:
+# a mail with one copy in the trash would not be found at all, although
+# another copy is still in the inbox. Returns "" if there is no folder.
 proc search::build_query {id text} {
-    set query "($text) and path:\"[quoted $id]/**\""
     set standard [folders::standard $id]
-    foreach role {spam trash} {
-        if {[dict exists $standard $role]} {
-            set folder [dict get $standard $role]
-            append query " and not path:\"[quoted $id/$folder]/**\""
+    set places {}
+    foreach name [folders::all $id] {
+        set wanted 1
+        foreach role {spam trash} {
+            if {[dict exists $standard $role]} {
+                set blocked [dict get $standard $role]
+                if {$name eq $blocked || [folders::below $name $blocked]} {
+                    set wanted 0
+                }
+            }
+        }
+        if {$wanted} {
+            lappend places "folder:\"[quoted $id/$name]\""
         }
     }
-    return $query
+    if {[llength $places] == 0} {
+        return ""
+    }
+    return "($text) and ([join $places " or "])"
 }
 
 # Inside a quoted phrase of notmuch, " is written as ""
@@ -258,6 +276,31 @@ proc search::allowed {id files} {
         }
     }
     return [lsort -unique $result]
+}
+
+# Sort the files so that the copy to be shown comes last, if a mail is there
+# several times (e.g. a mail to oneself): first the folders that actions
+# leave alone (keep_dirs: sent ...), then the archive, other folders, and
+# the inbox at the end. Actions only touch this copy (DESIGN.md, section 20).
+proc search::by_place {id files keep_dirs} {
+    set standard [folders::standard $id]
+    set kept {}
+    set archived {}
+    set others {}
+    set inbox {}
+    foreach file $files {
+        set name [folder_name $id $file]
+        if {[folders::path $id $name] in $keep_dirs} {
+            lappend kept $file
+        } elseif {[convops::in_archive $name $standard]} {
+            lappend archived $file
+        } elseif {[dict exists $standard inbox] && $name eq [dict get $standard inbox]} {
+            lappend inbox $file
+        } else {
+            lappend others $file
+        }
+    }
+    return [concat $kept $archived $others $inbox]
 }
 
 # 1 if the text begins with the prefix (taken literally, no patterns)

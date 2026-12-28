@@ -1,0 +1,126 @@
+#!/usr/bin/env tclsh
+# KielMail - test of actions on search results, in the whole program: they
+# must only touch the copy of a mail that is shown (DESIGN.md, section 20).
+# Needs a display (e.g. Xvfb) and notmuch. Uses a temporary home folder and
+# stand-ins for the tools that would talk to a server or the keyring.
+# Usage: tclsh tests/searchactiontest.tcl
+
+set test_root [file dirname [file dirname [file normalize [info script]]]]
+set home [file join [pwd] searchactiontest-home-[pid]]
+file mkdir $home/bin $home/.config/kielmail
+set env(HOME) $home
+set env(PATH) "$home/bin:$env(PATH)"
+foreach tool {mbsync msmtp secret-tool curl vdirsyncer} {
+    set fd [open $home/bin/$tool w]
+    puts $fd "#!/bin/sh\nexit 0"
+    close $fd
+    file attributes $home/bin/$tool -permissions 0755
+}
+
+set test_failed 0
+# Compare a result with the expected value and print the outcome
+proc expect {what result expected} {
+    if {$result eq $expected} {
+        puts "ok      $what"
+    } else {
+        puts "FEHLER  $what:\n  bekommen: \"$result\"\n  erwartet: \"$expected\""
+        incr ::test_failed
+    }
+}
+proc bgerror {text} { expect "kein Hintergrundfehler" $text "" }
+proc pause {ms} {
+    after $ms {set ::go 1}
+    vwait ::go
+}
+
+# One account with its folders
+set fd [open $home/.config/kielmail/kielmail.conf w]
+puts $fd "\[general\]\nlanguage = de\nreported_missing = tktray khard w3m gpg\n"
+puts $fd "\[account privat\]\nname = Privat\naddress = ich@example.org\nfetch_minutes = 0"
+puts $fd "imap_server = imap.example.org\nimap_user = ich\nsmtp_server = smtp.example.org\nsmtp_user = ich"
+close $fd
+set top $home/.local/share/kielmail/mail/privat
+foreach folder {INBOX Sent Archives Trash Junk} {
+    foreach sub {cur new tmp} {
+        file mkdir $top/$folder/$sub
+    }
+}
+# Write one mail. key: Message-ID; name: start of the file name
+proc mail {folder key name subject body {minute 0}} {
+    set fd [open $::top/$folder/cur/$name:2,S w]
+    puts $fd "From: ich@example.org\nTo: ich@example.org\nSubject: $subject"
+    puts $fd "Date: Mon, 2 Nov 2026 10:[format %02d $minute]:00 +0100\nMessage-ID: <$key@example.org>\n\n$body"
+    close $fd
+}
+# The mails of a folder, without flags
+proc names {folder} {
+    return [lsort [lmap f [glob -nocomplain $::top/$folder/{cur,new}/*] {
+        lindex [split [file tail $f] :,] 0
+    }]]
+}
+proc subjects {} { return [lmap c $convlist::conversations {dict get $c subject}] }
+
+# A mail to oneself: the same Message-ID in the inbox and in "Sent"
+mail INBOX selbst selbst-in  "An mich" Regatta 30
+mail Sent  selbst selbst-out "An mich" Regatta 30
+mail INBOX andere andere     "Andere"  Regatta 10
+# One copy in the inbox, one was deleted
+mail INBOX doppelt doppelt-in  "Doppelt" Leuchtturm
+mail Trash doppelt doppelt-weg "Doppelt" Leuchtturm
+# In the inbox and in a folder with all mails, as on some servers
+mail INBOX    alles alles-in  "Alles" Hafenfest
+mail Archives alles alles-arc "Alles" Hafenfest
+# With the number that mbsync puts into the name
+mail INBOX nummer1 "nummer1,U=7" "Nummer eins" Kompass 20
+mail INBOX nummer2 "nummer2,U=8" "Nummer zwei" Kompass 10
+
+set argv {}
+source $test_root/kielmail.tcl
+pause 1500
+
+# --- A mail to oneself ---
+convlist::start_search privat Regatta
+expect "beide Unterhaltungen gefunden" [subjects] {{An mich} Andere}
+convlist::select 0
+convops::delete
+expect "Löschen trifft die Kopie im Posteingang" [names INBOX] \
+    {alles-in andere doppelt-in nummer1 nummer2}
+expect "  Kopie in Gesendet bleibt" [names Sent] selbst-out
+expect "  danach ist die nächste Unterhaltung gewählt" \
+    [dict get [lindex $convlist::conversations $convlist::selected] subject] Andere
+expect "  die Mail bleibt über Gesendet auffindbar" [subjects] {{An mich} Andere}
+
+# --- One copy in the trash does not hide the other ---
+convlist::start_search privat Leuchtturm
+expect "Kopie im Papierkorb versteckt die andere nicht" [subjects] Doppelt
+expect "  gezeigt wird die im Posteingang" \
+    [lmap f [dict get [lindex $convlist::conversations 0] files] {file tail $f}] doppelt-in:2,S
+
+# --- Inbox and archive ---
+convlist::start_search privat Hafenfest
+convlist::select 0
+convops::delete
+expect "Posteingang vor Archiv" [list [names Archives] [lsearch [names INBOX] alles*]] {alles-arc -1}
+
+# --- One mail from its card ---
+mail INBOX karte karte-in  "Karte" Segel 30
+mail Sent  karte karte-out "Karte" Segel 30
+mail INBOX karte2 karte2   "Danach" Segel 10
+convlist::start_search privat Segel
+convlist::select 0
+convops::mail delete [lindex [dict get [lindex $convlist::conversations 0] files] 0]
+expect "Eine Mail von der Karte: Posteingang" [lsearch [names INBOX] karte-in] -1
+expect "  Gesendet bleibt" [expr {"karte-out" in [names Sent]}] 1
+expect "  nächste gewählt" \
+    [dict get [lindex $convlist::conversations $convlist::selected] subject] Danach
+
+# --- Archiving changes the name of the file; the next one is selected ---
+convlist::start_search privat Kompass
+convlist::select 0
+convops::archive
+expect "Archiviert mit ,U=: nächste gewählt" \
+    [dict get [lindex $convlist::conversations $convlist::selected] subject] "Nummer zwei"
+
+file delete -force $home
+puts [expr {$test_failed ? "$test_failed Fehler" : "Alle Tests bestanden"}]
+exit [expr {$test_failed ? 1 : 0}]
