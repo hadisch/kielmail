@@ -48,6 +48,14 @@ fonts::install_if_missing [file join $root fonts]
 # --- Load Tk ---------------------------------------------------------------------
 package require Tk 8.6
 
+# The settings file is there but cannot be read: say so and end, before
+# anything is written (DESIGN.md, section 12)
+if {$settings::load_error ne ""} {
+    wm withdraw .
+    settings::show_load_error
+    exit 1
+}
+
 # Light and dark theme for all widgets
 source -encoding utf-8 [file join $root lib theme.tcl]
 # Check for the external programs (mbsync, msmtp, ...)

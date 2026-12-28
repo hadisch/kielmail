@@ -618,3 +618,17 @@
 ::msgcat::mcset de "The system information was copied." "Die Systeminfos wurden kopiert."
 ::msgcat::mcset de "Bug report for KielMail %s" "Fehlerbericht zu KielMail %s"
 ::msgcat::mcset de "System information:" "Systeminfos:"
+
+# Settings file that cannot be read (lib/settings.tcl)
+::msgcat::mcset de "Settings file" "Einstellungsdatei"
+::msgcat::mcset de "The settings file cannot be read. So that no account gets lost, KielMail changes nothing. Please repair the file or replace it with the backup." "Die Einstellungsdatei lässt sich nicht lesen. Damit kein Konto verloren geht, ändert KielMail nichts. Bitte repariere die Datei oder ersetze sie durch die Sicherung."
+::msgcat::mcset de "The file is empty: %s" "Die Datei ist leer: %s"
+::msgcat::mcset de "The last backup is:\n%s" "Die letzte Sicherung ist:\n%s"
+
+# Another server or mailbox (lib/accountdialog.tcl)
+::msgcat::mcset de "Another mailbox?" "Anderes Postfach?"
+::msgcat::mcset de "The incoming mail server or its user has changed for the account \"%s\". Is it still the same mailbox?" "Beim Konto „%s“ hat sich der IMAP-Server oder der Benutzer geändert. Ist es noch dasselbe Postfach?"
+::msgcat::mcset de "Same mailbox: the local mails stay as they are.\nAnother mailbox: the account starts empty. The old mails are kept in this folder and are no longer shown:\n%s" "Dasselbe Postfach: Die lokalen Mails bleiben, wie sie sind.\nAnderes Postfach: Das Konto beginnt leer. Die alten Mails bleiben in diesem Ordner und werden nicht mehr angezeigt:\n%s"
+::msgcat::mcset de "Same mailbox" "Dasselbe Postfach"
+::msgcat::mcset de "Another mailbox" "Anderes Postfach"
+::msgcat::mcset de "The folder with the local mails could not be renamed." "Der Ordner mit den lokalen Mails konnte nicht umbenannt werden."

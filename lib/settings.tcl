@@ -14,19 +14,54 @@
 #   settings::get general mode light        ;# value, or default if missing
 #   settings::put general mode dark
 #   settings::save
+#   settings::show_load_error               ;# message box, if load failed
 
 namespace eval settings {
     variable file [file join $::env(HOME) .config kielmail kielmail.conf]
     # All settings as a dict: section -> {key value key value ...}
     # A dict keeps the order, so the file is written in the same order.
     variable data [dict create]
+    # Why the file could not be used ("" = all fine). As long as this is
+    # set, nothing is saved: that would delete all accounts in the file.
+    variable load_error ""
 }
 
-# Read the settings file. A missing or unreadable file means: defaults.
+# Read the settings file. A missing file means: defaults. A file that is
+# there but cannot be used sets load_error (DESIGN.md, section 12).
 proc settings::load {} {
     variable file
     variable data
+    variable load_error
+    set load_error ""
+    set data [dict create]
+    if {![file exists $file]} {
+        return
+    }
+    if {[catch {close [open $file r]} err]} {
+        set load_error $err
+        return
+    }
     set data [parse_file $file]
+    # Nothing in it, but the backup has settings: damaged, e.g. by a crash
+    if {[dict size $data] == 0 && [dict size [parse_file $file.bak]] > 0} {
+        set load_error empty
+    }
+}
+
+# Tell the user that the settings file cannot be used, and what to do
+proc settings::show_load_error {} {
+    variable file
+    variable load_error
+    set detail $load_error               ;# message of the system, untranslated
+    if {$load_error eq "empty"} {
+        set detail [mc "The file is empty: %s" $file]
+    }
+    if {[file exists $file.bak]} {
+        append detail "\n\n[mc "The last backup is:\n%s" $file.bak]"
+    }
+    tk_messageBox -icon error -title [mc "Settings file"] \
+        -message [mc "The settings file cannot be read. So that no account gets lost, KielMail changes nothing. Please repair the file or replace it with the backup."] \
+        -detail $detail
 }
 
 # Read any file in this INI format (also used for data/providers.conf).
@@ -75,9 +110,13 @@ proc settings::get {section key {default ""}} {
     return $default
 }
 
-# Change a value in memory; settings::save writes it to the file
+# Change a value in memory; settings::save writes it to the file.
+# Every value is one line in the file, and many go into the files for
+# mbsync and msmtp: line breaks (e.g. from pasting) and other control
+# characters become a space, so that no value can add lines of its own.
 proc settings::put {section key value} {
     variable data
+    regsub -all {[[:cntrl:]]+} $value " " value
     dict set data $section $key $value
 }
 
@@ -85,6 +124,11 @@ proc settings::put {section key value} {
 proc settings::save {} {
     variable file
     variable data
+    variable load_error
+    if {$load_error ne ""} {
+        show_load_error
+        return 0
+    }
 
     # Build the file content
     set out "# KielMail settings\n"
@@ -107,6 +151,7 @@ proc settings::save {} {
         fconfigure $fd -encoding utf-8
         puts -nonewline $fd $out
         close $fd
+        backup
         file rename -force $tmp $file
     } err]} {
         tk_messageBox -icon error -title [mc "Error"] \
@@ -114,6 +159,19 @@ proc settings::save {} {
         return 0
     }
     return 1
+}
+
+# Keep the version before as kielmail.conf.bak. Copied under another name
+# first: on a full disk the old backup stays. A problem here is no reason
+# not to save.
+proc settings::backup {} {
+    variable file
+    if {[file exists $file]} {
+        catch {
+            file copy -force $file $file.bak.tmp
+            file rename -force $file.bak.tmp $file.bak
+        }
+    }
 }
 
 # Names of all sections, in the order of the file

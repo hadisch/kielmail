@@ -945,6 +945,13 @@ abschreckend. Damit KISS dabei nicht verloren geht:
 - KielMail schreibt beim Speichern die **ganze Datei neu** (erst in eine
   Hilfsdatei, dann umbenennen). Von Hand eingefügte Kommentare gehen
   dabei verloren; bearbeiten nur, solange KielMail nicht läuft.
+- Vor jedem Speichern wird die bisherige Fassung als `kielmail.conf.bak`
+  aufgehoben.
+- Lässt sich die vorhandene Datei **nicht lesen**, oder ist sie leer, obwohl die
+  Sicherung Einstellungen enthält, meldet KielMail das beim Start mit dem Pfad
+  der Sicherung und beendet sich. Es überschreibt die Datei nie, sonst wären alle
+  Konten weg. Eine fehlende Datei ist kein Fehler (Voreinstellungen).
+- Zeilenumbrüche und andere Steuerzeichen in Werten werden zu Leerzeichen.
 - Abschnitt `[general]`: `mode` (light/dark), `language` (leer = aus
   `LANG`), `reported_missing` (optionale Programme, zu denen der
   einmalige Hinweis schon kam, Abschnitt 22), `mail_font_size`,
@@ -1105,13 +1112,19 @@ Aufruf: Menü Konten → Konten bearbeiten …
 ### Anderer Server oder anderes Postfach
 
 Von Dieter entschieden 28.12.2026. Ändern sich beim Speichern der IMAP-Server
-oder der IMAP-Benutzer eines Kontos, das schon lokale Mails hat, fragt KielMail
+oder der IMAP-Benutzer eines Kontos, das schon lokale Ordner hat, fragt KielMail
 nach, denn mbsync darf den alten Stand nie mit einem fremden Postfach abgleichen:
 
 - **Dasselbe Postfach** mit neuer Serveradresse: Alles bleibt, wie es ist.
 - **Ein anderes Postfach:** Der alte lokale Ordner wird umbenannt und bleibt
-  erhalten, für das neue Postfach entsteht ein neuer, leerer Ordner.
+  erhalten (`<kürzel>.old-<datum>`, der Punkt schließt Verwechslungen mit einem
+  Kürzel aus), für das neue Postfach entsteht ein neuer, leerer Ordner. KielMail
+  zeigt die alten Mails nicht mehr an, nennt in der Frage aber den Ordner.
+- **Abbrechen** führt zurück in den Dialog, gespeichert wird nichts.
 - KielMail löscht dabei **nie** automatisch Mails.
+- Läuft für das Konto gerade ein Abruf, wird weder umbenannt noch werden (beim
+  Entfernen eines Kontos) lokale Mails gelöscht: KielMail bittet, es gleich noch
+  einmal zu versuchen, und der Dialog bleibt offen.
 
 ### Verbindung prüfen
 
@@ -2205,6 +2218,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Konto auf anderen Server oder anderes Postfach umgestellt: nachfragen, nie löschen (Abschnitt 13)
 - [x] Entwurf merkt sich „Signieren“ (Abschnitt 8)
 - [x] Suche: höchstens die neuesten 1.000 Treffer, mit Gesamtzahl (Abschnitt 20)
+- [ ] Konto entfernt, lokale Mails behalten, später ein Konto mit demselben Namen für ein **anderes** Postfach angelegt: Es übernimmt den alten Ordner samt Sync-Stand. Auch hier nachfragen wie in Abschnitt 13, „Anderer Server oder anderes Postfach“?
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim

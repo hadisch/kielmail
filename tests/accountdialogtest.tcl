@@ -60,6 +60,14 @@ set answer ok
 # The two small dialogs: name of the new account, "delete the mails too"
 proc accdlg::ask_name {} { return $::new_name }
 proc accdlg::ask_remove {name} { return $::delete_mail }
+# The question about a changed server: "same", "other" or "" (cancelled)
+rename accdlg::ask_mailbox accdlg::ask_mailbox_real
+proc accdlg::ask_mailbox {name folder} {
+    lappend ::asked $name
+    return $::mailbox
+}
+set asked {}
+set mailbox same
 
 set failed 0
 # Compare a result with the expected value and print the outcome
@@ -83,6 +91,7 @@ proc setup {accounts} {
     file mkdir $::home/ring
     set settings::data [dict create]
     set ::messages {}
+    set ::asked {}
     set ::answer ok
     set ::fetch_busy 0
     foreach {name address password} $accounts {
@@ -230,6 +239,93 @@ accdlg::show
 edit eins carddav_url ""
 accdlg::save
 expect "  Adresse geleert: Passwort weg" [ring] {a@example.org neuer}
+
+# --- Another server or another mailbox (KM11) ---------------------------------------------
+# All folders with mails below the mail folder of KielMail
+proc mail_folders {} {
+    return [lsort [lmap file [glob -nocomplain $accounts::maildir_root/*/INBOX/cur/mail*] {
+        lindex [split $file /] end-3
+    }]]
+}
+set today [clock format [clock seconds] -format %Y-%m-%d]
+
+setup {Eins a@example.org pw}
+edit eins sender_name Dieter smtp_server neu.example.org imap_server IMAP.example.org
+accdlg::save
+expect "gleiches Postfach: keine Frage" $asked {}
+
+setup {Eins a@example.org pw}
+edit eins imap_server neu.example.org
+set mailbox ""
+accdlg::save
+expect "neuer Server: Frage" $asked Eins
+expect "  Abbrechen: Dialog bleibt offen" [accdlg::is_open] 1
+expect "  nichts gespeichert" [dict get [settings::parse_file $settings::file] "account eins" imap_server] imap.example.org
+set mailbox same
+if {[accdlg::is_open]} {
+    accdlg::save
+}
+expect "  dasselbe Postfach: Mails bleiben" [mail_folders] eins
+
+setup {Eins a@example.org pw Zwei b@example.org pw}
+edit eins imap_user anders
+set mailbox other
+accdlg::save
+expect "anderer Benutzer, anderes Postfach: Frage" $asked Eins
+expect "  alter Ordner umbenannt, Mails da" [mail_folders] [list eins.old-$today zwei]
+expect "  neuer Ordner leer" [glob -nocomplain [accounts::maildir eins]/*] {}
+expect "  neuer Ordner ist da" [file isdirectory [accounts::maildir eins]] 1
+
+# The same again on the same day
+folderops::make_maildir [folders::path eins INBOX]
+close [open [folders::path eins INBOX]/cur/mail:2,S w]
+accdlg::show
+edit eins imap_user nochmal
+accdlg::save
+expect "  zweites Mal am selben Tag" [mail_folders] [list eins.old-$today eins.old-$today-2 zwei]
+
+# The settings cannot be written: the folder gets its old name back
+setup {Eins a@example.org pw}
+edit eins imap_user anders
+file mkdir $blocker
+accdlg::save
+file delete $blocker
+expect "  Speichern scheitert: Ordner wie vorher" [mail_folders] eins
+
+# Never fetched, e.g. a typing error in the server: nothing to ask
+setup {Eins a@example.org pw}
+file delete -force [accounts::maildir eins]
+edit eins imap_server neu.example.org
+accdlg::save
+expect "noch nie abgerufen: keine Frage" $asked {}
+
+# --- While mbsync works on the account (KM12) -----------------------------------------------
+setup {Eins a@example.org pw Zwei b@example.org pw}
+remove eins 1
+set fetch_busy 1
+accdlg::save
+expect "Abruf läuft: Mails nicht gelöscht" [has_mail eins] 1
+expect "  Meldung" $messages [list "Für dieses Konto werden gerade Mails abgerufen. Bitte gleich noch einmal versuchen."]
+expect "  nichts gespeichert" [on_disk] {eins a@example.org zwei b@example.org}
+set fetch_busy 0
+if {[accdlg::is_open]} {
+    accdlg::save
+}
+expect "  danach gelöscht" [has_mail eins] 0
+
+setup {Eins a@example.org pw}
+edit eins imap_user anders
+set fetch_busy 1
+accdlg::save
+expect "Abruf läuft: Ordner nicht umbenannt" [mail_folders] eins
+expect "  nichts gespeichert" [dict get [settings::parse_file $settings::file] "account eins" imap_user] a@example.org
+
+setup {Eins a@example.org pw}
+remove eins
+set fetch_busy 1
+accdlg::save
+expect "Abruf läuft, Mails behalten: entfernen geht" [on_disk] {}
+expect "  Mails sind noch da" [has_mail eins] 1
 
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

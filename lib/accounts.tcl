@@ -194,6 +194,19 @@ proc accounts::maildir {id} {
     return [file join $maildir_root $id]
 }
 
+# A free name for the folder of an old mailbox, e.g. "privat.old-2026-12-28".
+# With the "." it can never be the id of an account.
+proc accounts::old_maildir {id} {
+    set base [maildir $id].old-[clock format [clock seconds] -format %Y-%m-%d]
+    set dir $base
+    set n 2
+    while {[file exists $dir]} {
+        set dir $base-$n
+        incr n
+    }
+    return $dir
+}
+
 # --- Signature ---------------------------------------------------------------------
 # Stored without the separator "-- ", KielMail adds it itself (section 13).
 

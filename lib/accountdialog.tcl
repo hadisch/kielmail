@@ -733,13 +733,54 @@ proc accdlg::save {} {
         }
     }
 
-    # 2. Passwords into the keyring. All old ones are read before the first
+    # 2. Another server or user: the same mailbox or another one? The local
+    # folder of another mailbox is put aside (DESIGN.md, section 13).
+    set aside {}
+    foreach id $keep {
+        if {![mailbox_changed $id]} {
+            continue
+        }
+        set dir [accounts::old_maildir $id]
+        set answer [ask_mailbox [accounts::get $id name] $dir]
+        if {$answer eq ""} {
+            return                       ;# cancelled: go on editing
+        }
+        if {$answer eq "other"} {
+            lappend aside $id $dir
+        }
+    }
+
+    # 3. mbsync must not work on a folder that is deleted or put aside. It
+    # could take the missing mails for deleted ones, also on the server.
+    set touched [dict keys $aside]
+    dict for {id delete_mail} $removed {
+        if {$delete_mail} {
+            lappend touched $id
+        }
+    }
+    foreach id $touched {
+        if {[fetch::busy $id]} {
+            tk_messageBox -parent $w -icon info -title [mc "Edit accounts"] \
+                -message [mc "Mail is being fetched for this account right now. Please try again in a moment."] \
+                -detail [accounts::get $id name]
+            return
+        }
+    }
+
+    # 4. Passwords into the keyring. All old ones are read before the first
     # one is written, because accounts may take over addresses.
     if {![store_passwords [wanted_passwords $keep]]} {
         return
     }
 
-    # 3. The settings file, without the removed accounts. If it cannot be
+    # 5. Put the folders of old mailboxes aside, before the new server is
+    # in any file: so mbsync can never bring the two together
+    if {![rename_folders $aside]} {
+        undo_passwords
+        return
+    }
+
+    # 6. The settings file, without the removed accounts. If it cannot be
     # written, everything is put back and the dialog stays open.
     set before [settings::snapshot]
     foreach id [dict keys $removed] {
@@ -747,11 +788,12 @@ proc accdlg::save {} {
     }
     if {![settings::save]} {
         settings::restore $before
+        restore_folders $aside
         undo_passwords
         return
     }
 
-    # 4. Signatures, header lines and the files for mbsync and msmtp
+    # 7. Signatures, header lines and the files for mbsync and msmtp
     foreach id $keep {
         if {[info exists signatures($id)]} {
             accounts::set_signature $id $signatures($id)
@@ -762,7 +804,7 @@ proc accdlg::save {} {
     }
     toolconf::write_all
 
-    # 5. Only now, with everything saved, delete what is not needed any more:
+    # 8. Only now, with everything saved, delete what is not needed any more:
     # files of removed accounts, maybe their mails, passwords
     dict for {id delete_mail} $removed {
         accounts::delete_data $id $delete_mail
@@ -772,6 +814,44 @@ proc accdlg::save {} {
     foldertree::fill                     ;# show the accounts in the main window
     carddav::sync_changed                ;# new or removed CardDAV address
     close_dialog
+}
+
+# --- Another mailbox (DESIGN.md, section 13) -----------------------------------------------
+
+# 1 if the account now has another IMAP server or user, and there are
+# local folders from the old one
+proc accdlg::mailbox_changed {id} {
+    set server [snapshot_get $id imap_server]
+    if {$server eq "" || [llength [folders::all $id]] == 0} {
+        return 0                         ;# new, or never fetched
+    }
+    return [expr {![string equal -nocase $server [accounts::get $id imap_server]]
+        || [snapshot_get $id imap_user] ne [accounts::get $id imap_user]}]
+}
+
+# Rename the local folders. aside: {id new-path ...}. If one fails, those
+# before it get their names back. Returns 1 on success.
+proc accdlg::rename_folders {aside} {
+    variable w
+    set done {}
+    foreach {id dir} $aside {
+        if {[catch {file rename [accounts::maildir $id] $dir} err]} {
+            restore_folders $done
+            tk_messageBox -parent $w -icon error -title [mc "Edit accounts"] \
+                -message [mc "The folder with the local mails could not be renamed."] \
+                -detail $err
+            return 0
+        }
+        lappend done $id $dir
+    }
+    return 1
+}
+
+# Give the folders their old names back
+proc accdlg::restore_folders {aside} {
+    foreach {id dir} $aside {
+        file rename $dir [accounts::maildir $id]
+    }
 }
 
 # --- Passwords -----------------------------------------------------------------------------
@@ -954,4 +1034,35 @@ proc accdlg::ask_remove {name} {
         return ""
     }
     return $::accdlg::delete_mail
+}
+
+# The server or user of an account has changed. folder: where the old mails
+# go if it is another mailbox. Returns same, other or "" (cancelled).
+proc accdlg::ask_mailbox {name folder} {
+    variable w
+    set d $w.ask
+    toplevel $d -background [theme::color bg]
+    wm title $d [mc "Another mailbox?"]
+    wm transient $d $w
+    set ::accdlg::answer ""
+    ttk::frame $d.f -padding 12
+    pack $d.f -fill both -expand 1
+    ttk::label $d.f.l -wraplength 460 -justify left \
+        -text [mc "The incoming mail server or its user has changed for the account \"%s\". Is it still the same mailbox?" $name]
+    accdlg::note $d.f.n [mc "Same mailbox: the local mails stay as they are.\nAnother mailbox: the account starts empty. The old mails are kept in this folder and are no longer shown:\n%s" $folder]
+    $d.f.n configure -wraplength 460
+    ttk::button $d.f.same -text [mc "Same mailbox"] -command {set ::accdlg::answer same}
+    ttk::button $d.f.other -text [mc "Another mailbox"] -command {set ::accdlg::answer other}
+    ttk::button $d.f.cancel -text [mc "Cancel"] -command {set ::accdlg::answer cancel}
+    grid $d.f.l - - - -sticky w
+    grid $d.f.n - - - -sticky w -pady 10
+    grid x $d.f.cancel $d.f.other $d.f.same -sticky e -padx {6 0}
+    grid columnconfigure $d.f 0 -weight 1
+    bind $d <Escape> {set ::accdlg::answer cancel}
+    wm protocol $d WM_DELETE_WINDOW {set ::accdlg::answer cancel}
+    focus $d.f.cancel                    ;# a wrong answer would be harmful
+    grab $d
+    vwait ::accdlg::answer
+    destroy $d
+    return [expr {$::accdlg::answer eq "cancel" ? "" : $::accdlg::answer}]
 }
