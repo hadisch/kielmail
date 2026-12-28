@@ -23,6 +23,7 @@ source -encoding utf-8 [file join $root lib accounts.tcl]
 source -encoding utf-8 [file join $root lib toolconf.tcl]
 source -encoding utf-8 [file join $root lib providers.tcl]
 
+set version test                         ;# kielmail.tcl sets it, settings::save writes it
 set failed 0
 # Compare a result with the expected value and print the outcome
 proc expect {what result expected} {

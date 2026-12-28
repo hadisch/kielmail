@@ -20,6 +20,7 @@ i18n::init [file join $root msgs] de
 syscheck::run
 proc tk_messageBox {args} { lappend ::messages [dict get $args -message] }
 set messages {}
+set version 1.2.3                        ;# kielmail.tcl sets it, settings::save writes it
 
 set failed 0
 # Compare a result with the expected value and print the outcome
@@ -46,6 +47,17 @@ set file $settings::file
 settings::load
 settings::put general mode dark
 expect "neue Datei" [settings::save] 1
+expect "  mit der Versionsnummer" \
+    [dict get [settings::parse_file $file] general version] 1.2.3
+
+# --- A file of an older KielMail: its version can be read until saving ---
+set version 1.3.0
+settings::load
+expect "ältere Version nach dem Laden" [settings::get general version] 1.2.3
+settings::save
+settings::load
+expect "  nach dem Speichern die neue" [settings::get general version] 1.3.0
+expect "  andere Werte bleiben" [settings::get general mode] dark
 
 # --- An account, saved twice: the version before is the backup ---
 set id [accounts::create Privat]

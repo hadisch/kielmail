@@ -27,6 +27,7 @@ namespace eval mainwindow {
     proc status {args} {}
 }
 
+set version test                         ;# kielmail.tcl sets it, settings::save writes it
 set failed 0
 # Compare a result with the expected value and print the outcome
 proc expect {what result expected} {
@@ -82,7 +83,7 @@ foreach {what step} {"beim Suchen der Adressbücher" discover "beim Abgleich" sy
     after 100 {remove privat}
     wait
     expect "Konto entfernt $what: bleibt weg" \
-        [list [accounts::ids] [sections]] {verein {{account verein}}}
+        [list [accounts::ids] [sections]] {verein {{account verein} general}}
     expect "  Kopie des Adressbuchs auch" [file exists [accounts::contacts_dir privat]] 0
 }
 

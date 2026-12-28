@@ -19,6 +19,7 @@ i18n::init [file join $root msgs] de
 syscheck::run
 toolconf::write_all
 
+set version test                         ;# kielmail.tcl sets it, settings::save writes it
 set failed 0
 # Compare a result with the expected value and print the outcome
 proc expect {what result expected} {

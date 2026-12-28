@@ -130,6 +130,10 @@ proc settings::save {} {
         return 0
     }
 
+    # Which KielMail has written the file: a later version can use this to
+    # convert old settings. No entry: written by 0.21.0 or older.
+    put general version $::version
+
     # Build the file content
     set out "# KielMail settings\n"
     append out "# Written by KielMail. Edit by hand only while KielMail is not running.\n"

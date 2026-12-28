@@ -979,8 +979,13 @@ abschreckend. Damit KISS dabei nicht verloren geht:
   der Sicherung und beendet sich. Es überschreibt die Datei nie, sonst wären alle
   Konten weg. Eine fehlende Datei ist kein Fehler (Voreinstellungen).
 - Zeilenumbrüche und andere Steuerzeichen in Werten werden zu Leerzeichen.
-- Abschnitt `[general]`: `mode` (light/dark), `language` (leer = aus
-  `LANG`), `reported_missing` (optionale Programme, zu denen der
+- **Version:** Bei jedem Speichern trägt KielMail in `[general]` unter
+  `version` seine eigene Versionsnummer ein. Beim Start steht dort also die
+  Version, die zuletzt gespeichert hat; ein späteres KielMail kann daran alte
+  Einstellungen erkennen und umwandeln (gleich nach dem Laden, vor dem ersten
+  Speichern). Fehlt der Eintrag, stammt die Datei von 0.21.0 oder älter.
+- Abschnitt `[general]`: `version` (siehe oben), `mode` (light/dark),
+  `language` (leer = aus `LANG`), `reported_missing` (optionale Programme, zu denen der
   einmalige Hinweis schon kam, Abschnitt 22), `mail_font_size`,
   `show_quotes` (Abschnitt 4), später z. B. `reply_position`.
 - Abschnitt `[window]`: `width`, `height` (Fenstergröße in Pixeln),
@@ -1000,6 +1005,7 @@ Beispiel:
 
 ```ini
 [general]
+version = 0.21.0
 mode = dark
 language =
 
