@@ -109,8 +109,9 @@ proc convops::move {} {
 
 # Do an action. folder: the shown folder, "" for search results;
 # groups: for each conversation its files in this folder;
-# unread, flagged: state of the conversations; index: place in the list,
-# -1 = several conversations; target: folder for "move".
+# unread, flagged: state of the conversations; index: place in the list
+# when the action was started, -1 = several conversations; target: folder
+# for "move".
 proc convops::run {action id folder groups unread flagged index {target ""}} {
     set here [concat {*}$groups]
     set files [current_files $here]
@@ -122,8 +123,13 @@ proc convops::run {action id folder groups unread flagged index {target ""}} {
     if {[llength $files] == 0} {
         return                           ;# gone meanwhile (e.g. deleted elsewhere)
     }
+    # The action may have waited for a fetch. If something else is selected
+    # or shown by now, that must stay as it is: selecting a mail would mark
+    # it as read. In the same list the place may have changed as well.
+    set several [expr {$index < 0}]
+    set index [expr {[is_selected $here] ? $convlist::selected : -1}]
     # Search: to recognize the conversation afterwards (reload_next)
-    set ids [expr {$folder eq "" ? [message_ids $files] : {}}]
+    set ids [expr {$convlist::query ne "" ? [message_ids $files] : {}}]
     set standard [folders::standard $id]
     set removed 0                        ;# 1 if the conversation leaves the list
     # catch returns 1 for an error and 2 for "return" (action stopped,
@@ -185,27 +191,36 @@ proc convops::run {action id folder groups unread flagged index {target ""}} {
         return
     }
     # Show the new state; after archive or delete the next conversation.
-    # In search results the list stays a search (convlist::folder).
-    if {$index < 0} {
+    # Always the list that is shown now (see above).
+    if {$several && $removed} {
         # Several: after moving them away nothing is selected, so that no
         # further mail counts as read. Otherwise the selection stays.
-        if {$removed} {
-            set convlist::marked [dict create]
-        }
-        convlist::show $id $convlist::folder
-    } elseif {$folder eq ""} {
-        if {$removed} {
-            convlist::reload_next $index $ids
-        } else {
-            convlist::show $id $convlist::folder
-        }
-    } elseif {$removed} {
-        convlist::reload_select $index
+        convlist::unmark $here
+    }
+    if {$several || !$removed || $index < 0} {
+        convlist::show $convlist::id $convlist::folder
+    } elseif {$convlist::query ne ""} {
+        convlist::reload_next $index $ids
     } else {
-        convlist::show $id $folder
+        convlist::reload_select $index
     }
     foldertree::fill 0                   ;# the list is up to date already
     mailops::sync_soon $id
+}
+
+# 1 if the selected conversation is the one with these mails
+proc convops::is_selected {files} {
+    set current [current]
+    if {$current eq ""} {
+        return 0
+    }
+    set uids [lmap file $files {threads::uid $file}]
+    foreach file [dict get [lindex $current 2] here] {
+        if {[threads::uid $file] in $uids} {
+            return 1
+        }
+    }
+    return 0
 }
 
 # Delete: into the trash; in the trash itself for ever, after asking.

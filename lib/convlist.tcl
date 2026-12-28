@@ -582,6 +582,27 @@ proc convlist::key {c} {
     return [threads::uid [lindex [dict get $c files] 0]]
 }
 
+# Take the conversations with these mails out of the multiple selection
+proc convlist::unmark {files} {
+    variable conversations
+    variable marked
+    set uids [dict create]
+    foreach file $files {
+        dict set uids [threads::uid $file] 1
+    }
+    foreach c $conversations {
+        if {![dict exists $marked [key $c]]} {
+            continue
+        }
+        foreach file [dict get $c here] {
+            if {[dict exists $uids [threads::uid $file]]} {
+                dict unset marked [key $c]
+                break
+            }
+        }
+    }
+}
+
 # The numbers of the conversations in the multiple selection, in the list
 proc convlist::marked_numbers {} {
     variable conversations

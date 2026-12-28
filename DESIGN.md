@@ -1354,7 +1354,9 @@ Jeder Eintrag ist eine **Unterhaltung**, dreizeilig wie bei Geary:
 - **Server:** 5 Sekunden nach der letzten Aktion ruft KielMail das Konto
   ab; mehrere Aktionen hintereinander landen so in einem Abruf.
 - Läuft gerade ein Abruf des Kontos, wartet die Aktion, bis er fertig
-  ist (mbsync und KielMail verschieben nie gleichzeitig Dateien).
+  ist (mbsync und KielMail verschieben nie gleichzeitig Dateien). Wer in
+  der Zwischenzeit etwas anderes auswählt oder anzeigt, behält das: Die
+  Aktion wählt danach nichts aus und markiert nichts als gelesen.
 - Flags setzt `mflag` (mblaze); Mails in `new/` verschiebt vorher `minc`
   nach `cur/`.
 - **Rechtsklick auf eine Unterhaltung** wählt sie aus und öffnet ein

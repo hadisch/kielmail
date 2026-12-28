@@ -148,6 +148,53 @@ mail INBOX blatt22 blatt22 "Anderes Blatt" Kladde
 file rename $top/INBOX/cur/blatt2,U=20:2,S $home/weg
 expect "  aber keine andere Mail" [convops::current_files [list $top/INBOX/cur/blatt2:2,S]] ""
 
+# --- An action waits for a fetch, meanwhile the user goes on (SM2) ---
+rename fetch::busy fetch::busy_real
+proc fetch::busy {id} { return $::busy }
+set busy 0
+# Start an action during a fetch, do something else, let the fetch end
+proc meanwhile {action script} {
+    set ::busy 1
+    {*}$action
+    uplevel #0 $script
+    set ::busy 0
+    pause 700
+}
+foreach n {1 2 3 4 5 6} {
+    mail INBOX warten$n warten$n "Warten $n" Schleuse [expr {60 - 10 * $n}]
+}
+foreach n {1 2 3} {
+    # Unread mails in another folder
+    mail Archives ziel$n ziel$n "Ziel $n" Ankerplatz $n
+    file rename $top/Archives/cur/ziel$n:2,S $top/Archives/cur/ziel$n:2,
+}
+convlist::end_search
+.left.tv selection set f:privat:INBOX
+pause 100
+convlist::select [lsearch -exact [subjects] "Warten 1"]
+meanwhile convops::delete {.left.tv selection set f:privat:Archives; update}
+expect "Anderer Ordner: Mail gelöscht" [lsearch [names INBOX] warten1] -1
+expect "  der andere Ordner bleibt" $convlist::folder Archives
+expect "  dort nichts gewählt" [selected] ""
+expect "  und nichts gelesen" [llength [glob $top/Archives/cur/ziel*:2,]] 3
+.left.tv selection set f:privat:INBOX
+pause 100
+convlist::select [lsearch -exact [subjects] "Warten 2"]
+meanwhile convops::delete {convlist::select [lsearch -exact [subjects] "Warten 5"]}
+expect "Andere Mail gewählt: sie bleibt es" [selected] "Warten 5"
+expect "  gelöscht ist die richtige" [lsearch [names INBOX] warten2] -1
+convlist::select [lsearch -exact [subjects] "Warten 3"]
+meanwhile convops::delete {convlist::start_search privat Ankerplatz}
+expect "Suche begonnen: nichts gewählt" [selected] ""
+expect "  und nichts gelesen" [llength [glob $top/Archives/cur/ziel*:2,]] 3
+convlist::end_search
+pause 100
+set place [lsearch -exact [subjects] "Warten 4"]
+set below [lindex [subjects] $place+1]
+convlist::select $place
+meanwhile convops::delete {}
+expect "Nichts anderes getan: nächste gewählt" [selected] $below
+
 # --- Many hits: only the newest 1000, with the total number (SM4) ---
 for {set i 0} {$i < 1010} {incr i} {
     set fd [open $top/INBOX/cur/viele$i:2,S w]
