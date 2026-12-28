@@ -24,6 +24,7 @@
 #   gpg::verify <file>      ;# dict with state, reason, fingerprint
 #                           ;# state: good, unconfirmed, bad or nokey
 #   gpg::is_encrypted <file>        ;# 1 for a PGP/MIME encrypted mail
+#   gpg::is_smime <file>            ;# 1 for an S/MIME block KielMail cannot read
 #   gpg::decrypt <file> <command>   ;# in the background; then calls
 #       <command> <dict>: ok, plain (bytes), error, signature (dict or "")
 #   gpg::sign <data> <key> <command> ;# in the background; then calls
@@ -62,6 +63,13 @@ proc gpg::is_encrypted {file} {
         return 0
     }
     return [string equal -nocase [string trim $protocol {" }] application/pgp-encrypted]
+}
+
+# 1 if the whole mail is one S/MIME block (encrypted, or signed in such a
+# way that the text is inside). KielMail cannot read it (DESIGN.md, section 4).
+proc gpg::is_smime {file} {
+    return [expr {![catch {exec -ignorestderr mhdr -h content-type $file} type]
+        && [regexp -nocase {^\s*application/(x-)?pkcs7-mime\s*(;|$)} $type]}]
 }
 
 # All bytes of a file, unchanged

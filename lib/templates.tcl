@@ -123,6 +123,11 @@ proc templates::open_file {file} {
             -message [mc "This mail is encrypted and cannot be opened for editing here."]
         return
     }
+    if {[gpg::is_smime $file]} {
+        tk_messageBox -parent . -icon info -title [mc "Use as new message"] \
+            -message [mc "This mail uses S/MIME and cannot be opened for editing here."]
+        return
+    }
     set id $convlist::id
     set values [fields $file $id]
     if {[catch {forward::copy_attachments $file} copied]} {

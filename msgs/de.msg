@@ -297,6 +297,7 @@
 ::msgcat::mcset de "The mail could not be decrypted: %s" "Die Mail konnte nicht entschlüsselt werden: %s"
 ::msgcat::mcset de "This mail is encrypted, and GnuPG is not installed." "Diese Mail ist verschlüsselt, und GnuPG ist nicht installiert."
 ::msgcat::mcset de "This mail is encrypted and cannot be opened for editing here." "Diese Mail ist verschlüsselt und kann hier nicht zum Bearbeiten geöffnet werden."
+::msgcat::mcset de "This mail uses S/MIME and cannot be opened for editing here." "Diese Mail verwendet S/MIME und kann hier nicht zum Bearbeiten geöffnet werden."
 ::msgcat::mcset de "Some parts have no file name, e.g. pictures inside of the text. KielMail cannot take them over; they are lost when you save or send:" "Einige Teile haben keinen Dateinamen, z. B. Bilder im Text. KielMail kann sie nicht übernehmen, beim Speichern oder Senden gehen sie verloren:"
 ::msgcat::mcset de "This text comes from an encrypted mail. Really send it without encryption? It can then also be saved as a draft on the server." "Dieser Text stammt aus einer verschlüsselten Mail. Wirklich unverschlüsselt senden? Er kann dann auch als Entwurf auf dem Server landen."
 ::msgcat::mcset de "This mail is to be encrypted. The external editor would need its text in an unencrypted file, so it is not available here." "Diese Mail soll verschlüsselt werden. Der externe Editor bräuchte ihren Text in einer unverschlüsselten Datei und steht deshalb nicht zur Verfügung."

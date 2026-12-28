@@ -313,6 +313,22 @@ foreach {what file lost} [list "Bild im Text" $related image/png \
     }
 }
 
+# --- S/MIME: refused like GnuPG, saving would destroy the content ---
+foreach {what type refused} {
+    "verschlüsselt"   {application/pkcs7-mime; smime-type=enveloped-data; name="smime.p7m"} 1
+    "alte Schreibweise" {application/x-pkcs7-mime; name="smime.p7m"} 1
+    "gewöhnliche Mail"  {text/plain} 0
+} {
+    set file [foreign smime $type "MIAGCSqGSIb3DQEHA6CAMIACAQAxggF\n"]
+    foreach open {drafts::open_file templates::open_file} {
+        set messages {}
+        set opened 0
+        $open $file
+        expect "S/MIME, $what, $open: abgelehnt mit Meldung" \
+            [list [expr {!$opened}] [llength $messages]] [list $refused $refused]
+    }
+}
+
 # Clean up and report
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
