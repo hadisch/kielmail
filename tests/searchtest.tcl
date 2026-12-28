@@ -165,6 +165,17 @@ expect "doppelte Message-ID: eine Unterhaltung" [subjects $r] Zweimal
 expect "  Aktionen auf die im Posteingang" \
     [lmap f [dict get [lindex $r 0] here] {search::folder_name $privat $f}] INBOX
 
+# --- Single quotes and brackets are only characters ---
+mail $privat INBOX r1 "Rolf <rolf@example.org>" "Rohr" "Ein 5\" Rohr (lang) aus Stahl"
+foreach text {{5" Rohr} {"5 Rohr} {Rohr)} {(Rohr} {Rohr) lang} {)Rohr(} {"5 Rohr" "Stahl}} {
+    expect "Suche nach <$text>" [subjects [search::find $privat $text]] Rohr
+}
+foreach {text count} {{"Rohr lang"} 1 {"lang Rohr"} 0 {(Rohr or Gibtesnicht) and Stahl} 1
+        {(Rohr or Gibtesnicht) and Kupfer} 0 {"(Rohr" Stahl} 1} {
+    expect "Paare gelten weiter: <$text>" [llength [search::find $privat $text]] $count
+}
+expect "nur ein Zeichen" [search::find $privat {"}] {}
+
 # Without an index the search says so instead of waiting
 file delete -force [toolconf::notmuch_db]
 expect "ohne Index eine Meldung" [catch {search::find $privat Kielregatta} message] 1

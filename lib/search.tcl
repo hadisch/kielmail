@@ -150,7 +150,7 @@ proc search::find {id text} {
     variable total
 
     set total 0
-    set text [string trim $text]
+    set text [string trim [without_single $text]]
     if {$text eq ""} {
         return {}
     }
@@ -262,6 +262,40 @@ proc search::build_query {id text} {
         return ""
     }
     return "($text) and ([join $places " or "])"
+}
+
+# The input without quotes and brackets that have no partner, e.g. in
+# 5" Rohr. notmuch would silently find nothing. Pairs stay: they have a
+# meaning for the search.
+proc search::without_single {text} {
+    # An odd number of quotes: the last one has no partner
+    if {[regexp -all {"} $text] % 2 == 1} {
+        set last [string last \" $text]
+        set text [string replace $text $last $last " "]
+    }
+    set open {}                          ;# places of the "(" still open
+    set single {}                        ;# places of brackets without partner
+    set quoted 0                         ;# 1 = inside "…", brackets are text
+    for {set i 0} {$i < [string length $text]} {incr i} {
+        set char [string index $text $i]
+        if {$char eq "\""} {
+            set quoted [expr {!$quoted}]
+        } elseif {$quoted} {
+            continue
+        } elseif {$char eq "("} {
+            lappend open $i
+        } elseif {$char eq ")"} {
+            if {[llength $open] > 0} {
+                set open [lrange $open 0 end-1]
+            } else {
+                lappend single $i
+            }
+        }
+    }
+    foreach i [concat $single $open] {
+        set text [string replace $text $i $i " "]
+    }
+    return $text
 }
 
 # Inside a quoted phrase of notmuch, " is written as ""

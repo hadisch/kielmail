@@ -1738,6 +1738,8 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
   Empfängern und Text.
 - Gezielte Suche mit notmuch-Syntax möglich, z. B. `from:kassenwart`,
   `subject:Belege`, `date:2025`.
+- Anführungszeichen und Klammern ohne Gegenstück (`5" Rohr`) zählen als
+  gewöhnliche Zeichen.
 
 ### Aktionen in den Treffern
 
