@@ -756,6 +756,11 @@ proc accdlg::set_state {widget state} {
 proc accdlg::cancel {} {
     variable w
     variable busy
+    if {[winfo exists $w.ask]} {
+        # A small question is still open: it would wait for ever, and the
+        # next "+" would then answer both
+        set ::accdlg::answer cancel
+    }
     if {$busy} {
         keyring::cancel                  ;# do not wait any longer
         stop_check

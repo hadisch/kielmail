@@ -94,6 +94,11 @@ proc theme::init {imagedir} {
         set name [string range [file tail $f] 0 end-10]  ;# strip "-light.png"
         image create photo img::$name
     }
+    # Enter presses the button that has the focus, in every window. "break":
+    # the window must not also do what Enter means elsewhere in it (e.g. save
+    # although the focus is on "Cancel").
+    bind TButton <Return> {%W invoke; break}
+    bind TButton <KP_Enter> {%W invoke; break}
     # The switch: a checkbutton whose indicator is an image
     ttk::style theme use clam
     ttk::style element create Switch.indicator image \

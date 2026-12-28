@@ -1289,6 +1289,9 @@ allen Kürzeln in Gruppen. Die Tasten darin stammen aus der zentralen Tabelle,
 können also nicht von der echten Belegung abweichen. `?`, `Escape` oder
 `Enter` schließen es.
 
+In allen Dialogen gilt: Hat ein Knopf den Fokus, drückt `Enter` genau diesen
+Knopf, auch „Abbrechen“. Sonst gilt `Enter` für den Hauptknopf des Dialogs.
+
 Bewusst **nicht** belegt: `q` zum Beenden. In einem Fenster mit
 Maus reicht ein versehentlicher Tastendruck sonst, um das Programm zu
 schließen. Beenden nur mit `Strg+Q` oder über das Menü.

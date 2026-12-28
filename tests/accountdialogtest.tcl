@@ -604,6 +604,56 @@ type_address info@web.de
 expect "eigener Server bleibt" $accdlg::form(imap_server) mein.server.example
 accdlg::cancel
 
+# --- Closing the dialog while a small question is open (KN4), Enter (KN5) ---
+rename accdlg::ask_name accdlg::ask_name_test
+eval $ask_name_real
+setup {Eins a@example.org pw}
+after 300 {.accounts.f.left.pm.add invoke}
+after 700 {accdlg::cancel}
+set guard [after 2500 {set accdlg::answer stuck}]
+after 1000 {set ::go 1}
+vwait ::go
+expect "Dialog geschlossen: Frage ist beantwortet" [list $accdlg::answer [winfo exists .accounts.ask]] {cancel 0}
+after cancel $guard
+set accdlg::answer cancel
+accdlg::show
+update
+after 300 {set accdlg::newname Neu; set accdlg::answer ok}
+accdlg::add
+expect "  danach legt + ein Konto an" [llength [.accounts.f.left.tv children {}]] 2
+foreach {button count} {cancel 2 ok 3} {
+    after 300 [list apply {{button} {
+        set accdlg::newname Drittes
+        focus -force .accounts.ask.f.$button
+        update
+        event generate .accounts.ask.f.$button <Return>
+    }} $button]
+    accdlg::add
+    expect "Enter auf \"$button\"" [llength [.accounts.f.left.tv children {}]] $count
+}
+after 300 {
+    set accdlg::newname Viertes
+    focus -force .accounts.ask.f.e
+    update
+    event generate .accounts.ask.f.e <Return>
+}
+accdlg::add
+expect "Enter im Eingabefeld legt an" [llength [.accounts.f.left.tv children {}]] 4
+accdlg::cancel
+# The same rule for the button "Cancel" of every other dialog
+toplevel .d
+ttk::button .d.cancel -command {lappend pressed cancel}
+pack .d.cancel
+bind .d <Return> {lappend pressed save}
+set pressed {}
+update
+focus -force .d.cancel
+event generate .d.cancel <Return>
+destroy .d
+expect "Enter auf einem Knopf: nur dieser" $pressed cancel
+rename accdlg::ask_name ""
+rename accdlg::ask_name_test accdlg::ask_name
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]
