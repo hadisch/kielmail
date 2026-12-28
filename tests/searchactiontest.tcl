@@ -124,6 +124,30 @@ convops::archive
 expect "Archiviert mit ,U=: nächste gewählt" \
     [dict get [lindex $convlist::conversations $convlist::selected] subject] "Nummer zwei"
 
+# --- The same from a card: the mail was all there was of its conversation ---
+proc selected {} {
+    if {$convlist::selected < 0} { return "" }
+    return [dict get [lindex $convlist::conversations $convlist::selected] subject]
+}
+mail INBOX blatt1 blatt1 "Blatt eins" Kladde 30
+mail INBOX blatt2 blatt2 "Blatt zwei" Kladde 20
+convlist::start_search privat Kladde
+convlist::select 0
+convops::mail archive [lindex [dict get [lindex $convlist::conversations 0] files] 0]
+expect "Von der Karte archiviert: nächste gewählt" [selected] "Blatt zwei"
+
+# --- A fetch gives a mail its number: it stays selected ---
+convlist::select [lsearch -exact [subjects] "Blatt zwei"]
+file rename $top/INBOX/cur/blatt2:2,S $top/INBOX/cur/blatt2,U=20:2,S
+convlist::show privat $convlist::folder
+expect "Nach dem Abruf bleibt die Auswahl" [selected] "Blatt zwei"
+expect "  alter Name wird gefunden" \
+    [lmap f [convops::current_files [list $top/INBOX/cur/blatt2:2,S]] {file tail $f}] blatt2,U=20:2,S
+# Names that only begin in the same way belong to other mails
+mail INBOX blatt22 blatt22 "Anderes Blatt" Kladde
+file rename $top/INBOX/cur/blatt2,U=20:2,S $home/weg
+expect "  aber keine andere Mail" [convops::current_files [list $top/INBOX/cur/blatt2:2,S]] ""
+
 # --- Many hits: only the newest 1000, with the total number (SM4) ---
 for {set i 0} {$i < 1010} {incr i} {
     set fd [open $top/INBOX/cur/viele$i:2,S w]

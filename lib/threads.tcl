@@ -292,9 +292,12 @@ proc threads::summary {mails in_sent kinds checked} {
 
 # Name of a mail that stays the same when its flags change: mflag and
 # minc rename the file ("1700.123.host:2," -> "...:2,S", new/ -> cur/),
-# but the part before ":2," stays (Maildir rule).
+# but the part before ":2," stays (Maildir rule). mbsync adds the number of
+# the mail on the server with the next fetch ("1700.123.host,U=7:2,S");
+# it does not count either.
 proc threads::uid {file} {
     regsub {:2,.*$} [file tail $file] "" uid
+    regsub {,U=[0-9]+} $uid "" uid
     return $uid
 }
 

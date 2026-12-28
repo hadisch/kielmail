@@ -282,9 +282,14 @@ proc convops::current_files {files} {
         }
         set dir [file dirname [file dirname $file]]
         set uid [threads::uid $file]
-        set found [glob -nocomplain -types f -directory $dir cur/$uid* new/$uid*]
-        if {[llength $found] > 0} {
-            lappend result [lindex $found 0]
+        # Characters with a meaning for glob, if a name has them
+        set pattern [string map {\\ \\\\ * \\* ? \\? \[ \\\[ \] \\\] \{ \\\{ \} \\\}} $uid]
+        foreach found [glob -nocomplain -types f -directory $dir cur/$pattern* new/$pattern*] {
+            # Not another mail whose name only begins in the same way
+            if {[threads::uid $found] eq $uid} {
+                lappend result $found
+                break
+            }
         }
     }
     return $result
@@ -326,6 +331,12 @@ proc convops::mail_now {action id file target} {
     set folder [folder_of $id $file]
     set flags ""
     regexp {:2,([A-Za-z]*)$} [file tail $file] -> flags
+    # Was it the only mail of the selected conversation the list shows?
+    # Then, if it is moved away, the whole conversation is done with.
+    set current [current]
+    set only [expr {$current ne ""
+        && [current_files [dict get [lindex $current 2] here]] eq $files}]
+    set removed 0
     set code [catch {
         switch $action {
             archive {
@@ -340,9 +351,15 @@ proc convops::mail_now {action id file target} {
                     tk_messageBox -parent . -icon warning -title "KielMail" -message $problem
                     return
                 }
+                set removed 1
             }
-            delete      { delete_files $files $id $folder [folders::standard $id] }
-            move        { mailops::move $files $id $target }
+            delete {
+                set removed [delete_files $files $id $folder [folders::standard $id]]
+            }
+            move {
+                mailops::move $files $id $target
+                set removed 1
+            }
             toggle_read { mailops::flag $files S [expr {[string first S $flags] < 0}] }
             toggle_star { mailops::flag $files F [expr {[string first F $flags] < 0}] }
         }
@@ -357,8 +374,10 @@ proc convops::mail_now {action id file target} {
     # any more, it is gone: then the next one is selected.
     set index $convlist::selected
     convlist::show $convlist::id $convlist::folder
-    # In search results another copy of the mail may have taken its place.
-    if {$convlist::selected < 0 && $index >= 0} {
+    # In search results the moved mail can still be a hit, or another copy
+    # of it has taken its place.
+    if {$index >= 0 && ($convlist::selected < 0
+            || ($convlist::query ne "" && $only && $removed))} {
         if {$convlist::query ne ""} {
             convlist::reload_next $index $ids
         } else {
