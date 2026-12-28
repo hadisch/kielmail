@@ -277,11 +277,7 @@ proc accounts::set_signature {id text} {
         file delete $f
         return
     }
-    file mkdir [file dirname $f]
-    set fd [open $f w]
-    fconfigure $fd -encoding utf-8
-    puts -nonewline $fd $text
-    close $fd
+    toolconf::write_file $f $text        ;# on a full disk the old text stays
 }
 
 # --- Own header lines ----------------------------------------------------------------
@@ -312,11 +308,7 @@ proc accounts::set_headers {id text} {
         file delete $f
         return
     }
-    file mkdir [file dirname $f]
-    set fd [open $f w]
-    fconfigure $fd -encoding utf-8
-    puts -nonewline $fd $text
-    close $fd
+    toolconf::write_file $f $text        ;# on a full disk the old text stays
 }
 
 # Split one line into name and value. Returns {name value} or
