@@ -703,6 +703,18 @@ edit eins name Neu
 accdlg::save
 expect "schon gespeicherte Adresse: keine Rückfrage" $messages {}
 
+# --- Domains with umlauts in the form xn--... ---
+foreach address {info@xn--mller-kva.example info@xn--mller-kva.xn--p1ai} {
+    setup {}
+    add Neu address $address password pw \
+        imap_server imap.xn--mller-kva.example smtp_server smtp.xn--mller-kva.example
+    set accdlg::form(aliases) [string map {info@ verein@} $address]
+    accdlg::save
+    expect "Dialog nimmt $address an" [list $messages [on_disk] [ring]] \
+        [list {} [list neu $address] [list $address pw]]
+    catch {accdlg::cancel}
+}
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]

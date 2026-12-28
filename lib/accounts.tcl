@@ -372,8 +372,10 @@ proc accounts::header_lines {id} {
 # not contain anything that changes their meaning there: no line breaks,
 # no quotes. The address is even part of a shell command (keyring.tcl).
 
+# Domains with umlauts are written as xn--... (DESIGN.md, section 13). The
+# ending can have this form, too, e.g. ".xn--p1ai".
 proc accounts::valid_address {address} {
-    return [regexp {^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$} $address]
+    return [regexp {^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.([A-Za-z]{2,}|[Xx][Nn]--[A-Za-z0-9-]*[A-Za-z0-9])$} $address]
 }
 
 proc accounts::valid_host {host} {

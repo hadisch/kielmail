@@ -41,6 +41,10 @@ vdirsyncer, w3m, gpg, xdg-open and curl.
 Not included: OAuth2 (Gmail, Microsoft accounts), S/MIME and printing.
 To print, open a mail in the browser.
 
+Known limitation: please enter addresses with umlauts or other special
+characters in the domain in their `xn--` form, e.g.
+`info@xn--mller-kva.example` instead of `info@müller.example`.
+
 ### Coexists with existing configurations
 
 KielMail writes the configuration files for the tools itself, into its own
@@ -228,6 +232,10 @@ vdirsyncer, w3m, gpg, xdg-open und curl.
 
 Nicht enthalten sind OAuth2 (Gmail, Microsoft-Konten), S/MIME und Drucken.
 Zum Drucken lässt sich eine Mail im Browser öffnen.
+
+Bekannte Einschränkung: Adressen mit Umlauten im Domainteil bitte in der
+`xn--`-Schreibweise eingeben, z. B. `info@xn--mller-kva.example` statt
+`info@müller.example`.
 
 ### Verträgt sich mit vorhandenen Konfigurationen
 
