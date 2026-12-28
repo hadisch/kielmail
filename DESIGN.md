@@ -1057,6 +1057,20 @@ Aufruf: Menü Konten → Konten bearbeiten …
 | Kontakte  | CardDAV-Adresse, Benutzer, Passwort (im Schlüsselbund, vorbelegt mit dem Passwort des Mailkontos), Abgleich-Intervall. Leer = kein CardDAV. Siehe Abschnitt 14. |
 | Kopfzeilen | Textfeld für eigene Kopfzeilen, eine je Zeile im Format `Name: Wert`. Siehe unten „Eigene Kopfzeilen“. |
 
+### Adressen mit Umlaut-Domain
+
+Von Dieter entschieden 28.12.2026, **geplant für 0.22.0, noch nicht eingebaut**.
+Bis dahin nimmt KielMail solche Adressen nur in der Form `xn--…` an.
+
+- Adressen wie `info@müller.example` sind als Empfänger und im Kontendialog
+  erlaubt. KielMail rechnet die Domain mit `idn2` in die Form `xn--…` um.
+- Im Schreibfenster bleibt die Adresse so stehen, wie sie eingegeben wurde.
+  Umgerechnet wird erst beim Bauen der Mail.
+- `idn2` ist ein **optionales** Programm (Abschnitt 22). Fehlt es, lehnt
+  KielMail die Adresse ab und sagt, warum und was zu installieren ist.
+- Umlaute **vor** dem `@` werden nicht unterstützt: Das müssten alle
+  beteiligten Mailserver können.
+
 ### Weitere Adressen
 
 - Genau ein Textfeld „Weitere Adressen“ im Reiter „Allgemein“: weitere
@@ -2286,10 +2300,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Suche: höchstens die neuesten 1.000 Treffer, mit Gesamtzahl (Abschnitt 20)
 - [x] Neues Konto findet lokale Mails eines entfernten Kontos vor: nachfragen (Abschnitt 13)
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
-- [ ] **Adressen mit Umlaut-Domain** (z. B. `info@müller.example`): KielMail nimmt sie
-  weder im Kontendialog noch als Empfänger an. In der Form `xn--…` geht es. Soll
-  KielMail umrechnen? Tcl 8.6 kann das nicht selbst, nötig wäre ein weiteres
-  Werkzeug (`idn2`) oder nur ein Hinweis auf die Form `xn--…`. (REVIEW.md: KN11)
+- [ ] Adressen mit Umlaut-Domain: entschieden, noch nicht eingebaut, geplant für 0.22.0 (Abschnitt 13)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
