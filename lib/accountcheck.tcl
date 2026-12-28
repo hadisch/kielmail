@@ -62,7 +62,7 @@ proc accdlg::show_servers {id imap_status imap_output imap_messages smtp_status 
         }
         set folders($id) $list
         if {$id eq $::accdlg::current} {
-            fill_folder_lists $id        ;# still the account shown
+            fill_folder_lists $id 1      ;# still the account shown
         }
         lappend lines [mc "IMAP: login successful, %d folders found." [llength $list]]
     } else {
@@ -365,7 +365,9 @@ proc accdlg::busy_off {} {
 
 # Put the folders of the server into the lists and suggest an assignment
 # for the roles that are still empty (DESIGN.md, section 13)
-proc accdlg::fill_folder_lists {id} {
+# suggest = 1: also fill in empty roles. Only right after a check; later an
+# empty role may have been emptied on purpose.
+proc accdlg::fill_folder_lists {id {suggest 0}} {
     variable w
     variable form
     variable folders
@@ -373,7 +375,7 @@ proc accdlg::fill_folder_lists {id} {
     # Names that suggest a role: same table as for the left column
     foreach {key names} $::folders::names {
         $w.f.nb.folders.$key configure -values $list
-        if {$form($key) ne ""} {
+        if {!$suggest || $form($key) ne ""} {
             continue                     ;# already chosen: keep it
         }
         foreach folder $list {

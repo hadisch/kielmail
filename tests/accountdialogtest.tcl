@@ -654,6 +654,18 @@ expect "Enter auf einem Knopf: nur dieser" $pressed cancel
 rename accdlg::ask_name ""
 rename accdlg::ask_name_test accdlg::ask_name
 
+# --- A folder emptied on purpose is not filled in again (KN6) ---
+setup {Eins a@example.org pw Zwei b@example.org pw}
+edit eins
+accdlg::check_connection
+expect "Prüfung schlägt Gesendet vor" $accdlg::form(folder_sent) Sent
+edit eins folder_sent ""
+edit zwei
+edit eins
+expect "Bewusst geleert: bleibt leer" $accdlg::form(folder_sent) ""
+expect "  Liste zum Auswählen ist noch da" [.accounts.f.nb.folders.folder_sent cget -values] {INBOX Sent}
+accdlg::cancel
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]
