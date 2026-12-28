@@ -176,6 +176,12 @@ foreach {text count} {{"Rohr lang"} 1 {"lang Rohr"} 0 {(Rohr or Gibtesnicht) and
 }
 expect "nur ein Zeichen" [search::find $privat {"}] {}
 
+# --- A query notmuch cannot read: its reason is shown ---
+foreach {text part} {date:gestern {*Suchtext*date specification 'gestern'*} {Rohr and} *Suchtext*Syntax*} {
+    expect "ungültig: $text" [list [catch {search::find $privat $text} message] \
+        [string match $part $message] [string match *Query* $message]] {1 1 0}
+}
+
 # Without an index the search says so instead of waiting
 file delete -force [toolconf::notmuch_db]
 expect "ohne Index eine Meldung" [catch {search::find $privat Kielregatta} message] 1

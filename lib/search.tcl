@@ -168,14 +168,14 @@ proc search::find {id text} {
     }
     # The conversations with a hit, only the newest ones (DESIGN.md, section
     # 20): with many thousands the window would stand still for seconds
-    set ids [split [exec -ignorestderr notmuch search --output=threads \
+    set ids [split [ask search --output=threads \
         --sort=newest-first --limit=$limit $query] \n]
     if {[llength $ids] == 0} {
         return {}
     }
     set total [llength $ids]
     if {$total == $limit} {
-        set total [exec -ignorestderr notmuch count --output=threads $query]
+        set total [ask count --output=threads $query]
     }
     # The mails with a hit in them
     set hits [allowed $id [thread_files $ids $query]]
@@ -217,6 +217,22 @@ proc search::find {id text} {
         }
     }
     return $result
+}
+
+# Ask notmuch something; returns its output. If it fails, the error says
+# why: "exec" alone would only report "child process exited abnormally".
+proc search::ask {args} {
+    if {![catch {exec -ignorestderr notmuch {*}$args 2>/dev/null} output]} {
+        return $output
+    }
+    # Once more, now with the messages of notmuch
+    catch {exec notmuch {*}$args 2>@1} message
+    regsub {\n?child process exited abnormally$} $message "" message
+    # The part of the message that is about the input, untranslated
+    if {[regexp -line {parsing query: (.+)$} $message -> reason]} {
+        error [mc "notmuch does not understand this search text: %s" $reason]
+    }
+    error $message
 }
 
 # Moved or renamed mails (e.g. marked as read) have a new file name, so
@@ -314,7 +330,7 @@ proc search::thread_files {ids {query ""}} {
         if {$query ne ""} {
             append wanted " and ($query)"
         }
-        set found [exec -ignorestderr notmuch search --output=files $wanted]
+        set found [ask search --output=files $wanted]
         lappend files {*}[split $found \n]
     }
     return $files

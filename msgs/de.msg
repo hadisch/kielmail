@@ -317,6 +317,7 @@
 ::msgcat::mcset de "The search index could not be updated." "Der Suchindex konnte nicht aktualisiert werden."
 ::msgcat::mcset de "The search index is not ready yet." "Der Suchindex ist noch nicht fertig."
 ::msgcat::mcset de "The search failed: %s" "Die Suche ist fehlgeschlagen: %s"
+::msgcat::mcset de "notmuch does not understand this search text: %s" "Diesen Suchtext versteht notmuch nicht: %s"
 ::msgcat::mcset de "No mails found." "Keine Mails gefunden."
 ::msgcat::mcset de "Search: %s" "Suche: %s"
 ::msgcat::mcset de "End search" "Suche beenden"
