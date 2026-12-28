@@ -1124,6 +1124,8 @@ nach, denn mbsync darf den alten Stand nie mit einem fremden Postfach abgleichen
   Kürzel aus), für das neue Postfach entsteht ein neuer, leerer Ordner. KielMail
   zeigt die alten Mails nicht mehr an, nennt in der Frage aber den Ordner.
 - **Abbrechen** führt zurück in den Dialog, gespeichert wird nichts.
+- Dieselbe Frage kommt, wenn ein **neu angelegtes Konto** noch lokale Mails eines
+  entfernten Kontos vorfindet (gleicher Name, Mails damals behalten).
 - KielMail löscht dabei **nie** automatisch Mails.
 - Läuft für das Konto gerade ein Abruf, wird weder umbenannt noch werden (beim
   Entfernen eines Kontos) lokale Mails gelöscht: KielMail bittet, es gleich noch
@@ -2221,7 +2223,7 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Konto auf anderen Server oder anderes Postfach umgestellt: nachfragen, nie löschen (Abschnitt 13)
 - [x] Entwurf merkt sich „Signieren“ (Abschnitt 8)
 - [x] Suche: höchstens die neuesten 1.000 Treffer, mit Gesamtzahl (Abschnitt 20)
-- [ ] Konto entfernt, lokale Mails behalten, später ein Konto mit demselben Namen für ein **anderes** Postfach angelegt: Es übernimmt den alten Ordner samt Sync-Stand. Auch hier nachfragen wie in Abschnitt 13, „Anderer Server oder anderes Postfach“?
+- [x] Neues Konto findet lokale Mails eines entfernten Kontos vor: nachfragen (Abschnitt 13)
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim

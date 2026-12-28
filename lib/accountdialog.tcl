@@ -753,7 +753,8 @@ proc accdlg::save {} {
         }
     }
 
-    # 2. Another server or user: the same mailbox or another one? The local
+    # 2. Another server or user, or a new account that finds the mails of a
+    # removed one: the same mailbox or another one? The local
     # folder of another mailbox is put aside (DESIGN.md, section 13).
     set aside {}
     foreach id $keep {
@@ -761,7 +762,7 @@ proc accdlg::save {} {
             continue
         }
         set dir [accounts::old_maildir $id]
-        set answer [ask_mailbox [on_copy accounts::get $id name] $dir]
+        set answer [ask_mailbox [on_copy accounts::get $id name] $dir [is_new $id]]
         if {$answer eq ""} {
             return                       ;# cancelled: go on editing
         }
@@ -855,14 +856,21 @@ proc accdlg::take_over {keep} {
 
 # --- Another mailbox (DESIGN.md, section 13) -----------------------------------------------
 
-# 1 if the account now has another IMAP server or user, and there are
-# local folders from the old one
+# 1 if the account was added in this dialog
+proc accdlg::is_new {id} {
+    variable snapshot
+    return [expr {![dict exists $snapshot "account $id"]}]
+}
+
+# 1 if there are local folders that may belong to another mailbox: the
+# account now has another IMAP server or user, or it is new and has the
+# name of a removed account whose mails were kept
 proc accdlg::mailbox_changed {id} {
-    set server [snapshot_get $id imap_server]
-    if {$server eq "" || [llength [folders::all $id]] == 0} {
-        return 0                         ;# new, or never fetched
+    if {[llength [folders::all $id]] == 0} {
+        return 0                         ;# never fetched
     }
-    return [expr {![string equal -nocase $server [on_copy accounts::get $id imap_server]]
+    set server [snapshot_get $id imap_server]
+    return [expr {[is_new $id] || ![string equal -nocase $server [on_copy accounts::get $id imap_server]]
         || [snapshot_get $id imap_user] ne [on_copy accounts::get $id imap_user]}]
 }
 
@@ -1073,10 +1081,16 @@ proc accdlg::ask_remove {name} {
     return $::accdlg::delete_mail
 }
 
-# The server or user of an account has changed. folder: where the old mails
-# go if it is another mailbox. Returns same, other or "" (cancelled).
-proc accdlg::ask_mailbox {name folder} {
+# There are local mails that may belong to another mailbox. folder: where
+# they go in this case. is_new: 1 = new account, 0 = its server or user has
+# changed. Returns same, other or "" (cancelled).
+proc accdlg::ask_mailbox {name folder is_new} {
     variable w
+    if {$is_new} {
+        set question [mc "There are still local mails of an earlier account for the new account \"%s\". Does it use the same mailbox?" $name]
+    } else {
+        set question [mc "The incoming mail server or its user has changed for the account \"%s\". Is it still the same mailbox?" $name]
+    }
     set d $w.ask
     toplevel $d -background [theme::color bg]
     wm title $d [mc "Another mailbox?"]
@@ -1084,8 +1098,7 @@ proc accdlg::ask_mailbox {name folder} {
     set ::accdlg::answer ""
     ttk::frame $d.f -padding 12
     pack $d.f -fill both -expand 1
-    ttk::label $d.f.l -wraplength 460 -justify left \
-        -text [mc "The incoming mail server or its user has changed for the account \"%s\". Is it still the same mailbox?" $name]
+    ttk::label $d.f.l -wraplength 460 -justify left -text $question
     accdlg::note $d.f.n [mc "Same mailbox: the local mails stay as they are.\nAnother mailbox: the account starts empty. The old mails are kept in this folder and are no longer shown:\n%s" $folder]
     $d.f.n configure -wraplength 460
     ttk::button $d.f.same -text [mc "Same mailbox"] -command {set ::accdlg::answer same}

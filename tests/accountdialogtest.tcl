@@ -63,11 +63,13 @@ proc accdlg::ask_name {} { return $::new_name }
 proc accdlg::ask_remove {name} { return $::delete_mail }
 # The question about a changed server: "same", "other" or "" (cancelled)
 rename accdlg::ask_mailbox accdlg::ask_mailbox_real
-proc accdlg::ask_mailbox {name folder} {
+proc accdlg::ask_mailbox {name folder {is_new 0}} {
     lappend ::asked $name
+    set ::asked_new $is_new
     return $::mailbox
 }
 set asked {}
+set asked_new ""
 set mailbox same
 
 set failed 0
@@ -299,6 +301,28 @@ file delete -force [accounts::maildir eins]
 edit eins imap_server neu.example.org
 accdlg::save
 expect "noch nie abgerufen: keine Frage" $asked {}
+
+# A new account with the name of a removed one, whose mails were kept
+foreach {answer_now folders} [list \
+        ""    eins \
+        same  eins \
+        other eins.old-$today] {
+    setup {Eins a@example.org pw}
+    remove eins
+    accdlg::save
+    accdlg::show
+    add Eins address n@example.org password neu {*}$server
+    set mailbox $answer_now
+    accdlg::save
+    expect "neues Konto, alte Mails, Antwort \"$answer_now\": Frage" [list $asked $asked_new] {Eins 1}
+    expect "  Ordner mit den alten Mails" [mail_folders] $folders
+    expect "  gespeichert" [on_disk] [expr {$answer_now eq "" ? "" : "eins n@example.org"}]
+}
+# Without old mails there is nothing to ask
+setup {Eins a@example.org pw}
+add Neu address n@example.org password neu {*}$server
+accdlg::save
+expect "neues Konto ohne alte Mails: keine Frage" $asked {}
 
 # --- While mbsync works on the account (KM12) -----------------------------------------------
 setup {Eins a@example.org pw Zwei b@example.org pw}

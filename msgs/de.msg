@@ -628,6 +628,7 @@
 # Another server or mailbox (lib/accountdialog.tcl)
 ::msgcat::mcset de "Another mailbox?" "Anderes Postfach?"
 ::msgcat::mcset de "The incoming mail server or its user has changed for the account \"%s\". Is it still the same mailbox?" "Beim Konto „%s“ hat sich der IMAP-Server oder der Benutzer geändert. Ist es noch dasselbe Postfach?"
+::msgcat::mcset de "There are still local mails of an earlier account for the new account \"%s\". Does it use the same mailbox?" "Zum neuen Konto „%s“ gibt es noch lokale Mails eines früheren Kontos. Gehört es zu demselben Postfach?"
 ::msgcat::mcset de "Same mailbox: the local mails stay as they are.\nAnother mailbox: the account starts empty. The old mails are kept in this folder and are no longer shown:\n%s" "Dasselbe Postfach: Die lokalen Mails bleiben, wie sie sind.\nAnderes Postfach: Das Konto beginnt leer. Die alten Mails bleiben in diesem Ordner und werden nicht mehr angezeigt:\n%s"
 ::msgcat::mcset de "Same mailbox" "Dasselbe Postfach"
 ::msgcat::mcset de "Another mailbox" "Anderes Postfach"
