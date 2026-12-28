@@ -57,6 +57,11 @@ proc compose::open_window {id {fields {}}} {
     set data($w,draft) ""      ;# reference of the saved draft (lib/drafts.tcl)
     set data($w,auto) 0        ;# 1 = this draft comes from the automatic save
     set data($w,original) ""   ;# {reference bytes}: the draft before that save
+    # Building a mail lets the window react to clicks. Two saves at the
+    # same time would leave two drafts, so the second one has to wait.
+    set data($w,saving) 0      ;# 1 = a draft is being saved right now
+    set data($w,next) ""       ;# command to run after that, see run_next
+    set data($w,saving_template) 0    ;# the same for "Save as template"
     set data($w,editing) ""    ;# temporary file while the external editor runs
     set data($w,follow_sig) 0  ;# 1 = find the signature again after every change
     set data($w,sign) 0        ;# 1 = sign with GnuPG when sending
@@ -724,13 +729,64 @@ proc compose::risky_attachments {w} {
 # the window stays as it is, so nothing is lost. Returns 1 if saved.
 proc compose::save_draft {w} {
     variable data
+    if {$data($w,saving)} {
+        # Again when that is finished: the text may have changed meanwhile
+        set data($w,next) save_if_needed
+        return 0
+    }
+    set ok [save_draft_now $w]
+    run_next $w
+    return $ok
+}
+
+# After a draft was saved: do what was clicked in the meantime
+proc compose::run_next {w} {
+    variable data
+    if {![winfo exists $w] || $data($w,next) eq ""} {
+        return
+    }
+    after idle [list compose::$data($w,next) $w]
+    set data($w,next) ""
+}
+
+# Save on purpose, unless exactly this text has been saved on purpose
+proc compose::save_if_needed {w} {
+    variable data
+    if {[winfo exists $w] && ([is_changed $w] || $data($w,auto))} {
+        save_draft $w
+    }
+}
+
+# "Save as draft" in the question when closing
+proc compose::save_and_close {w} {
+    if {[winfo exists $w] && [save_draft $w]} {
+        discard $w
+    }
+}
+
+# Give the fields to drafts::store and note that it is at work
+proc compose::store_draft {w fields sync} {
+    variable data
+    set data($w,saving) 1
+    set code [catch {drafts::store $fields $data($w,draft) $sync \
+        [list compose::may_save $w]} result]
+    # The window may be closed by now
+    if {[winfo exists $w]} {
+        set data($w,saving) 0
+    }
+    return -code $code $result
+}
+
+# The work of save_draft
+proc compose::save_draft_now {w} {
+    variable data
     if {$data($w,encrypt)} {
         tk_messageBox -parent $w -icon info -title [mc "Save draft"] \
             -message [mc "This mail is to be encrypted, so it is not saved as a draft. Otherwise its text would be on the server without encryption."]
         return 0
     }
     set now [fields $w]
-    if {[catch {drafts::store $now $data($w,draft) 1 [list compose::may_save $w]} result]} {
+    if {[catch {store_draft $w $now 1} result]} {
         tk_messageBox -parent $w -icon error -title [mc "Save draft"] \
             -message [mc "The draft could not be saved."] -detail $result
         return 0
@@ -768,7 +824,15 @@ proc compose::save_template {w} {
             -message [mc "This mail is to be encrypted, so it is not saved as a template. Otherwise its text would be on the server without encryption."]
         return
     }
-    if {[catch {templates::store [fields $w] [list compose::may_save $w]} result]} {
+    if {$data($w,saving_template)} {
+        return                           ;# second click of a double click
+    }
+    set data($w,saving_template) 1
+    set failed [catch {templates::store [fields $w] [list compose::may_save $w]} result]
+    if {[winfo exists $w]} {
+        set data($w,saving_template) 0
+    }
+    if {$failed} {
         tk_messageBox -parent $w -icon error -title [mc "Save as template"] \
             -message [mc "The template could not be saved."] -detail $result
         return
@@ -831,15 +895,22 @@ proc compose::autosave_all {} {
 proc compose::autosave {w} {
     variable data
     # A mail to be encrypted is never saved (DESIGN.md, section 8)
-    if {![may_save $w] || ![is_changed $w]} {
+    if {![may_save $w] || $data($w,saving) || ![is_changed $w]} {
         return
     }
+    autosave_now $w
+    run_next $w
+}
+
+# The work of autosave
+proc compose::autosave_now {w} {
+    variable data
     set now [fields $w]
     set keep ""
     if {$data($w,draft) ne "" && !$data($w,auto)} {
         set keep [list $data($w,draft) [drafts::read_file $data($w,draft)]]
     }
-    if {[catch {drafts::store $now $data($w,draft) 0 [list compose::may_save $w]} result]} {
+    if {[catch {store_draft $w $now 0} result]} {
         mainwindow::status [mc "The draft could not be saved automatically: %s" $result] error
         return
     }
@@ -939,6 +1010,11 @@ proc compose::close_window {w} {
     }
     switch [ask_close $w] {
         save {
+            if {$data($w,saving)} {
+                # The automatic save is at work: close after that
+                set data($w,next) save_and_close
+                return 0
+            }
             if {![save_draft $w]} {
                 return 0                 ;# could not be saved: stays open
             }

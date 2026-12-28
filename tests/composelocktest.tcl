@@ -137,6 +137,50 @@ foreach {what command folder} {
     }
 }
 
+# --- Saving while the window is being saved already ---
+# In real life: a second click while a large attachment is encoded
+# click: run while the first mail is being built, but only once
+proc during {command click} {
+    set ::while_building "set ::while_building {}; $click"
+    uplevel #0 $command
+    set ::while_building ""
+    update
+}
+foreach {what command click folder} {
+    "Doppelklick auf Entwurf speichern" {compose::save_draft $w} {compose::save_draft $w} Drafts
+    "Entwurf speichern während der Automatik" {compose::autosave $w} {compose::save_draft $w} Drafts
+    "Automatik während Entwurf speichern" {compose::save_draft $w} {compose::autosave $w} Drafts
+    "Doppelklick auf Vorlage speichern" {compose::save_template $w} {compose::save_template $w} Templates
+} {
+    set w [compose::open_window $id $values]
+    $w.text insert 1.0 "Neu "
+    during $command $click
+    expect "$what: eine Mail" [llength [files $folder]] 1
+    if {$folder eq "Drafts"} {
+        expect "  sie gehört zum Fenster" [drafts::find [compose::draft $w]] [files Drafts]
+        expect "  gilt als bewusst gespeichert" $compose::data($w,auto) 0
+    }
+    compose::discard $w
+    clean
+}
+# Typed while saving: the second click means the text as it is now
+set w [compose::open_window $id $values]
+during {compose::save_draft $w} {$w.text insert 1.0 "Noch neuer "; compose::save_draft $w}
+expect "Dazwischen getippt: auch gespeichert" \
+    [message::body [lindex [files Drafts] 0]] "Noch neuer Geheimer Text"
+compose::discard $w
+clean
+# "Save as draft" when closing, while the automatic save is at work
+rename compose::ask_close compose::ask_close_real
+proc compose::ask_close {w} { return save }
+set w [compose::open_window $id $values]
+$w.text insert 1.0 "Neu "
+during {compose::autosave $w} {compose::close_window $w}
+expect "Schließen während der Automatik: ein Entwurf" [llength [files Drafts]] 1
+expect "  Fenster ist zu" [winfo exists $w] 0
+catch {compose::discard $w}
+clean
+
 # --- Question "Really send without encryption?" for a reply ---
 # The automatic save while the question is open must not save anything
 set w [compose::open_window $id [dict merge $values {encrypt 1}]]
