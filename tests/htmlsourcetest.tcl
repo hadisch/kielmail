@@ -1,7 +1,7 @@
 #!/usr/bin/env tclsh
 # KielMail - test of mails with HTML source in the text part, or with an
 # empty text part next to the HTML part
-# (DESIGN.md, section 5; message::html_in_plain). Runs without a window.
+# (DESIGN.md, section 5; message::use_html_part). Runs without a window.
 # Uses a temporary home folder, only addresses at example.org, sends nothing.
 # Usage: tclsh tests/htmlsourcetest.tcl
 
@@ -179,7 +179,7 @@ foreach {what text shown note} [list \
 # The smallest mail of this kind, written out. The boundary comes from a
 # real newsletter: "=", "?" and ":" in it are special in many programs.
 set boundary "0bIA4xloVl67=_?:"
-set newsletter "Content-Type: multipart/alternative; boundary=\"$boundary\"
+set newsletter [encoding convertto utf-8 "Content-Type: multipart/alternative; boundary=\"$boundary\"
 
 --$boundary
 Content-Type: text/plain; charset=utf-8
@@ -194,7 +194,7 @@ Content-Transfer-Encoding: 8bit
 $html
 
 --$boundary--
-"
+"]
 check "Newsletter mit leerem Textteil" $newsletter $good 1
 
 # Everything that counts as empty. base64, so nothing gets lost on the way.

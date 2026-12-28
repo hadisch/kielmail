@@ -12,7 +12,7 @@
 #   message::header <file>        ;# dict: from to cc subject date address senders
 #   message::body <file>          ;# the text as one string
 #   message::text <file>          ;# list: the text, 1 if the HTML part was
-#                                 ;# used because the text part is HTML source
+#                                 ;# used instead of the text part
 #   message::attachments <file>   ;# list of dicts: part name size type
 #   message::own_attachments <file> ;# the same, for forwarding and drafts
 #   message::unnamed_types <file>   ;# types of the parts a draft would lose
@@ -24,6 +24,10 @@ namespace eval message {
     # Order for "mshow -A" when the HTML part is wanted. HTML with embedded
     # images is inside a multipart/related, with attachments in a mixed.
     variable prefer_html text/html:multipart/related:multipart/mixed
+    # Characters nobody sees, for a regexp in [...]: white space, no-break
+    # space, zero width characters, byte order mark. Newsletters like to
+    # fill an empty text part with them.
+    variable invisible {\s\u00a0\u200b-\u200d\ufeff}
 }
 
 # The header lines of a mail as a list of {name value}, not decoded.
@@ -163,16 +167,17 @@ proc message::show {file plain args} {
 }
 
 # The text of a mail, and whether it comes from the HTML part because the
-# text part is HTML source by mistake (see html_in_plain). Returns a list
-# {text as_html}. -N: no markers for the MIME parts.
+# text part is of no use (see use_html_part). Returns a list {text as_html}.
+# -N: no markers for the MIME parts.
 # Spaces at the end of lines are kept (signature "-- ", DESIGN.md section 7).
 proc message::text {file {plain ""}} {
     variable prefer_html
-    set text [clean_body [show $file $plain -N]]
-    if {![html_in_plain $text $file $plain]} {
-        return [list $text 0]
+    # Not trimmed yet: use_html_part looks at empty lines at the start
+    set text [without_notes [show $file $plain -N]]
+    if {![use_html_part $text $file $plain]} {
+        return [list [trim_lines $text] 0]
     }
-    return [list [clean_body [show $file $plain -N -A $prefer_html]] 1]
+    return [list [trim_lines [without_notes [show $file $plain -N -A $prefer_html]]] 1]
 }
 
 # Only the text of a mail
@@ -185,11 +190,25 @@ proc message::plain_body {plain} {
     return [lindex [text "" $plain] 0]
 }
 
-# 1 if the text part of a mail is HTML source by mistake, and the mail also
-# has the real HTML part (DESIGN.md, section 5). text: what mshow printed.
-# For normal mails these are two comparisons, no program is started.
-proc message::html_in_plain {text file {plain ""}} {
+# 1 if the HTML part of a mail must be shown instead of its text part
+# (DESIGN.md, section 5). The mail must have both as versions of the same
+# text, and the text part is
+#   - empty: only white space and invisible characters, or
+#   - HTML source by mistake: a whole page, or tags in the text.
+# text: what mshow printed, with the empty lines at the start.
+# For normal mails these are three comparisons, no program is started.
+proc message::use_html_part {text file {plain ""}} {
     variable prefer_html
+    # Nothing to see in the first line of the text. (mshow prints one empty
+    # line before it, where the header would end.) Only then the text part
+    # can be empty, and it is worth a closer look: mshow also prints
+    # attached text files, they must not count.
+    if {[starts_blank $text] && [has_html_version $file $plain]} {
+        set markers [markers_of [part_list $file $plain]]
+        if {[is_blank [without_attachments [show $file $plain] $markers]]} {
+            return 1
+        }
+    }
     # The whole text is a page. \ufeff is the byte order mark some programs
     # write at the start.
     if {[regexp -nocase {^[\s\ufeff]*<(!doctype\s+html|html)\M} $text]} {
@@ -211,6 +230,19 @@ proc message::html_in_plain {text file {plain ""}} {
     # A tag that is visible in the HTML version too is there on purpose
     # (a mail about HTML). An empty version must not replace the text.
     return [expr {[string trim $html] ne "" && ![has_closing_tag $html]}]
+}
+
+# 1 if a text has no visible character
+proc message::is_blank {text} {
+    variable invisible
+    return [regexp "^\[$invisible\]*$" $text]
+}
+
+# 1 if the first line of the text mshow printed has no visible character.
+# The empty line mshow itself prints at the start does not count.
+proc message::starts_blank {text} {
+    regsub {^\n} $text "" text
+    return [is_blank [lindex [split $text \n] 0]]
 }
 
 # 1 if a text contains a closing HTML tag that is common in mails. Opening
@@ -261,19 +293,20 @@ proc message::plain_attachments {plain} {
     return [parse_attachments [part_list "" $plain]]
 }
 
-# The text from mshow without its notes
-proc message::clean_body {text} {
+# The text from mshow without its notes: it writes this line for parts it
+# cannot show as text (attachments, signatures, encrypted parts)
+proc message::without_notes {text} {
     set lines {}
     foreach line [split $text \n] {
-        # mshow writes this for parts it cannot show as text
-        # (attachments, signatures, encrypted parts)
-        if {$line eq "no filter or default handler"} {
-            continue
+        if {$line ne "no filter or default handler"} {
+            lappend lines $line
         }
-        lappend lines $line
     }
-    # Empty lines at the start and the end are not needed
-    set text [join $lines \n]
+    return [join $lines \n]
+}
+
+# A text without the empty lines at the start and the end
+proc message::trim_lines {text} {
     regsub {^\n+} $text "" text
     regsub {\n+$} $text "" text
     return $text
@@ -322,8 +355,8 @@ proc message::own_text {file {keep_start 0} {plain ""}} {
     variable prefer_html
     set markers [markers_of [part_list $file $plain]]
     set text [without_attachments [show $file $plain] $markers]
-    # HTML source in the text part: take the HTML part, as in the card
-    if {[html_in_plain $text $file $plain]} {
+    # Text part empty or HTML source: take the HTML part, as in the card
+    if {[use_html_part $text $file $plain]} {
         set text [without_attachments [show $file $plain -A $prefer_html] $markers]
     }
     if {$keep_start} {

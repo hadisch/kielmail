@@ -273,7 +273,8 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
 
 ## 5. Darstellung von Mails
 
-- Hat eine Mail einen Textteil, wird **der Textteil** angezeigt.
+- Hat eine Mail einen Textteil, wird **der Textteil** angezeigt
+  (Ausnahmen: leerer Textteil und HTML-Quellcode darin, siehe unten).
 - Reine HTML-Mails werden mit `w3m -dump` in Text umgewandelt.
 - **Große Lücken kürzen:** w3m rechnet mit einer sehr breiten Seite
   (`-cols 400`), damit es Absätze nicht selbst umbricht. Zentrierter Text
@@ -290,6 +291,13 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
 
   In Kauf genommen: Zentrierte Überschriften stehen links, und die Spalten
   breiter Tabellen stehen nicht mehr genau untereinander.
+- **Leerer Textteil:** Manche Newsletter schicken neben dem HTML-Teil einen
+  `text/plain`-Teil ohne Inhalt. Auch eine solche Mail wird überall wie eine
+  reine HTML-Mail behandelt. Als leer gilt ein Textteil nur aus Leerraum,
+  geschützten Leerzeichen (U+00A0) und unsichtbaren Zeichen (U+200B bis
+  U+200D, U+FEFF). Ein einziges sichtbares Zeichen genügt, und der Textteil
+  bleibt. Textdateien im Anhang zählen nicht mit. Bedingung 2 unten gilt
+  genauso.
 - **HTML-Quellcode im Textteil:** Manche Absender schreiben versehentlich
   HTML in den `text/plain`-Teil. Eine solche Mail wird wie eine reine
   HTML-Mail behandelt (Karte, Vorschau, Antworten, Weiterleiten; Hinweis
@@ -311,8 +319,9 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
      mit Dateinamen ist ein Anhang und zählt nicht. Ohne HTML-Teil bleibt
      der Quellcode stehen.
 
-  Umsetzung: `message::html_in_plain` prüft den Text, den `mshow` ohnehin
-  liefert. Nur wenn eine der Regeln dort zutrifft, liest KielMail die Liste
+  Umsetzung (auch für leere Textteile): `message::use_html_part` prüft den
+  Text, den `mshow` ohnehin liefert. Nur wenn eine der Regeln dort zutrifft
+  oder die erste Zeile des Textes leer ist, liest KielMail die Liste
   der Teile und ruft `mshow` noch einmal mit `-A text/html:…` auf
   (HTML-Teil bevorzugt).
   Für normale Mails läuft kein weiteres Programm. Entschlüsselte Mails
@@ -346,7 +355,7 @@ Für HTML-Mails, die w3m nicht brauchbar darstellt.
       wegen `rel="dns-prefetch"` und `rel="preconnect"`. Externe
       Stylesheets entfallen damit; HTML-Mails setzen Stile ohnehin
       inline.
-- **Reine HTML-Mails** (kein Textteil, oder HTML-Quellcode darin) zeigen über dem Text eine graue
+- **Reine HTML-Mails** (kein oder ein leerer Textteil, oder HTML-Quellcode darin) zeigen über dem Text eine graue
   Zeile „Diese Mail ist nur als HTML verfügbar.“ mit den Links
   „Im Browser öffnen“ und „mit Bildern“.
 - Umsetzung: `mshow -t` findet den ersten `text/html`-Teil, `mshow -O`
