@@ -137,6 +137,7 @@
 ::msgcat::mcset de "User" "Benutzer"
 ::msgcat::mcset de "KielMail adds the separator line \"-- \" itself; it does not belong here." "Die Trennzeile „-- “ fügt KielMail selbst ein; sie gehört nicht hierher."
 ::msgcat::mcset de "(none)" "(keiner)"
+::msgcat::mcset de "%s (not found)" "%s (nicht gefunden)"
 ::msgcat::mcset de "Key" "Schlüssel"
 ::msgcat::mcset de "Sign by default" "Standardmäßig signieren"
 ::msgcat::mcset de "No secret keys found in GnuPG." "In GnuPG wurden keine geheimen Schlüssel gefunden."

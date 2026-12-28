@@ -418,6 +418,11 @@ proc accdlg::secret_keys {} {
     return $keys
 }
 
+# Label for a key that is set for the account, but not found by gpg
+proc accdlg::missing_key {fingerprint} {
+    return [mc "%s (not found)" [string range $fingerprint end-15 end]]
+}
+
 # --- Tab "Contacts" -----------------------------------------------------------------------
 proc accdlg::tab_contacts {t} {
     ttk::frame $t -padding 12
@@ -579,6 +584,12 @@ proc accdlg::load_form {id} {
             set form(gpg_label) $label
         }
     }
+    # gpg does not find it at the moment (e.g. key on a smartcard): show
+    # that, so that the choice is not lost when saving
+    set stored [on_copy accounts::get $id gpg_key]
+    if {$stored ne "" && $form(gpg_label) eq [mc "(none)"]} {
+        set form(gpg_label) [missing_key $stored]
+    }
     # Signature: changed in this dialog, or from its file
     set text $w.f.nb.signature.text
     $text delete 1.0 end
@@ -621,8 +632,13 @@ proc accdlg::store_form {id} {
         [expr {$form(fetch_auto) ? [string trim $form(fetch_minutes)] : 0}]
     set passwords($id) $form(password)
     set cd_passwords($id) $form(carddav_password)
-    # Label of the GnuPG key -> fingerprint ("" = none)
+    # Label of the GnuPG key -> fingerprint ("" = none). A key that gpg does
+    # not find at the moment stays.
     set fingerprint ""
+    set stored [on_copy accounts::get $id gpg_key]
+    if {$stored ne "" && $form(gpg_label) eq [missing_key $stored]} {
+        set fingerprint $stored
+    }
     foreach {label fpr} $gpg_keys {
         if {$label eq $form(gpg_label)} {
             set fingerprint $fpr

@@ -62,6 +62,7 @@ proc tk_messageBox {args} {
 set messages {}
 set answer ok
 # The two small dialogs: name of the new account, "delete the mails too"
+set ask_name_real [list proc accdlg::ask_name {} [info body accdlg::ask_name]]   ;# used at the end
 proc accdlg::ask_name {} { return $::new_name }
 proc accdlg::ask_remove {name} { return $::delete_mail }
 # The question about a changed server: "same", "other" or "" (cancelled)
@@ -524,6 +525,26 @@ expect "Fehler von mbsync wird gezeigt" [string match "*login failed*" $details]
 rename tk_messageBox ""
 rename tk_messageBox_test tk_messageBox
 accdlg::cancel
+
+tool mbsync {echo INBOX; echo Sent}
+# --- The GnuPG key is not found at the moment (KM10) ---
+set key 0123456789ABCDEF0123456789ABCDEF01234567
+setup {Eins a@example.org pw Zwei b@example.org pw}
+accdlg::cancel
+accounts::put eins gpg_key $key
+accounts::put eins gpg_sign 1
+settings::save
+accdlg::show
+edit eins
+expect "Schlüssel nicht gefunden: wird gesagt" $accdlg::form(gpg_label) "89ABCDEF01234567 (nicht gefunden)"
+edit zwei
+expect "  anderes Konto: keiner" $accdlg::form(gpg_label) "(keiner)"
+accdlg::save
+expect "  Speichern behält ihn" [accounts::get eins gpg_key] $key
+accdlg::show
+edit eins gpg_label "(keiner)"
+accdlg::save
+expect "  bewusst abgewählt: weg" [accounts::get eins gpg_key] ""
 
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

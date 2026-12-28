@@ -1159,7 +1159,6 @@ nach, denn mbsync darf den alten Stand nie mit einem fremden Postfach abgleichen
 - „Abbrechen“ beendet eine laufende Prüfung, ebenso das Beenden von KielMail.
   Der vorübergehende Eintrag im Schlüsselbund und die Dateien der Prüfung
   werden in jedem Fall entfernt, auch nach einem Fehler.
-
 - IMAP: `mbsync --list` mit einer vorläufigen Konfiguration. Prüft
   Server, Verschlüsselung und Anmeldung und liefert die Ordnerliste
   für den Reiter „Ordner“.
