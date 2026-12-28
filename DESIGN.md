@@ -1097,6 +1097,10 @@ Aufruf: Menü Konten → Konten bearbeiten …
   ebenfalls löschen“, standardmäßig **aus**.
 - Das Passwort wird aus dem Schlüsselbund gelöscht, die Signaturdatei
   und die Datei der eigenen Kopfzeilen ebenfalls. Auf dem Server bleibt alles unverändert.
+- Benutzt ein anderes Konto dieselbe Adresse, bleibt das Passwort.
+- **Reihenfolge beim Speichern:** erst Passwörter und Einstellungsdatei
+  schreiben, dann löschen. Schlägt das Schreiben fehl, bleibt alles beim Alten
+  und der Dialog offen.
 
 ### Anderer Server oder anderes Postfach
 
@@ -1193,6 +1197,8 @@ Vorhandene Konfigurationen des Nutzers werden nicht angefasst.
 - Ändert sich die Adresse oder wird sie entfernt, löscht KielMail die alte
   Kopie. Das gilt auch beim Entfernen des Kontos.
 - Fehlt ein eigener CardDAV-Benutzer, gilt der IMAP-Benutzer.
+- Ist das CardDAV-Passwort dasselbe wie das des Mailkontos, folgt es ihm, wenn
+  man das Mailpasswort ändert.
 - Fehler erscheinen rot in der Statuszeile, ein Klick zeigt die Details.
   Ein erfolgreicher Abgleich meldet sich nur, wenn er von Hand gestartet wurde.
 

@@ -25,6 +25,7 @@ namespace eval accdlg {
     variable form              ;# values shown in the form
     variable passwords         ;# passwords(<id>) = new mail password
     variable cd_passwords      ;# cd_passwords(<id>) = new CardDAV password
+    variable replaced {}       ;# passwords before saving: {entry password ...}
     variable signatures        ;# signatures(<id>) = signature text
     variable headers           ;# headers(<id>) = text of the own header lines
     array set form {}
@@ -681,6 +682,7 @@ proc accdlg::close_dialog {} {
     array unset ::accdlg::passwords
     array unset ::accdlg::cd_passwords
     array unset ::accdlg::form
+    set ::accdlg::replaced {}
     destroy $w
 }
 
@@ -688,9 +690,7 @@ proc accdlg::save {} {
     variable w
     variable current
     variable removed
-    variable snapshot
     variable passwords
-    variable cd_passwords
     variable signatures
     variable headers
 
@@ -733,44 +733,25 @@ proc accdlg::save {} {
         }
     }
 
-    # 2. Passwords into the keyring. If that fails, nothing is saved.
-    foreach id $keep {
-        set address [accounts::get $id address]
-        set new_pw [expr {[info exists passwords($id)] ? $passwords($id) : ""}]
-        if {$new_pw eq ""} {
-            # Unchanged, but the address may have changed: move it
-            set new_pw [old_password $id]
-        }
-        if {![store_password $address $new_pw]} {
-            return
-        }
-        # CardDAV: own password, the one stored before, or the mail password
-        if {[accounts::get $id carddav_url] ne ""} {
-            set cd_pw [expr {[info exists cd_passwords($id)] ? $cd_passwords($id) : ""}]
-            if {$cd_pw eq ""} {
-                set cd_pw [keyring::lookup carddav:[snapshot_get $id address]]
-            }
-            if {$cd_pw eq ""} {
-                set cd_pw $new_pw
-            }
-            if {![store_password carddav:$address $cd_pw]} {
-                return
-            }
-        }
-        # Address changed: remove the entries under the old address
-        set old_address [snapshot_get $id address]
-        if {$old_address ne "" && $old_address ne $address} {
-            keyring::delete $old_address
-            keyring::delete carddav:$old_address
-        }
+    # 2. Passwords into the keyring. All old ones are read before the first
+    # one is written, because accounts may take over addresses.
+    if {![store_passwords [wanted_passwords $keep]]} {
+        return
     }
 
-    # 3. Removed accounts: settings, password, signature, maybe mails
-    dict for {id delete_mail} $removed {
-        accounts::remove $id $delete_mail
+    # 3. The settings file, without the removed accounts. If it cannot be
+    # written, everything is put back and the dialog stays open.
+    set before [settings::snapshot]
+    foreach id [dict keys $removed] {
+        settings::remove_section "account $id"
+    }
+    if {![settings::save]} {
+        settings::restore $before
+        undo_passwords
+        return
     }
 
-    # 4. Signatures, header lines, settings file and the files for mbsync and msmtp
+    # 4. Signatures, header lines and the files for mbsync and msmtp
     foreach id $keep {
         if {[info exists signatures($id)]} {
             accounts::set_signature $id $signatures($id)
@@ -779,11 +760,100 @@ proc accdlg::save {} {
             accounts::set_headers $id $headers($id)
         }
     }
-    settings::save
     toolconf::write_all
+
+    # 5. Only now, with everything saved, delete what is not needed any more:
+    # files of removed accounts, maybe their mails, passwords
+    dict for {id delete_mail} $removed {
+        accounts::delete_data $id $delete_mail
+    }
+    accounts::forget_passwords [old_addresses]
+
     foldertree::fill                     ;# show the accounts in the main window
     carddav::sync_changed                ;# new or removed CardDAV address
     close_dialog
+}
+
+# --- Passwords -----------------------------------------------------------------------------
+
+# All passwords as they have to be after saving: a dict entry -> password.
+# Only reads the keyring, changes nothing. keep: ids of the accounts.
+proc accdlg::wanted_passwords {keep} {
+    variable passwords
+    variable cd_passwords
+    set wanted {}
+    # First the mail passwords stored so far, then those typed in the dialog:
+    # if two accounts have the same address, the new password counts
+    foreach id $keep {
+        dict set wanted [accounts::get $id address] [old_password $id]
+    }
+    foreach id $keep {
+        if {[info exists passwords($id)] && $passwords($id) ne ""} {
+            dict set wanted [accounts::get $id address] $passwords($id)
+        }
+    }
+    # CardDAV: the one typed, the one stored before, or the mail password
+    foreach id $keep {
+        if {[accounts::get $id carddav_url] eq ""} {
+            continue
+        }
+        set address [accounts::get $id address]
+        set password [expr {[info exists cd_passwords($id)] ? $cd_passwords($id) : ""}]
+        if {$password eq ""} {
+            set password [keyring::lookup carddav:[snapshot_get $id address]]
+            # Equal to the old mail password: it is a copy of it, so it
+            # follows the new one
+            if {$password eq "" || $password eq [old_password $id]} {
+                set password [dict get $wanted $address]
+            }
+        }
+        dict set wanted carddav:$address $password
+    }
+    return $wanted
+}
+
+# Write these passwords into the keyring. If one fails, those already
+# written are put back. Returns 1 on success.
+proc accdlg::store_passwords {wanted} {
+    variable replaced
+    set replaced {}
+    dict for {key password} $wanted {
+        set old [keyring::lookup $key]
+        if {$old eq $password} {
+            continue                     ;# nothing to change
+        }
+        if {![store_password $key $password]} {
+            undo_passwords
+            return 0
+        }
+        dict set replaced $key $old
+    }
+    return 1
+}
+
+# Put back what store_passwords has replaced
+proc accdlg::undo_passwords {} {
+    variable replaced
+    dict for {key old} $replaced {
+        if {$old eq ""} {
+            keyring::delete $key         ;# there was no entry before
+        } else {
+            keyring::store $key $old
+        }
+    }
+    set replaced {}
+}
+
+# The addresses of all accounts at the time the dialog was opened
+proc accdlg::old_addresses {} {
+    variable snapshot
+    set result {}
+    dict for {section keys} $snapshot {
+        if {[string match "account *" $section] && [dict exists $keys address]} {
+            lappend result [dict get $keys address]
+        }
+    }
+    return $result
 }
 
 # Value of an account as it was when the dialog was opened

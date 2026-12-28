@@ -70,7 +70,7 @@ accounts::set_headers $id "\n  \n"
 expect "file removed"         [file exists [accounts::headers_file $id]] 0
 # Removing the account deletes the file
 accounts::set_headers $id $key
-accounts::remove $id 0
+accounts::delete_data $id 0
 expect "removed with account" [file exists [accounts::headers_file $id]] 0
 
 file delete -force $home

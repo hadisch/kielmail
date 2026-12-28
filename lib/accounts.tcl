@@ -12,7 +12,8 @@
 #   accounts::get <id> <key>        ;# value or its default
 #   accounts::put <id> <key> <value>
 #   accounts::check <id>            ;# list of problems ("" = all fine)
-#   accounts::remove <id> <delete-mail>
+#   accounts::delete_data <id> <delete-mail>  ;# files of a removed account
+#   accounts::forget_passwords <addresses>    ;# those no account needs any more
 #   accounts::signature <id> / accounts::set_signature <id> <text>
 #   accounts::headers <id> / accounts::set_headers <id> <text>
 #   accounts::check_headers <text>  ;# list of problems ("" = all fine)
@@ -120,13 +121,11 @@ proc accounts::create {name} {
     return $id
 }
 
-# Remove an account: settings, signature, own header lines and password.
-# With delete_mail = 1 also the local mails. The server stays untouched.
-proc accounts::remove {id delete_mail} {
+# Delete the files of an account that was removed from the settings:
+# signature, own header lines, contacts. With delete_mail = 1 also the
+# local mails. The server stays untouched.
+proc accounts::delete_data {id delete_mail} {
     variable maildir_root
-    set address [get $id address]
-    keyring::delete $address                 ;# mail password
-    keyring::delete carddav:$address         ;# CardDAV password, if any
     forget_contacts $id                      ;# only the local copy
     file delete [signature_file $id]
     file delete [headers_file $id]
@@ -135,7 +134,26 @@ proc accounts::remove {id delete_mail} {
         # a folder inside the mail folder of KielMail
         file delete -force [file join $maildir_root $id]
     }
-    settings::remove_section "account $id"
+}
+
+# Delete the passwords of these addresses from the keyring, but only those
+# that no account needs any more: several accounts can have one address.
+proc accounts::forget_passwords {addresses} {
+    set needed {}
+    foreach id [ids] {
+        set address [get $id address]
+        lappend needed $address                  ;# mail password
+        if {[get $id carddav_url] ne ""} {
+            lappend needed carddav:$address      ;# CardDAV password
+        }
+    }
+    foreach address [lsort -unique $addresses] {
+        foreach key [list $address carddav:$address] {
+            if {$address ne "" && $key ni $needed} {
+                keyring::delete $key
+            }
+        }
+    }
 }
 
 # Folder with the local copy of the address books of this account

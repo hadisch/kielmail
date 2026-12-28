@@ -1,0 +1,236 @@
+#!/usr/bin/env tclsh
+# KielMail - test of saving in the dialog "Edit accounts": no password, mail
+# or setting may get lost or end up in the wrong account.
+# Needs a display (e.g. Xvfb). Uses a temporary home folder and a stand-in
+# for secret-tool, so the real keyring is not touched. Talks to no server.
+# Usage: tclsh tests/accountdialogtest.tcl
+
+set root [file dirname [file dirname [file normalize [info script]]]]
+set home [file join [pwd] accountdialogtest-home-[pid]]
+file mkdir [file join $home bin] [file join $home ring]
+set env(HOME) $home
+set env(PATH) "[file join $home bin]:$env(PATH)"
+package require Tk 8.6
+
+# Stand-in for secret-tool: every password is a file in ring/. The name of
+# the entry is the last argument. With a file "ring-locked", storing the
+# entry named in it fails.
+set fd [open [file join $home bin secret-tool] w]
+puts $fd {#!/bin/sh
+for key; do :; done
+f="$HOME/ring/$key"
+case $1 in
+store)  if [ "$(cat "$HOME/ring-locked" 2>/dev/null)" = "$key" ]; then
+            cat >/dev/null; echo "locked" >&2; exit 1
+        fi
+        cat >"$f" ;;
+lookup) [ -f "$f" ] && cat "$f" ;;
+clear)  rm -f "$f" ;;
+esac}
+close $fd
+file attributes [file join $home bin secret-tool] -permissions 0755
+
+# The modules this test needs, in the same order as in kielmail.tcl
+foreach module {settings i18n theme syscheck tooltip keyring accounts toolconf providers mime accountdialog accountcheck folders folderops} {
+    source -encoding utf-8 [file join $root lib $module.tcl]
+}
+i18n::init [file join $root msgs] de
+theme::init [file join $root images]
+theme::apply light
+font create mailfont -family Courier -size 11
+providers::load [file join $root data providers.conf]
+syscheck::run
+
+# Replace the parts of the program that this test does not need
+set fetch_busy 0
+namespace eval fetch {
+    variable running ""
+    proc busy {id} { return $::fetch_busy }
+}
+namespace eval mainwindow { proc status {args} {} }
+namespace eval foldertree { proc fill {} {} }
+namespace eval carddav { proc sync_changed {} {} }
+# Messages are collected, every question gets the answer in ::answer
+proc tk_messageBox {args} {
+    lappend ::messages [dict get $args -message]
+    return $::answer
+}
+set messages {}
+set answer ok
+# The two small dialogs: name of the new account, "delete the mails too"
+proc accdlg::ask_name {} { return $::new_name }
+proc accdlg::ask_remove {name} { return $::delete_mail }
+
+set failed 0
+# Compare a result with the expected value and print the outcome
+proc expect {what result expected} {
+    if {$result eq $expected} {
+        puts "ok      $what"
+    } else {
+        puts "FEHLER  $what:\n  bekommen: \"$result\"\n  erwartet: \"$expected\""
+        incr ::failed
+    }
+}
+proc bgerror {text} { expect "kein Hintergrundfehler" $text "" }
+
+# --- Helpers ---------------------------------------------------------------------
+
+# Start again: these accounts are saved, each with one local mail.
+# accounts: {name address password name address password ...}
+proc setup {accounts} {
+    catch {destroy .accounts}
+    file delete -force $::home/.config $::home/.local $::home/ring $::home/ring-locked
+    file mkdir $::home/ring
+    set settings::data [dict create]
+    set ::messages {}
+    set ::answer ok
+    set ::fetch_busy 0
+    foreach {name address password} $accounts {
+        set id [accounts::create $name]
+        foreach {key value} [list address $address imap_server imap.example.org \
+                smtp_server smtp.example.org imap_user $address smtp_user $address] {
+            accounts::put $id $key $value
+        }
+        keyring::store $address $password
+        folderops::make_maildir [folders::path $id INBOX]
+        close [open [folders::path $id INBOX]/cur/mail:2,S w]
+    }
+    settings::save
+    toolconf::write_all
+    accdlg::show
+    update
+}
+# Select an account in the dialog and type values into its form
+proc edit {id args} {
+    .accounts.f.left.tv selection set $id
+    update
+    foreach {key value} $args {
+        set accdlg::form($key) $value
+    }
+}
+proc add {name args} {
+    set ::new_name $name
+    accdlg::add
+    update
+    foreach {key value} $args {
+        set accdlg::form($key) $value
+    }
+}
+proc remove {id {delete_mail 0}} {
+    edit $id
+    set ::delete_mail $delete_mail
+    accdlg::remove
+    update
+}
+# The whole keyring as a list {entry password ...}
+proc ring {} {
+    set result {}
+    foreach file [lsort [glob -nocomplain -directory $::home/ring *]] {
+        lappend result [file tail $file] [keyring::lookup [file tail $file]]
+    }
+    return $result
+}
+proc has_mail {id} { return [file exists [folders::path $id INBOX]/cur/mail:2,S] }
+# Ids and addresses in the settings file itself, not in memory
+proc on_disk {} {
+    set result {}
+    dict for {section keys} [settings::parse_file $settings::file] {
+        if {[string match "account *" $section]} {
+            lappend result [string range $section 8 end] [dict get $keys address]
+        }
+    }
+    return $result
+}
+set server {imap_server imap.example.org smtp_server smtp.example.org}
+
+# --- Passwords (KH1) -----------------------------------------------------------------
+# Removed and created again with the same address
+setup {Alt a@example.org alt}
+remove alt
+add Neu address a@example.org password neu {*}$server
+accdlg::save
+expect "neu angelegt mit gleicher Adresse: Passwort da" [ring] {a@example.org neu}
+expect "  gespeichert" [on_disk] {neu a@example.org}
+
+# Two accounts with the same address, one is removed
+setup {Eins a@example.org geheim Zwei a@example.org geheim}
+remove eins
+accdlg::save
+expect "gleiche Adresse, eins entfernt: Passwort bleibt" [ring] {a@example.org geheim}
+
+# Two accounts with the same address, the new password typed in the first
+setup {Eins a@example.org geheim Zwei a@example.org geheim}
+edit eins password neu
+accdlg::save
+expect "gleiche Adresse, neues Passwort gilt" [ring] {a@example.org neu}
+
+# A gets the address of B, B a new one
+setup {Eins a@example.org pw-a Zwei b@example.org pw-b}
+edit eins address b@example.org
+edit zwei address c@example.org
+accdlg::save
+expect "Adresse weitergegeben" [ring] {b@example.org pw-a c@example.org pw-b}
+
+# Both swap their addresses, and storing the second one fails: everything
+# as before, and it works when tried again
+setup {Eins a@example.org pw-a Zwei b@example.org pw-b}
+edit eins address b@example.org
+edit zwei address a@example.org
+set fd [open $home/ring-locked w]
+puts $fd a@example.org
+close $fd
+accdlg::save
+expect "Schlüsselbund streikt: Meldung" [llength $messages] 1
+expect "  Passwörter unverändert" [ring] {a@example.org pw-a b@example.org pw-b}
+expect "  Datei unverändert" [on_disk] {eins a@example.org zwei b@example.org}
+file delete $home/ring-locked
+accdlg::save
+expect "  zweiter Versuch tauscht" [ring] {a@example.org pw-b b@example.org pw-a}
+
+# --- Settings that cannot be written (KM1) -------------------------------------------
+setup {Eins a@example.org pw-a Zwei b@example.org pw-b}
+accounts::set_signature eins Gruß
+# A folder in the place of the temporary file: only this file cannot be written
+set blocker $settings::file.tmp
+remove eins 1
+edit zwei address c@example.org
+file mkdir $blocker
+accdlg::save
+file delete $blocker
+expect "Speichern scheitert: eine Meldung" [llength $messages] 1
+expect "  Passwörter bleiben" [ring] {a@example.org pw-a b@example.org pw-b}
+expect "  Mails bleiben" [has_mail eins] 1
+expect "  Signatur bleibt" [accounts::signature eins] Gruß
+expect "  Dialog bleibt offen" [accdlg::is_open] 1
+if {[accdlg::is_open]} {
+    accdlg::save
+}
+expect "  zweiter Versuch: gespeichert" [on_disk] {zwei c@example.org}
+expect "  Passwörter" [ring] {c@example.org pw-b}
+expect "  Mails des entfernten Kontos weg" [has_mail eins] 0
+expect "  die anderen nicht" [has_mail zwei] 1
+
+# --- CardDAV (KM5, KN8) ----------------------------------------------------------------
+setup {Eins a@example.org alt}
+edit eins carddav_url https://dav.example.org/
+accdlg::save
+expect "CardDAV: Kopie des Mailpassworts" [ring] {a@example.org alt carddav:a@example.org alt}
+accdlg::show
+edit eins password neu
+accdlg::save
+expect "  neues Mailpasswort gilt auch dort" [ring] {a@example.org neu carddav:a@example.org neu}
+accdlg::show
+edit eins carddav_password eigenes
+accdlg::save
+accdlg::show
+edit eins password neuer
+accdlg::save
+expect "  eigenes Passwort bleibt" [ring] {a@example.org neuer carddav:a@example.org eigenes}
+accdlg::show
+edit eins carddav_url ""
+accdlg::save
+expect "  Adresse geleert: Passwort weg" [ring] {a@example.org neuer}
+
+file delete -force $home
+puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
+exit [expr {$failed ? 1 : 0}]

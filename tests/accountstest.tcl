@@ -122,7 +122,9 @@ if {$err eq ""} {
 puts "\n--- mbsyncrc ---\n$mbsync\n--- msmtprc ---\n$msmtp"
 
 # --- Remove the account ---
-accounts::remove $id 1
+settings::remove_section "account $id"
+accounts::delete_data $id 1
+accounts::forget_passwords test@example.org
 expect "account removed" [accounts::ids] {}
 expect "password removed" [keyring::lookup test@example.org] ""
 expect "signature removed" [file exists [accounts::signature_file $id]] 0
