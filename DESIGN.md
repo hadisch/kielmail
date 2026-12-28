@@ -908,9 +908,10 @@ deutsche Text, in Klammern der englische Originaltext im Code.
 - Systemprüfung (System check) – siehe Abschnitt 22
 - Nach Updates suchen (Check for updates) – siehe Abschnitt 22
 - Fehler melden … (Report a bug …) – siehe Abschnitt 22
-- Über KielMail (About KielMail) – Logo, Version, Autoren, Copyright mit
-  aktuellem Jahr und Lizenz, untereinander und mittig, 500 Pixel breit;
-  Aufbau wie im SVM Journal, Farben aus dem Theme
+- Über KielMail (About KielMail) – Logo, Version, Link zur Homepage,
+  Autoren, Copyright mit aktuellem Jahr und Lizenz, untereinander und
+  mittig, 500 Pixel breit; Aufbau wie im SVM Journal, Farben aus dem Theme.
+  Der Link (`https://kielmail.org/`) öffnet sich nur auf Klick im Browser
 
 **Bewusst weggelassen: Drucken.** Tk 8.6 hat keine Druckfunktion.
 „Im Browser öffnen“ deckt das ab (Drucken und PDF über den Browser).

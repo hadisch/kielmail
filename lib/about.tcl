@@ -1,15 +1,20 @@
 # KielMail - dialog "About KielMail" (DESIGN.md, section 11)
 #
-# Shows the logo, the version, the authors, the copyright and the license.
+# Shows the logo, the version, a link to the website, the authors, the
+# copyright and the license.
 # All colours come from the theme, so the dialog follows light and dark.
 #
 # Usage:
 #   about::show
 
-namespace eval about {}
+namespace eval about {
+    # Website of the project, opened by a click on the link
+    variable website https://kielmail.org/
+}
 
 # Open the dialog; if it is open already, bring it to the front
 proc about::show {} {
+    variable website
     set d .about
     if {[winfo exists $d]} {
         raise $d
@@ -26,6 +31,10 @@ proc about::show {} {
         set size [font actual TkDefaultFont -size]
         font create aboutfont {*}[font actual TkDefaultFont] -weight bold \
             -size [expr {$size * 2}]
+    }
+    # Underlined font for the link, like the links in a mail
+    if {"aboutlinkfont" ni [font names]} {
+        font create aboutlinkfont {*}[font actual TkDefaultFont] -underline 1
     }
 
     toplevel $d -background [theme::color bg]
@@ -45,6 +54,12 @@ proc about::show {} {
     pack $f.logo -pady {10 10}
     pack $f.name -pady 5
     pack $f.version -pady 3
+    # Link to the website. links::follow opens it in the browser and says
+    # in the status bar if xdg-open is missing.
+    ttk::label $f.website -style Accent.TLabel -font aboutlinkfont \
+        -cursor hand2 -text $website
+    bind $f.website <ButtonRelease-1> [list links::follow $website]
+    pack $f.website -pady 3
     ttk::separator $f.sep1 -orient horizontal
     pack $f.sep1 -fill x -pady 10
 
