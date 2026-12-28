@@ -246,6 +246,10 @@ proc contacts::remember {fields} {
 # Once per account, after a successful fetch: collect the recipients of
 # the sent folder. Without a sent folder it is tried again next time.
 proc contacts::collect_once {id} {
+    # Removed during the fetch: a value written now would bring it back
+    if {$id ni [accounts::ids]} {
+        return
+    }
     if {[accounts::get $id addresses_collected] eq "1"} {
         return
     }

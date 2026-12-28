@@ -180,7 +180,15 @@ proc carddav::on_output {fd id} {
     }
     # Blocking again, so that close reports the exit status
     fconfigure $fd -blocking 1
-    if {[catch {close $fd}]} {
+    set failed [catch {close $fd}]
+    # The account was removed meanwhile: write nothing for it, that would
+    # bring it back as an empty account, and drop the copy just made
+    if {$id ni [accounts::ids]} {
+        accounts::forget_contacts $id
+        finish $id
+        return
+    }
+    if {$failed} {
         set errors($id) [string trim $output]
         if {$errors($id) eq ""} {
             set errors($id) [mc "vdirsyncer ended with an error."]
