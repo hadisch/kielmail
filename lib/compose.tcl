@@ -520,6 +520,20 @@ proc compose::set_locked {w on} {
     $w.text configure -state [expr {$on ? "disabled" : "normal"}]
 }
 
+# While the mail is being sent: nothing can be typed or removed. It would
+# not be in the mail any more, and be lost when the window closes.
+proc compose::lock_fields {w on} {
+    set state [expr {$on ? "disabled" : "!disabled"}]
+    foreach field [list $w.h.to $w.h.cc $w.h.bcc $w.h.subject $w.h.showbcc] {
+        $field state $state
+    }
+    # Attachments: the buttons to remove them
+    foreach child [winfo children $w.h.att] {
+        $child state $state
+    }
+    $w.text configure -state [expr {$on ? "disabled" : "normal"}]
+}
+
 # Replace the text with the one from the editor, as one step for Ctrl+Z
 proc compose::take_editor_text {w text} {
     variable data

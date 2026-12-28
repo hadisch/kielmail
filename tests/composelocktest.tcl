@@ -86,16 +86,34 @@ proc wait {ms} {
 set values {to du@example.org subject Test body "Geheimer Text"}
 
 # --- While sending ---
-set w [compose::open_window $id $values]
+set w [compose::open_window $id [dict merge $values \
+    [list attachments [list [file normalize [info script]]]]]]
 update
 expect "vorher frei" [locked $w] {0 0 0}
 send::start $w
 expect "beim Senden gesperrt" [locked $w] {1 1 1}
 $w.tb.encrypt invoke                     ;# a click on a locked button
 expect "  Klick wirkt nicht" $compose::data($w,encrypt) 0
+# What is typed now would not be sent, and be lost with the window (VM8)
+proc typing_possible {w} {
+    set before [compose::fields $w]
+    foreach field {text h.to h.cc h.subject} {
+        focus -force $w.$field
+        update
+        event generate $w.$field <Key-x>
+        update
+    }
+    return [expr {[compose::fields $w] ne $before}]
+}
+expect "  Tippen wirkt nicht" [typing_possible $w] 0
+expect "  Anhang entfernen und Blindkopie gesperrt" \
+    [lmap b [list $w.h.att.x1 $w.h.showbcc] {$b instate disabled}] {1 1}
 wait 1500
 expect "  Meldung" [lindex $messages end] "Senden fehlgeschlagen. Die Mail liegt in den Entwürfen."
 expect "danach wieder frei" [locked $w] {0 0 0}
+expect "  Entwurf ist der Stand beim Senden" [compose::is_changed $w] 0
+expect "  Tippen geht wieder" [typing_possible $w] 1
+expect "  Anhang entfernen auch" [$w.h.att.x1 instate disabled] 0
 expect "  Entwurf ohne Verschlüsseln" [llength [files Drafts]] 1
 compose::discard $w
 clean

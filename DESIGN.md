@@ -684,7 +684,7 @@ Von oben nach unten:
   auf den Server.
 - **Senden:** `msmtp -C … -a <konto> --from=<absender> -t
   --remove-bcc-headers=on` im
-  Hintergrund (Fenster gesperrt, Statuszeile „wird gesendet“). msmtp
+  Hintergrund (Text, Felder und Knöpfe gesperrt, Statuszeile „wird gesendet“). msmtp
   liest die Empfänger aus To, Cc und Bcc und entfernt die Bcc-Zeile;
   die Kopie im Gesendet-Ordner behält sie (wie bei anderen Programmen).
 - Vorher geprüft: mindestens ein Empfänger, jede Adresse gültig

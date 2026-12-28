@@ -704,7 +704,7 @@ proc send::cancel {w} {
     return 1
 }
 
-# While msmtp runs: watch cursor, buttons disabled, a note in the title.
+# While msmtp runs: watch cursor, buttons, text and fields locked.
 # Sign, Encrypt and From as well: they belong to the mail that is on its
 # way. Encrypt switched on now would come too late, and a failed mail
 # would go into the drafts without encryption.
@@ -714,6 +714,7 @@ proc send::busy {w on} {
             $w.tb.sign $w.tb.encrypt $w.h.from] {
         $b state $state
     }
+    compose::lock_fields $w $on
     if {!$on} {
         compose::lock_without_key $w     ;# no key: Sign and Encrypt stay locked
     }
