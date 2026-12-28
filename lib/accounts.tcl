@@ -67,7 +67,7 @@ namespace eval accounts {
     # starting with "content-" is refused as well (DESIGN.md, section 13).
     variable reserved_headers {
         from to cc bcc subject date message-id in-reply-to references
-        user-agent mime-version
+        user-agent mime-version x-kielmail-sign
     }
     # Local copy of the CardDAV address books and the state of vdirsyncer
     variable contacts_root  [file join $::env(HOME) .local share kielmail kontakte]

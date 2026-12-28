@@ -601,7 +601,10 @@ Von oben nach unten:
   des Absenders dem neuen Konto. Ohne Schlüssel im Konto ist er ausgegraut.
 - Ein **Entwurf merkt sich**, ob „Signieren“ an- oder ausgeschaltet war. Beim
   Öffnen gilt der gemerkte Stand statt der Voreinstellung des Kontos (von
-  Dieter entschieden 28.12.2026).
+  Dieter entschieden 28.12.2026). Er steht als Kopfzeile `X-KielMail-Sign`
+  (`yes`/`no`) nur im Entwurf, nie in gesendeten Mails oder Vorlagen. Das
+  Umschalten zählt als Änderung des Entwurfs. Hat das Konto keinen Schlüssel,
+  wird nichts gemerkt.
 - Gesendet wird PGP/MIME (`multipart/signed`), mit Text und Anhängen. Die
   Signatur schützt diese Inhalte, **nicht** Betreff und Empfänger.
 - Die Passphrase fragt `gpg-agent` ab. Bricht man ab oder schlägt das Signieren
@@ -1093,7 +1096,7 @@ Aufruf: Menü Konten → Konten bearbeiten …
   - Name nur aus `A–Z a–z 0–9 -`, danach ein `:`, Wert nicht leer.
   - **Gesperrt** sind Kopfzeilen, die KielMail selbst setzt: `From`,
     `To`, `Cc`, `Bcc`, `Subject`, `Date`, `Message-ID`, `In-Reply-To`,
-    `References`, `User-Agent`, `MIME-Version` und alles, was mit
+    `References`, `User-Agent`, `MIME-Version`, `X-KielMail-Sign` und alles, was mit
     `Content-` beginnt (Groß-/Kleinschreibung egal).
 - Werte mit Nicht-ASCII-Zeichen werden nach RFC 2047 kodiert.
 - Die Kopfzeilen stehen in jeder Mail, die `outgoing::build` baut: gesendete

@@ -549,7 +549,7 @@ proc send::keep_as_draft {w} {
         return [list encrypted ""]
     }
     set old [expr {[info exists draft_of($w)] ? $draft_of($w) : ""}]
-    if {[catch {drafts::store_mail $id $mail $old} reference]} {
+    if {[catch {drafts::store_mail $id [drafts::remember_sign $mail $fields] $old} reference]} {
         # The old draft stays: store_mail deletes it only after success
         return [list error $reference]
     }

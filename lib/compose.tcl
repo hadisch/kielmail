@@ -70,6 +70,10 @@ proc compose::open_window {id {fields {}}} {
     editor $w
     title $w
     sign_default $w
+    # A draft remembers "Sign"; without a key the switch stays off
+    if {[dict exists $fields sign] && [accounts::get $id gpg_key] ne ""} {
+        set data($w,sign) [dict get $fields sign]
+    }
     show_attachments $w
 
     # Text: the given one (reply, draft) or an empty line to write in;
@@ -694,6 +698,11 @@ proc compose::fields {w} {
     }
     if {!$data($w,show_bcc)} {
         dict set fields bcc ""           ;# hidden Bcc is not sent
+    }
+    # "Sign", for a draft (drafts::remember_sign). Not without a key: then
+    # the switch is off because it has to be, not because the user wants it
+    if {[accounts::get $data($w,id) gpg_key] ne ""} {
+        dict set fields sign [expr {$data($w,sign) ? 1 : 0}]
     }
     return $fields
 }

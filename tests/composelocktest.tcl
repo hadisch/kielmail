@@ -169,6 +169,54 @@ if {[winfo exists $w]} {
     compose::discard $w
 }
 
+# --- A draft remembers "Sign" (DESIGN.md, section 8) ---
+clean
+# Save, close and open again; returns the state of the switch
+proc reopen {w} {
+    compose::save_draft $w
+    set file [lindex [files Drafts] 0]
+    compose::discard $w
+    set values [drafts::fields $file $::id Drafts]
+    set ::w [compose::open_window $::id $values]
+    return $compose::data($::w,sign)
+}
+foreach {what default chosen} {
+    "eingeschaltet trotz Voreinstellung aus" 0 1
+    "ausgeschaltet trotz Voreinstellung an"  1 0
+} {
+    accounts::put $id gpg_sign $default
+    set w [compose::open_window $id $values]
+    $w.tb.sign invoke
+    expect "Signieren $what: zählt als Änderung" [compose::is_changed $w] 1
+    expect "  Entwurf merkt es sich" [reopen $w] $chosen
+    expect "  geöffnet gilt als unverändert" [compose::is_changed $w] 0
+    expect "  auch beim zweiten Mal" [reopen $w] $chosen
+    compose::discard $w
+    clean
+}
+# The failed mail in the drafts remembers it as well (gpg_sign is 1)
+set w [compose::open_window $id $values]
+set compose::data($w,sign) 0
+send::start $w
+wait 1500
+expect "Senden fehlgeschlagen: Entwurf merkt es sich" \
+    [dict get [dict merge {sign ?} [drafts::fields [lindex [files Drafts] 0] $id Drafts]] sign] 0
+compose::discard $w
+clean
+# Only drafts: not in the mail that is sent, not in templates
+set w [compose::open_window $id $values]
+expect "nicht in der gesendeten Mail" \
+    [string match -nocase "*x-kielmail*" [outgoing::build [compose::fields $w]]] 0
+compose::save_template $w
+expect "nicht in Vorlagen" [reply::raw_header [lindex [files Templates] 0] x-kielmail-sign] ""
+# A draft without this line (older, or from another program): as set in the account
+compose::discard $w
+clean
+drafts::store_mail $id [outgoing::build [dict merge {cc "" bcc ""} $values [list id $id]]] ""
+set w [compose::open_window $id [drafts::fields [lindex [files Drafts] 0] $id Drafts]]
+expect "alter Entwurf: wie im Konto eingestellt" $compose::data($w,sign) 1
+compose::discard $w
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]

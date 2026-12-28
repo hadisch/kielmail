@@ -12,6 +12,7 @@
 #   drafts::store <fields> <old> ?sync? ?allowed?
 #                                ;# save, replace draft <old>; returns reference
 #   drafts::store_mail <id> <mail> <old> ;# the same for a mail that is built already
+#   drafts::remember_sign <mail> <fields> ;# note the switch "Sign" in the mail
 #   drafts::remove <reference> ?sync?    ;# delete it (waits for a running fetch)
 #   drafts::read_file <reference>        ;# the saved mail as bytes, "" if missing
 #   drafts::restore <reference> <bytes>  ;# write a saved mail back as a draft
@@ -53,7 +54,17 @@ proc drafts::store {fields old {sync 1} {allowed ""}} {
     if {$allowed ne "" && ![{*}$allowed]} {
         return ""
     }
-    return [store_mail [dict get $fields id] $mail $old $sync]
+    return [store_mail [dict get $fields id] [remember_sign $mail $fields] $old $sync]
+}
+
+# Note in a mail that becomes a draft whether "Sign" was on or off: a header
+# line of our own (DESIGN.md, section 8). It is only in drafts; the mail
+# that is sent is built anew from the window. fields: see compose::fields.
+proc drafts::remember_sign {mail fields} {
+    if {![dict exists $fields sign]} {
+        return $mail
+    }
+    return "X-KielMail-Sign: [expr {[dict get $fields sign] ? "yes" : "no"}]\n$mail"
 }
 
 # Save a mail built by outgoing::build as a new draft of account id and
@@ -159,6 +170,11 @@ proc drafts::fields {file id folder} {
         body [message::own_text $file 1]]
     foreach key {to cc bcc} {
         dict set result $key [recipients $file $key]
+    }
+    # "Sign" as it was when the draft was saved; other drafts do not have it
+    switch -- [string trim [reply::raw_header $file x-kielmail-sign]] {
+        yes { dict set result sign 1 }
+        no  { dict set result sign 0 }
     }
     # The sender address; the window only takes it if it belongs to the account
     set from [lindex [send::split_addresses [reply::raw_header $file from]] 0]
