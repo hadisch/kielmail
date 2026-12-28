@@ -216,6 +216,33 @@ while {$search::running} {
 file delete $home/bin/notmuch
 array unset auto_execs
 
+# --- A damaged index can be built anew ---
+foreach file [glob [toolconf::notmuch_db]/xapian/*.glass] {
+    set fd [open $file r+]
+    fconfigure $fd -translation binary
+    puts -nonewline $fd [string repeat \xa5 8192]
+    close $fd
+}
+expect "beschädigter Index: Suche scheitert" [catch {search::find $privat Rohr}] 1
+search::update_index
+while {$search::running} {
+    vwait search::running
+}
+expect "  der Lauf im Hintergrund auch" [expr {$search::last_error ne ""}] 1
+proc tk_messageBox {args} {
+    lappend ::questions [dict get $args -type]
+    return yes
+}
+set questions {}
+search::show_error
+expect "  Angebot, ihn neu aufzubauen" $questions yesno
+while {$search::running} {
+    vwait search::running
+}
+expect "  danach geht die Suche wieder" [subjects [search::find $privat Rohr]] Rohr
+expect "  gesperrt ist nicht beschädigt" [search::is_damaged \
+    "A Xapian exception occurred opening database: Unable to get write lock on x: already locked"] 0
+
 # Without an index the search says so instead of waiting
 file delete -force [toolconf::notmuch_db]
 expect "ohne Index eine Meldung" [catch {search::find $privat Kielregatta} message] 1

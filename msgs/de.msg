@@ -326,6 +326,8 @@
 ::msgcat::mcset de "The search index is ready." "Der Suchindex ist fertig."
 ::msgcat::mcset de "The search index could not be updated (click for details)" "Der Suchindex konnte nicht aktualisiert werden (Klick für Details)"
 ::msgcat::mcset de "The search index could not be updated." "Der Suchindex konnte nicht aktualisiert werden."
+::msgcat::mcset de "The search index seems to be damaged. Build it anew?" "Der Suchindex scheint beschädigt zu sein. Neu aufbauen?"
+::msgcat::mcset de "Your mails are not affected. With many mails this can take a few minutes." "Deine Mails sind davon nicht betroffen. Bei vielen Mails kann es einige Minuten dauern."
 ::msgcat::mcset de "The search index is not ready yet." "Der Suchindex ist noch nicht fertig."
 ::msgcat::mcset de "The search failed: %s" "Die Suche ist fehlgeschlagen: %s"
 ::msgcat::mcset de "notmuch does not understand this search text: %s" "Diesen Suchtext versteht notmuch nicht: %s"

@@ -1745,6 +1745,9 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
   braucht grob ein Zehntel des Platzes der Mails. Ist er vollständig, legt
   KielMail daneben die leere Datei `kielmail-complete` an. Fehlt sie (z. B.
   weil KielMail vorher beendet wurde), gilt der Index als nicht fertig.
+- Meldet notmuch einen beschädigten Index, bietet KielMail beim Klick auf den
+  Fehler in der Statuszeile an, ihn zu löschen und neu aufzubauen. Die Mails
+  sind davon nicht betroffen.
 
 ### Bedienung
 

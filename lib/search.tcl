@@ -149,11 +149,42 @@ proc search::reload {} {
 }
 
 # Click on the error in the status line: the message of notmuch,
-# untranslated (DESIGN.md, section 10)
+# untranslated (DESIGN.md, section 10). A damaged index would fail every
+# time, so KielMail offers to build it anew.
 proc search::show_error {} {
     variable last_error
-    tk_messageBox -parent . -icon error -title "KielMail" \
-        -message [mc "The search index could not be updated."] -detail $last_error
+    if {![is_damaged $last_error]} {
+        tk_messageBox -parent . -icon error -title "KielMail" \
+            -message [mc "The search index could not be updated."] -detail $last_error
+        return
+    }
+    if {[tk_messageBox -parent . -icon error -title "KielMail" -type yesno \
+            -message [mc "The search index seems to be damaged. Build it anew?"] \
+            -detail "[mc "Your mails are not affected. With many mails this can take a few minutes."]\n\n$last_error"] eq "yes"} {
+        rebuild
+    }
+}
+
+# 1 if the message of notmuch comes from Xapian, its database. Waiting for
+# another program that uses the index ("write lock", but not "block") is no
+# damage.
+proc search::is_damaged {message} {
+    return [expr {[string match -nocase "*xapian exception*" $message]
+        && ![regexp -nocase {\ylock} $message]}]
+}
+
+# Delete the index (nothing else) and build it anew in the background
+proc search::rebuild {} {
+    variable running
+    variable last_error
+    if {$running} {
+        return                           ;# notmuch is at work on it
+    }
+    file delete [mark]
+    file delete -force [file join [toolconf::notmuch_db] xapian]
+    set last_error ""
+    mainwindow::status ""                ;# the old error is settled
+    update_index
 }
 
 # --- Query ---------------------------------------------------------------------------
