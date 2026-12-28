@@ -325,6 +325,13 @@ expect "Kontowechsel ersetzt die Signatur" [change_account $id "Text\n\n-- \nDie
 expect "  aber keine eigene, die gleich beginnt (VM6)" \
     [change_account $id "Text\n\n-- \nDieter\nKieler Yachtclub"] \
     "Text\n\n-- \nDieter\nKieler Yachtclub\n-- \nOhne Schlüssel"
+# Spaces at the end of its lines are not sent, so the draft lacks them
+accounts::set_signature $id "Dieter \nKiel\t\n  Förde  \n"
+set w [compose::open_window $id $values]
+set text [$w.text get 1.0 end-1c]
+compose::discard $w
+expect "Signatur mit Leerzeichen am Zeilenende (VN2)" [change_account $id $text] \
+    "Geheimer Text\n\n-- \nOhne Schlüssel"
 accounts::set_signature $id ""
 accounts::set_signature $other ""
 

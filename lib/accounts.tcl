@@ -227,9 +227,16 @@ proc accounts::signature {id} {
     return $text
 }
 
-# The signature as it stands in a mail, without the separator
+# The signature as it stands in a mail, without the separator. Spaces at
+# the end of its lines are not sent (outgoing::flowed). They are left out
+# here already, otherwise it would not be recognized in a draft.
 proc accounts::signature_text {id} {
-    return [string trimright [signature $id] \n]
+    set lines {}
+    foreach line [split [string trimright [signature $id] \n] \n] {
+        # "-- " needs its space, also inside of a signature
+        lappend lines [expr {$line eq "-- " ? $line : [string trimright $line " "]}]
+    }
+    return [string trimright [join $lines \n] \n]
 }
 
 # Find the exact signature of the account in the text of a mail, with the
