@@ -546,6 +546,35 @@ edit eins gpg_label "(keiner)"
 accdlg::save
 expect "  bewusst abgewählt: weg" [accounts::get eins gpg_key] ""
 
+# --- Intervals (KN1) and ports (KN2) that are no plain numbers ---
+foreach {typed stored} {08 8 " 15 " 15 0030 30} {
+    setup {Eins a@example.org pw}
+    edit eins fetch_minutes $typed carddav_url https://dav.example.org/ carddav_minutes $typed
+    accdlg::save
+    expect "Intervall \"$typed\"" [list [accounts::get eins fetch_minutes] [accounts::get eins carddav_minutes]] \
+        [list $stored $stored]
+}
+foreach typed {"15 min" "" -5 0 1.5} {
+    setup {Eins a@example.org pw}
+    edit eins fetch_minutes $typed
+    accdlg::save
+    expect "Intervall \"$typed\": abgelehnt" [list $messages [winfo exists .accounts]] \
+        {{{Bitte das Konto „Eins“ prüfen:}} 1}
+    accdlg::cancel
+}
+setup {Eins a@example.org pw}
+edit eins fetch_auto 0 fetch_minutes quatsch
+accdlg::save
+expect "Nur von Hand abrufen: Zahl ist egal" [accounts::get eins fetch_minutes] 0
+setup {Eins a@example.org pw}
+edit eins carddav_minutes quatsch
+accdlg::save
+expect "Ohne CardDAV: Zahl ist egal" [winfo exists .accounts] 0
+
+foreach {port valid} {993 1 010 0 0993 0 65535 1 65536 0 0 0 "" 0 143a 0} {
+    expect "Port \"$port\" gültig" [accounts::valid_port $port] $valid
+}
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]

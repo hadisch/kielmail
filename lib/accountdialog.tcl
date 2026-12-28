@@ -68,6 +68,7 @@ proc accdlg::show {} {
     array unset ::accdlg::cd_passwords
     array unset ::accdlg::signatures
     array unset ::accdlg::headers
+    array unset ::accdlg::fetch_typed
     array unset ::accdlg::folders
 
     toplevel $w -background [theme::color bg]
@@ -558,6 +559,7 @@ proc accdlg::load_form {id} {
     variable signatures
     variable headers
     variable gpg_keys
+    variable fetch_typed
 
     set loading 1
     foreach key $fields {
@@ -574,6 +576,10 @@ proc accdlg::load_form {id} {
     set minutes [on_copy accounts::get $id fetch_minutes]
     set form(fetch_auto) [expr {$minutes > 0}]
     set form(fetch_minutes) [expr {$minutes > 0 ? $minutes : 15}]
+    if {[info exists fetch_typed($id)]} {
+        # Changed in this dialog; maybe not a number yet
+        lassign $fetch_typed($id) form(fetch_auto) form(fetch_minutes)
+    }
     # Passwords: only what was typed in this dialog; empty = keep
     set form(password) [expr {[info exists passwords($id)] ? $passwords($id) : ""}]
     set form(carddav_password) [expr {[info exists cd_passwords($id)] ? $cd_passwords($id) : ""}]
@@ -623,13 +629,21 @@ proc accdlg::store_form {id} {
     variable signatures
     variable headers
     variable gpg_keys
+    variable fetch_typed
 
     foreach key $fields {
         on_copy accounts::put $id $key [string trim $form($key)]
     }
     on_copy accounts::put $id provider $form(provider)
+    # What was typed is kept as it is, saving checks it (interval_problems)
+    set fetch_typed($id) [list $form(fetch_auto) $form(fetch_minutes)]
+    set minutes [accounts::minutes $form(fetch_minutes)]
     on_copy accounts::put $id fetch_minutes \
-        [expr {$form(fetch_auto) ? [string trim $form(fetch_minutes)] : 0}]
+        [expr {$form(fetch_auto) && $minutes ne "" ? $minutes : 0}]
+    set minutes [accounts::minutes $form(carddav_minutes)]
+    if {$minutes ne ""} {
+        on_copy accounts::put $id carddav_minutes $minutes
+    }
     set passwords($id) $form(password)
     set cd_passwords($id) $form(carddav_password)
     # Label of the GnuPG key -> fingerprint ("" = none). A key that gpg does
@@ -650,6 +664,24 @@ proc accdlg::store_form {id} {
     set headers($id) [$w.f.nb.headers.text get 1.0 end-1c]
     # Name or address may have changed
     $w.f.left.tv item $id -text [list_text $id]
+}
+
+# Are the intervals of an account numbers? Returns a list of problems.
+# Only those that are used: automatic fetching on, CardDAV set up.
+proc accdlg::interval_problems {id} {
+    variable fetch_typed
+    set problems {}
+    if {[info exists fetch_typed($id)]} {
+        lassign $fetch_typed($id) auto minutes
+        if {$auto && [accounts::minutes $minutes] eq ""} {
+            lappend problems [mc "Fetch mail automatically: please enter the minutes as a whole number from 1 on."]
+        }
+    }
+    if {[on_copy accounts::get $id carddav_url] ne ""
+            && [accounts::minutes [on_copy accounts::get $id carddav_minutes]] eq ""} {
+        lappend problems [mc "Contacts: please enter the minutes as a whole number from 1 on."]
+    }
+    return $problems
 }
 
 # Empty form, when no account is left
@@ -771,6 +803,7 @@ proc accdlg::save_now {} {
         # Checked here and not in accounts::check: a bad address typed by
         # hand into the file must not stop the fetching of the account
         lappend problems {*}[accounts::check_aliases [on_copy accounts::get $id aliases]]
+        lappend problems {*}[interval_problems $id]
         set new_pw [expr {[info exists passwords($id)] ? $passwords($id) : ""}]
         if {$new_pw eq "" && [old_password $id] eq ""} {
             lappend problems [mc "No password has been entered."]

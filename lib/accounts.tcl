@@ -381,8 +381,18 @@ proc accounts::valid_host {host} {
     return [regexp {^[A-Za-z0-9.-]+$} $host]
 }
 
+# No leading zeros: Tcl would take "010" for an octal number
 proc accounts::valid_port {port} {
-    return [expr {[string is digit -strict $port] && $port >= 1 && $port <= 65535}]
+    return [expr {[regexp {^[1-9][0-9]{0,4}$} $port] && $port <= 65535}]
+}
+
+# An interval in minutes as a plain number, e.g. 8 for "08" or " 8 ".
+# "" if it is no whole number from 1 on.
+proc accounts::minutes {text} {
+    if {![regexp {^0*([1-9][0-9]{0,5})$} [string trim $text] -> number]} {
+        return ""
+    }
+    return $number
 }
 
 # User name: no spaces, quotes, backslashes or control characters

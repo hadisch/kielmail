@@ -44,8 +44,8 @@ proc carddav::tick {} {
             if {[accounts::get $id carddav_url] eq ""} {
                 continue
             }
-            set minutes [accounts::get $id carddav_minutes]
-            if {![string is integer -strict $minutes] || $minutes <= 0} {
+            set minutes [accounts::minutes [accounts::get $id carddav_minutes]]
+            if {$minutes eq ""} {
                 continue
             }
             if {![info exists last($id)] || $now - $last($id) >= $minutes * 60} {

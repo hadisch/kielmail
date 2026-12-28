@@ -137,6 +137,8 @@
 ::msgcat::mcset de "User" "Benutzer"
 ::msgcat::mcset de "KielMail adds the separator line \"-- \" itself; it does not belong here." "Die Trennzeile „-- “ fügt KielMail selbst ein; sie gehört nicht hierher."
 ::msgcat::mcset de "(none)" "(keiner)"
+::msgcat::mcset de "Fetch mail automatically: please enter the minutes as a whole number from 1 on." "Automatischer Abruf: Bitte gib die Minuten als ganze Zahl ab 1 ein."
+::msgcat::mcset de "Contacts: please enter the minutes as a whole number from 1 on." "Kontakte: Bitte gib die Minuten als ganze Zahl ab 1 ein."
 ::msgcat::mcset de "%s (not found)" "%s (nicht gefunden)"
 ::msgcat::mcset de "Key" "Schlüssel"
 ::msgcat::mcset de "Sign by default" "Standardmäßig signieren"

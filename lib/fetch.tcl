@@ -255,9 +255,9 @@ proc fetch::tick {} {
         return
     }
     foreach id [accounts::ids] {
-        set minutes [accounts::get $id fetch_minutes]
+        set minutes [accounts::minutes [accounts::get $id fetch_minutes]]
         # 0 (or anything that is not a number) = only by hand
-        if {![string is integer -strict $minutes] || $minutes <= 0} {
+        if {$minutes eq ""} {
             continue
         }
         # Never fetched yet (e.g. account just added): fetch now
