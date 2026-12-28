@@ -14,7 +14,7 @@ set env(HOME) $home
 package require Tk 8.6
 
 # The modules this test needs, in the same order as in kielmail.tcl
-foreach module {settings i18n theme keyring accounts syscheck toolconf folders foldertree threads mailops folderpick convops folderops} {
+foreach module {settings i18n theme keyring accounts syscheck toolconf folders foldertree threads mailops folderpick convops reply folderops} {
     source -encoding utf-8 [file join $root lib $module.tcl]
 }
 i18n::init [file join $root msgs] de

@@ -9,6 +9,9 @@ set test_root [file dirname [file dirname [file normalize [info script]]]]
 set home [file join [pwd] searchactiontest-home-[pid]]
 file mkdir $home/bin $home/.config/kielmail
 set env(HOME) $home
+# A folder of its own for the named pipe: otherwise this KielMail would find
+# another one that is running, hand over to it and end (lib/mailto.tcl)
+set env(XDG_RUNTIME_DIR) $home
 set env(PATH) "$home/bin:$env(PATH)"
 foreach tool {mbsync msmtp secret-tool curl vdirsyncer} {
     set fd [open $home/bin/$tool w]

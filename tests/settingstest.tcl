@@ -8,6 +8,9 @@ set root [file dirname [file dirname [file normalize [info script]]]]
 set home [file join [pwd] settingstest-home-[pid]]
 file mkdir $home
 set env(HOME) $home
+# A folder of its own for the named pipe: otherwise this KielMail would find
+# another one that is running, hand over to it and end (lib/mailto.tcl)
+set env(XDG_RUNTIME_DIR) $home
 
 # The modules this test needs, in the same order as in kielmail.tcl
 foreach module {settings i18n syscheck keyring accounts toolconf} {
