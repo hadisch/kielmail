@@ -137,6 +137,8 @@
 ::msgcat::mcset de "User" "Benutzer"
 ::msgcat::mcset de "KielMail adds the separator line \"-- \" itself; it does not belong here." "Die Trennzeile „-- “ fügt KielMail selbst ein; sie gehört nicht hierher."
 ::msgcat::mcset de "(none)" "(keiner)"
+::msgcat::mcset de "The CardDAV address of the account \"%s\" is not encrypted. Use it anyway?" "Die CardDAV-Adresse des Kontos „%s“ ist nicht verschlüsselt. Trotzdem verwenden?"
+::msgcat::mcset de "With http:// the password and the contacts can be read on the way to the server. With https:// they are protected." "Mit http:// lassen sich Passwort und Kontakte auf dem Weg zum Server mitlesen. Mit https:// sind sie geschützt."
 ::msgcat::mcset de "Fetch mail automatically: please enter the minutes as a whole number from 1 on." "Automatischer Abruf: Bitte gib die Minuten als ganze Zahl ab 1 ein."
 ::msgcat::mcset de "Contacts: please enter the minutes as a whole number from 1 on." "Kontakte: Bitte gib die Minuten als ganze Zahl ab 1 ein."
 ::msgcat::mcset de "%s (not found)" "%s (nicht gefunden)"

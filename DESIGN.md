@@ -1194,6 +1194,9 @@ nur eine Vervollständigung bei der Eingabe von Adressen, wie bei Mutt.
    dieser lokalen Kopie, nicht live auf dem Server (schnell, funktioniert
    auch offline): `khard email --parsable` liefert alle Adressen, KielMail
    filtert selbst. Die Eingabe wird so nie zum Argument eines Befehls.
+   Eine neue Adresse mit `http://` wird beim Speichern erst nach Rückfrage
+   angenommen, weil das Passwort sonst lesbar über das Netz ginge. Für den
+   eigenen Rechner (`localhost`) wird nicht gefragt.
 2. **Gesammelte Adressen:** Bei **jedem Versand** trägt KielMail die
    Empfänger aus An und Kopie in eine Textdatei ein
    (`~/.local/share/kielmail/adressen.txt`, eine Zeile `Name <adresse>`),

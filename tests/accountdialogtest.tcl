@@ -666,6 +666,32 @@ expect "Bewusst geleert: bleibt leer" $accdlg::form(folder_sent) ""
 expect "  Liste zum Auswählen ist noch da" [.accounts.f.nb.folders.folder_sent cget -values] {INBOX Sent}
 accdlg::cancel
 
+# --- CardDAV without encryption (KN13) ---
+foreach {url reply questions saved} {
+    http://dav.example.org/  no  1 0
+    http://dav.example.org/  yes 1 1
+    https://dav.example.org/ no  0 1
+    http://localhost:5232/   no  0 1
+    http://127.0.0.1:5232/a/ no  0 1
+} {
+    setup {Eins a@example.org pw}
+    edit eins carddav_url $url
+    set answer $reply
+    accdlg::save
+    expect "CardDAV $url ($reply): Rückfrage, gespeichert" \
+        [list [llength $messages] [expr {[accounts::get eins carddav_url] ne ""}]] [list $questions $saved]
+    accdlg::cancel
+}
+# Not asked again for an address that was saved like this before
+setup {Eins a@example.org pw}
+accdlg::cancel
+accounts::put eins carddav_url http://dav.example.org/
+settings::save
+accdlg::show
+edit eins name Neu
+accdlg::save
+expect "schon gespeicherte Adresse: keine Rückfrage" $messages {}
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]

@@ -857,6 +857,22 @@ proc accdlg::save_now {} {
         }
     }
 
+    # A new CardDAV address without encryption: only if the user wants it
+    foreach id $keep {
+        set url [on_copy accounts::get $id carddav_url]
+        if {$url eq [accounts::get $id carddav_url] || ![accounts::is_plain_http $url]} {
+            continue
+        }
+        if {[tk_messageBox -parent $w -icon warning -title [mc "Edit accounts"] \
+                -type yesno -default no \
+                -message [mc "The CardDAV address of the account \"%s\" is not encrypted. Use it anyway?" [on_copy accounts::get $id name]] \
+                -detail [mc "With http:// the password and the contacts can be read on the way to the server. With https:// they are protected."]] ne "yes"} {
+            $w.f.left.tv selection set $id
+            $w.f.nb select $w.f.nb.contacts
+            return
+        }
+    }
+
     # 2. Another server or user, or a new account that finds the mails of a
     # removed one: the same mailbox or another one? The local
     # folder of another mailbox is put aside (DESIGN.md, section 13).

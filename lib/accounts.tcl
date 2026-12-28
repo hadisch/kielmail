@@ -188,6 +188,13 @@ proc accounts::carddav_ok {id} {
         && [valid_address [get $id address]]}]
 }
 
+# 1 if the address sends the password over the network without encryption:
+# http://, unless the server is this computer itself
+proc accounts::is_plain_http {url} {
+    return [expr {[regexp -nocase {^http://} $url]
+        && ![regexp -nocase {^http://(localhost|127\.[0-9.]+|\[::1\])(:[0-9]+)?(/|$)} $url]}]
+}
+
 # Folder with the mails of this account (Maildir)
 proc accounts::maildir {id} {
     variable maildir_root
