@@ -341,6 +341,13 @@ proc hanging {} {
     return [file exists /proc/$process]
 }
 proc touch {name} { close [open $::home/$name w] }
+# Write a stand-in for a program
+proc tool {name script} {
+    set fd [open $::home/bin/$name w]
+    puts $fd "#!/bin/sh\n$script"
+    close $fd
+    file attributes $::home/bin/$name -permissions 0755
+}
 # Counts while the window is alive
 proc tick {} {
     incr ::ticks
@@ -366,6 +373,15 @@ foreach {what button} {Speichern save "Verbindung prüfen" check} {
     expect "  nichts gespeichert, Passwort noch da" [list [accounts::get privat name] [ring]] \
         {Privat {a@example.org geheim}}
 }
+# A program started by secret-tool may go on: it must not hold us up
+set real_tool [file join $home bin secret-tool]
+file rename $real_tool $real_tool.keep
+tool secret-tool {sleep 5}
+after 500 keyring::cancel
+set start [clock milliseconds]
+catch {keyring::lookup a@example.org}
+expect "Abbrechen wartet nicht auf Unterprozesse" [expr {[clock milliseconds] - $start < 3000}] 1
+file rename -force $real_tool.keep $real_tool
 # Without "Cancel" there is a time limit
 setup {Privat a@example.org geheim}
 touch ring-hang
@@ -489,12 +505,6 @@ rename toolconf::write_file ""
 rename write_file_real toolconf::write_file
 
 # mbsync hangs: "Cancel" ends it. Not in the list: the notes of mbsync.
-proc tool {name script} {
-    set fd [open $::home/bin/$name w]
-    puts $fd "#!/bin/sh\n$script"
-    close $fd
-    file attributes $::home/bin/$name -permissions 0755
-}
 set check $home/.cache/kielmail/check
 foreach {what how} {
     "Abbrechen" {.accounts.f.btn.cancel invoke}

@@ -77,6 +77,9 @@ proc keyring::run {arguments {input ""}} {
     fileevent $fd readable {}
     fconfigure $fd -blocking 1
     set failed [catch {close $fd}]
+    # Not blocking: secret-tool has ended, so all it wrote is there. Another
+    # program it may have started could keep the pipe open for long.
+    fconfigure $messages -blocking 0
     set text [string trim [read $messages]]
     close $messages
     set output $job($n,output)
