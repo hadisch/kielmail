@@ -17,7 +17,9 @@ namespace eval i18n {}
 # settings file (e.g. "de" or "en") overrides this.
 proc i18n::init {msgsdir {language ""}} {
     if {$language ne ""} {
-        msgcat::mclocale $language
+        # A wrong value, typed by hand into the file (e.g. "de/x"), must not
+        # keep KielMail from starting: then the language of the system counts
+        catch {msgcat::mclocale $language}
     }
     # mcload stores the texts in the namespace it is called from.
     # Load them into the global namespace, so that [mc] finds them

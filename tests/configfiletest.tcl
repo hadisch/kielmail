@@ -116,6 +116,12 @@ expect "Anmeldung von mbsync" $login {"FIRMA\\dieter" "x"}
 catch {close $fd}
 close $server
 
+# --- A wrong language in the settings file (KN14) ---
+foreach language {de/x ../de "de de" xx {[exit]}} {
+    expect "Sprache \"$language\": kein Fehler" [catch {i18n::init [file join $root msgs] $language} err] 0
+    expect "  Texte sind da" [expr {[mc "Cancel"] in {Cancel Abbrechen}}] 1
+}
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]
