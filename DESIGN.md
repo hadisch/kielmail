@@ -1737,6 +1737,9 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
   (`~/.config/kielmail/notmuch`, Aufruf mit gesetztem `NOTMUCH_CONFIG`).
   Eine vorhandene notmuch-Konfiguration des Nutzers bleibt unberührt, auch
   seine Hooks werden nicht ausgeführt (`notmuch new --no-hooks`).
+- Auch vor jeder Suche wird der Index aufgefrischt, höchstens etwa
+  3 Sekunden lang. Reicht das nicht, sucht KielMail mit dem Stand, der da
+  ist, und lädt die Treffer neu, sobald der Rest im Hintergrund fertig ist.
 - Der erste Durchlauf dauert bei großem Archiv einige Minuten; KielMail
   zeigt dabei einen Hinweis, damit niemand denkt, es hänge. Der Index
   braucht grob ein Zehntel des Platzes der Mails. Ist er vollständig, legt

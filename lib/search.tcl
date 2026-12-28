@@ -263,7 +263,20 @@ proc search::refresh {} {
     if {$running || $fetch::running ne ""} {
         return
     }
-    catch {exec -ignorestderr notmuch new --no-hooks --quiet </dev/null}
+    # The window stands still meanwhile, so only for a moment: with very many
+    # changes, or while another program uses the index, notmuch is stopped
+    # ("timeout": Ctrl+C after 3 seconds, by force after 2 more; it continues
+    # there the next time). Then a run in the background does the rest, and
+    # the results are loaded again (reload).
+    if {[catch {exec -ignorestderr timeout -k 2 -s INT 3 \
+            notmuch new --no-hooks --quiet </dev/null} err options]} {
+        # Exit status 124 or 137: the time was up
+        set code [dict get $options -errorcode]
+        if {[lindex $code 0] eq "CHILDSTATUS" && [lindex $code 2] in {124 137}
+                || [lindex $code 0] eq "CHILDKILLED"} {
+            update_index
+        }
+    }
 }
 
 # The query for notmuch: the input in brackets, limited to the folders of

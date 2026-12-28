@@ -196,6 +196,26 @@ while {$search::running} {
 }
 expect "  danach geht die Suche" [subjects [search::find $privat Rohr]] Rohr
 
+# --- notmuch does not come to an end: the search does not wait for it ---
+set real [auto_execok notmuch]
+file mkdir $home/bin
+set fd [open $home/bin/notmuch w]
+puts $fd "#!/bin/sh\n\[ \"\$1\" = new \] && exec sleep 20\nexec $real \"\$@\""
+close $fd
+file attributes $home/bin/notmuch -permissions 0755
+set env(PATH) "$home/bin:$env(PATH)"
+array unset auto_execs
+set start [clock milliseconds]
+expect "Index gesperrt: Suche geht trotzdem" [subjects [search::find $privat Rohr]] Rohr
+expect "  nach wenigen Sekunden" [expr {[clock milliseconds] - $start < 8000}] 1
+expect "  und im Hintergrund geht es weiter" $search::running 1
+catch {exec pkill -P [pid] -x sleep}
+while {$search::running} {
+    vwait search::running
+}
+file delete $home/bin/notmuch
+array unset auto_execs
+
 # Without an index the search says so instead of waiting
 file delete -force [toolconf::notmuch_db]
 expect "ohne Index eine Meldung" [catch {search::find $privat Kielregatta} message] 1
