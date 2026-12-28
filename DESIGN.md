@@ -2278,3 +2278,7 @@ Mailkontos an neue Vorstandsmitglieder).
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
 Programmieren auftauchen, werden hier ergänzt.
+- [ ] **Adressen mit Umlaut-Domain** (z. B. `info@müller.example`): KielMail nimmt sie
+  weder im Kontendialog noch als Empfänger an. In der Form `xn--…` geht es. Soll
+  KielMail umrechnen? Tcl 8.6 kann das nicht selbst, nötig wäre ein weiteres
+  Werkzeug (`idn2`) oder nur ein Hinweis auf die Form `xn--…`. (REVIEW.md: KN11)

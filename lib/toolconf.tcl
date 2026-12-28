@@ -250,7 +250,8 @@ proc toolconf::mbsync_account {id {key ""} {maildir ""}} {
     append s "IMAPAccount $id\n"
     append s "Host [accounts::get $id imap_server]\n"
     append s "Port [accounts::get $id imap_port]\n"
-    append s "User \"[accounts::get $id imap_user]\"\n"
+    # mbsync wants a backslash (DOMAIN\name) doubled, msmtp does not
+    append s "User \"[string map {\\ \\\\} [accounts::get $id imap_user]]\"\n"
     append s "PassCmd \"[keyring::lookup_command $key]\"\n"
     append s "TLSType $tls\n"
     append s "\n"

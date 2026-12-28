@@ -394,9 +394,10 @@ proc accounts::minutes {text} {
     return $number
 }
 
-# User name: no spaces, quotes, backslashes or control characters
+# User name: no spaces, quotes or control characters. One backslash is
+# allowed between two names, as in DOMAIN\name (Windows servers).
 proc accounts::valid_user {user} {
-    return [regexp {^[^\s"\\[:cntrl:]]+$} $user]
+    return [regexp {^[^\s"\\[:cntrl:]]+(\\[^\s"\\[:cntrl:]]+)?$} $user]
 }
 
 # --- Other sender addresses (DESIGN.md, section 13) ----------------------------------

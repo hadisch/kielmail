@@ -116,6 +116,10 @@ expect "no password in files" [string first $pw "$mbsync$msmtp"] -1
 # the keyring for the password, so without a usable keyring this is skipped.
 if {$err eq ""} {
     expect "msmtp reads its file" [catch {exec msmtp -C [toolconf::msmtprc] -a $id -P </dev/null}] 0
+    accounts::put $id smtp_user {FIRMA\dieter}
+    toolconf::write_all
+    expect "msmtp takes the backslash" [regexp -line {^user *= *FIRMA\\dieter$} \
+        [exec msmtp -C [toolconf::msmtprc] -a $id -P </dev/null]] 1
 } else {
     puts "skip    msmtp reads its file (keyring not available)"
 }

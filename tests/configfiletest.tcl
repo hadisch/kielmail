@@ -61,6 +61,61 @@ expect "Rechte der Einstellungen" [file attributes $settings::file -permissions]
 expect "  der Sicherung" [file attributes $settings::file.bak -permissions] 00600
 expect "  der Signatur" [file attributes [accounts::signature_file privat] -permissions] 00600
 
+# --- User names like FIRMA\dieter (KN11) ---
+foreach {user valid} [list \
+    {FIRMA\dieter} 1  dieter 1  ich@example.org 1  müller 1 \
+    "" 0  "a b" 0  "a\"b" 0  "a\\" 0  "\\a" 0  {a\b\c} 0 \
+] {
+    expect "Benutzer \"$user\" gültig" [accounts::valid_user $user] $valid
+}
+set id [accounts::create Firma]
+foreach {key value} {
+    address ich@example.org imap_server localhost imap_user {FIRMA\dieter}
+    smtp_server localhost smtp_user {FIRMA\dieter}
+} {
+    accounts::put $id $key $value
+}
+settings::save
+settings::load
+expect "nach dem Laden" [accounts::get $id imap_user] {FIRMA\dieter}
+expect "keine Beanstandung" [accounts::check $id] {}
+# msmtp takes the text between the quotes as it is
+expect "msmtprc" [regexp -line {^user "FIRMA\\dieter"$} [toolconf::msmtp_account $id]] 1
+# mbsync has to log in with exactly this name: ask it, with a small server
+# on this computer (without encryption, only in this test)
+proc client {channel host port} {
+    fconfigure $channel -buffering line -translation crlf -blocking 0
+    puts $channel "* OK \[CAPABILITY IMAP4rev1\] test"
+    fileevent $channel readable [list command $channel]
+}
+proc command {channel} {
+    if {[gets $channel line] < 0} {
+        if {[eof $channel]} { close $channel }
+        return
+    }
+    if {[regexp {^\S+ LOGIN (.*)$} $line -> ::login]} {
+        puts $channel "[lindex [split $line] 0] NO that is enough"
+    }
+}
+set server [socket -server client -myaddr 127.0.0.1 0]
+set port [lindex [fconfigure $server -sockname] 2]
+regexp -line {^User .*$} [toolconf::mbsync_account $id] user_line
+set fd [open $home/mbsyncrc w]
+puts $fd "IMAPAccount a\nHost 127.0.0.1\nPort $port\n$user_line\nPass x\nTLSType None\nAuthMechs LOGIN\n
+IMAPStore a-far\nAccount a\n\nMaildirStore a-near\nPath $home/m/\nInbox $home/m/INBOX\n
+Channel a\nFar :a-far:\nNear :a-near:\n"
+close $fd
+file mkdir $home/m
+set login ""
+set fd [open "|mbsync -c $home/mbsyncrc --list a </dev/null 2>@1" r]
+fconfigure $fd -blocking 0
+fileevent $fd readable {append output [read $fd]; if {[eof $fd]} {fileevent $fd readable {}; set done 1}}
+after 10000 {set done 0}
+vwait done
+expect "Anmeldung von mbsync" $login {"FIRMA\\dieter" "x"}
+catch {close $fd}
+close $server
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]
