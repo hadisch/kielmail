@@ -24,7 +24,7 @@ namespace eval accdlg {
 proc accdlg::check_connection {} {
     variable w
     variable folders
-    set id [check_prepare]
+    set id [with_keyring accdlg::check_prepare]
     if {$id eq ""} {
         return
     }
@@ -94,7 +94,7 @@ proc accdlg::check_connection {} {
 
 proc accdlg::send_test_mail {} {
     variable w
-    set id [check_prepare]
+    set id [with_keyring accdlg::check_prepare]
     if {$id eq ""} {
         return
     }
@@ -235,31 +235,43 @@ proc accdlg::tool_read {fd} {
     }
 }
 
-# While a check runs: watch cursor, buttons disabled, a note at the bottom
+# While a check runs or the keyring is asked: watch cursor, all buttons but
+# "Cancel" disabled, a note at the bottom
 proc accdlg::busy_on {text} {
     variable w
     variable busy
+    variable focus_before
     set busy 1
     $w configure -cursor watch
-    foreach b {check test save cancel} {
+    foreach b {check test save} {
         $w.f.btn.$b state disabled
     }
     $w.f.btn.status configure -text $text
     # Clicks anywhere else in the dialog are ignored meanwhile: no other
-    # account can be selected and the dialog cannot be closed
-    grab $w.f.btn.status
+    # account can be selected. Keys would still go to the field with the
+    # focus, so "Cancel" gets it.
+    set focus_before [focus -lastfor $w]
+    focus $w.f.btn.cancel
+    grab $w.f.btn
 }
 
 proc accdlg::busy_off {} {
     variable w
     variable busy
+    variable focus_before
     set busy 0
-    grab release $w.f.btn.status
+    if {![winfo exists $w]} {
+        return                           ;# saved and closed
+    }
+    grab release $w.f.btn
     $w configure -cursor {}
-    foreach b {check test save cancel} {
+    foreach b {check test save} {
         $w.f.btn.$b state !disabled
     }
     $w.f.btn.status configure -text ""
+    if {[winfo exists $focus_before]} {
+        focus $focus_before
+    }
 }
 
 # --- Tab "Folders" ------------------------------------------------------------------------

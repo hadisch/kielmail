@@ -941,6 +941,10 @@ abschreckend. Damit KISS dabei nicht verloren geht:
   - Findet KielMail keinen Schlüsselbund, zeigt es einen klaren Hinweis,
     was fehlt und wie man es einrichtet. Es gibt **keine** Ausweichlösung
     (keine Klartextdatei, keine zweite Variante mit GnuPG).
+  - Ist der Schlüsselbund gesperrt, wartet `secret-tool`, bis der Nutzer ihn
+    entsperrt. Der Dialog bleibt dabei lebendig, zeigt „Warte auf den
+    Schlüsselbund …“ und lässt sich mit „Abbrechen“ befreien. Nach
+    2 Minuten gibt KielMail auf und sagt das.
 - **Ablage der Mails:** `~/.local/share/kielmail/mail/<kürzel>/`, ein
   Maildir-Baum pro Konto. Bewusst getrennt von einem vorhandenen
   `~/Mail/` (Mutt, eigenes mbsync), damit sich nichts in die Quere kommt.

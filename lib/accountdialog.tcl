@@ -684,9 +684,29 @@ proc accdlg::cancel {} {
     variable w
     variable busy
     if {$busy} {
-        return                           ;# a check is running
+        keyring::cancel                  ;# do not wait any longer
+        return
     }
     close_dialog                         ;# forget all changes
+}
+
+# Run a command that needs the keyring. If that is locked, the command can
+# take long: the dialog is locked meanwhile, only "Cancel" works. If the
+# keyring cannot be asked at all, the user is told why.
+proc accdlg::with_keyring {args} {
+    variable busy
+    if {$busy} {
+        return                           ;# e.g. Enter pressed again
+    }
+    busy_on [mc "Waiting for the keyring …"]
+    try {
+        return [{*}$args]
+    } trap KEYRING {message} {
+        keyring_problem [mc "The password could not be read from the keyring."] $message
+        return ""
+    } finally {
+        busy_off
+    }
 }
 
 # Is the dialog open? While it is, no fetch is started (fetch.tcl), because
@@ -707,6 +727,10 @@ proc accdlg::close_dialog {} {
 }
 
 proc accdlg::save {} {
+    with_keyring accdlg::save_now
+}
+
+proc accdlg::save_now {} {
     variable w
     variable current
     variable removed
@@ -763,6 +787,7 @@ proc accdlg::save {} {
         }
         set dir [accounts::old_maildir $id]
         set answer [ask_mailbox [on_copy accounts::get $id name] $dir [is_new $id]]
+        grab $w.f.btn                    ;# the question had taken it (busy_on)
         if {$answer eq ""} {
             return                       ;# cancelled: go on editing
         }
@@ -942,16 +967,20 @@ proc accdlg::wanted_passwords {keep} {
 proc accdlg::store_passwords {wanted} {
     variable replaced
     set replaced {}
+    # First read all, so that an error comes before the first change
+    set old {}
+    foreach key [dict keys $wanted] {
+        dict set old $key [keyring::lookup $key]
+    }
     dict for {key password} $wanted {
-        set old [keyring::lookup $key]
-        if {$old eq $password} {
+        if {[dict get $old $key] eq $password} {
             continue                     ;# nothing to change
         }
         if {![store_password $key $password]} {
             undo_passwords
             return 0
         }
-        dict set replaced $key $old
+        dict set replaced $key [dict get $old $key]
     }
     return 1
 }
@@ -999,17 +1028,23 @@ proc accdlg::old_password {id} {
     return [keyring::lookup $address]
 }
 
-# Store a password; on error explain what is missing (DESIGN.md, section 12)
+# Store a password; on error explain what is missing. Returns 1 on success.
 proc accdlg::store_password {key password} {
-    variable w
     set err [keyring::store $key $password]
     if {$err eq ""} {
         return 1
     }
-    tk_messageBox -parent $w -icon error -title [mc "Keyring"] \
-        -message [mc "The password could not be stored in the keyring."] \
-        -detail "$err\n\n[mc "KielMail keeps passwords only in the keyring of the desktop (Secret Service, e.g. GNOME Keyring, KeePassXC or KWallet). Please make sure that one is installed, running and unlocked."]"
+    keyring_problem [mc "The password could not be stored in the keyring."] $err
     return 0
+}
+
+# Something is wrong with the keyring (DESIGN.md, section 12). message: what
+# did not work; err: the reason
+proc accdlg::keyring_problem {message err} {
+    variable w
+    tk_messageBox -parent $w -icon error -title [mc "Keyring"] \
+        -message $message \
+        -detail "$err\n\n[mc "KielMail keeps passwords only in the keyring of the desktop (Secret Service, e.g. GNOME Keyring, KeePassXC or KWallet). Please make sure that one is installed, running and unlocked."]"
 }
 
 # --- Small dialogs ------------------------------------------------------------------------

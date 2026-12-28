@@ -14,11 +14,14 @@ package require Tk 8.6
 
 # Stand-in for secret-tool: every password is a file in ring/. The name of
 # the entry is the last argument. With a file "ring-locked", storing the
-# entry named in it fails.
+# entry named in it fails. With "ring-absent" no keyring is running, with
+# "ring-hang" it is locked and waits for the user.
 set fd [open [file join $home bin secret-tool] w]
 puts $fd {#!/bin/sh
 for key; do :; done
 f="$HOME/ring/$key"
+[ -e "$HOME/ring-hang" ] && { echo $$ >"$HOME/hanging"; exec sleep 30; }
+[ -e "$HOME/ring-absent" ] && { echo "Cannot autolaunch D-Bus" >&2; exit 1; }
 case $1 in
 store)  if [ "$(cat "$HOME/ring-locked" 2>/dev/null)" = "$key" ]; then
             cat >/dev/null; echo "locked" >&2; exit 1
@@ -323,6 +326,70 @@ setup {Eins a@example.org pw}
 add Neu address n@example.org password neu {*}$server
 accdlg::save
 expect "neues Konto ohne alte Mails: keine Frage" $asked {}
+
+# --- The keyring does not answer (KM6) or is not running (KM7) ------------------------------
+# Is the stand-in for secret-tool still waiting?
+proc hanging {} {
+    if {[catch {
+        set fd [open $::home/hanging]
+        set process [gets $fd]
+        close $fd
+    }]} {
+        return "nie gestartet"
+    }
+    return [file exists /proc/$process]
+}
+proc touch {name} { close [open $::home/$name w] }
+# Counts while the window is alive
+proc tick {} {
+    incr ::ticks
+    set ::ticking [after 50 tick]
+}
+foreach {what button} {Speichern save "Verbindung prüfen" check} {
+    setup {Privat a@example.org geheim}
+    edit privat name Neu
+    touch ring-hang
+    file delete $home/hanging
+    set ticks 0
+    tick
+    after 1000 {.accounts.f.btn.cancel invoke}
+    set start [clock milliseconds]
+    .accounts.f.btn.$button invoke
+    after cancel $ticking
+    expect "$what bei gesperrtem Schlüsselbund: Fenster lebt" [expr {$ticks > 10}] 1
+    expect "  Abbrechen beendet das Warten" [expr {[clock milliseconds] - $start < 4000}] 1
+    expect "  secret-tool ist beendet" [hanging] 0
+    expect "  Dialog bleibt offen und ist frei" \
+        [list [winfo exists .accounts] $accdlg::busy [.accounts.f.btn.save instate disabled]] {1 0 0}
+    file delete $home/ring-hang
+    expect "  nichts gespeichert, Passwort noch da" [list [accounts::get privat name] [ring]] \
+        {Privat {a@example.org geheim}}
+}
+# Without "Cancel" there is a time limit
+setup {Privat a@example.org geheim}
+touch ring-hang
+set keyring::wait_ms 500
+after 4000 {.accounts.f.btn.cancel invoke}
+accdlg::save
+after cancel {.accounts.f.btn.cancel invoke}
+expect "Zeitgrenze: Meldung" $messages {{Das Passwort konnte nicht aus dem Schlüsselbund gelesen werden.}}
+set keyring::wait_ms 120000
+file delete $home/ring-hang
+# No keyring at all: say that, and not "no password has been entered"
+setup {Privat a@example.org geheim}
+touch ring-absent
+edit privat name Neu
+accdlg::save
+expect "Kein Schlüsselbund: eine Meldung dazu" $messages \
+    {{Das Passwort konnte nicht aus dem Schlüsselbund gelesen werden.}}
+expect "  nichts gespeichert" [accounts::get privat name] Privat
+set messages {}
+accdlg::check_connection
+expect "  bei der Prüfung auch" $messages \
+    {{Das Passwort konnte nicht aus dem Schlüsselbund gelesen werden.}}
+file delete $home/ring-absent
+# An entry that is missing is no error
+expect "Kein Eintrag: leer" [keyring::lookup gibtsnicht@example.org] ""
 
 # --- While mbsync works on the account (KM12) -----------------------------------------------
 setup {Eins a@example.org pw Zwei b@example.org pw}
