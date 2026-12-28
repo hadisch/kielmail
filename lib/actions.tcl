@@ -22,6 +22,10 @@ proc action::quit {} {
     if {[llength [send::active]] > 0 && ![send::ask_quit]} {
         return
     }
+    # The dialog "Edit accounts" is checking a connection, or saving
+    if {![accdlg::may_quit]} {
+        return
+    }
     mailops::finish                      ;# actions that wait for a fetch
     mainwindow::save_geometry            ;# size and column widths for next time
     browser::cleanup                     ;# files written for the browser

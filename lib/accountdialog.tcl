@@ -685,6 +685,7 @@ proc accdlg::cancel {} {
     variable busy
     if {$busy} {
         keyring::cancel                  ;# do not wait any longer
+        stop_check
         return
     }
     close_dialog                         ;# forget all changes

@@ -152,6 +152,7 @@
 ::msgcat::mcset de "secret-tool ended with an error." "secret-tool wurde mit einem Fehler beendet."
 ::msgcat::mcset de "Waiting for the keyring …" "Warte auf den Schlüsselbund …"
 ::msgcat::mcset de "Cancelled." "Abgebrochen."
+::msgcat::mcset de "The check could not be carried out." "Die Prüfung konnte nicht durchgeführt werden."
 ::msgcat::mcset de "KielMail keeps passwords only in the keyring of the desktop (Secret Service, e.g. GNOME Keyring, KeePassXC or KWallet). Please make sure that one is installed, running and unlocked." "KielMail speichert Passwörter nur im Schlüsselbund des Desktops (Secret Service, z. B. GNOME Schlüsselbund, KeePassXC oder KWallet). Bitte sicherstellen, dass einer installiert ist, läuft und entsperrt ist."
 ::msgcat::mcset de "Name of the new account, e.g. \"Private\" or \"Club\":" "Name des neuen Kontos, z. B. „Privat“ oder „Verein“:"
 ::msgcat::mcset de "Add" "Hinzufügen"

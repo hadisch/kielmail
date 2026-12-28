@@ -471,6 +471,60 @@ expect "  Ordner vorgeschlagen" $accdlg::form(folder_sent) Sent
 expect "  Prüfeintrag wieder weg" [ring] {a@example.org pw}
 accdlg::cancel
 
+# --- Errors while checking (KM8), cancel and quit (KM9), notes of mbsync (KN7) ---
+proc free {} { return [list $accdlg::busy [.accounts.f.btn.save instate disabled] [grab current .accounts]] }
+# The files of the check cannot be written
+setup {Eins a@example.org pw}
+rename toolconf::write_file write_file_real
+proc toolconf::write_file {path content} { error "Kein Platz mehr" }
+foreach {what command} {"Verbindung prüfen" accdlg::check_connection Testmail accdlg::send_test_mail} {
+    set messages {}
+    catch $command
+    expect "$what, Platte voll: Meldung" [llength $messages] 1
+    expect "  Dialog ist wieder frei" [free] {0 0 {}}
+    expect "  Prüfeintrag wieder weg" [ring] {a@example.org pw}
+}
+rename toolconf::write_file ""
+rename write_file_real toolconf::write_file
+
+# mbsync hangs: "Cancel" ends it. Not in the list: the notes of mbsync.
+proc tool {name script} {
+    set fd [open $::home/bin/$name w]
+    puts $fd "#!/bin/sh\n$script"
+    close $fd
+    file attributes $::home/bin/$name -permissions 0755
+}
+set check $home/.cache/kielmail/check
+foreach {what how} {
+    "Abbrechen" {.accounts.f.btn.cancel invoke}
+    "Beenden"   {accdlg::stop_check}
+} {
+    tool mbsync {echo $$ >"$HOME/hanging"; exec sleep 30}
+    setup {Eins a@example.org pw}
+    after 800 $how
+    set guard [after 6000 {catch {exec pkill -P [pid] sleep}}]
+    set start [clock milliseconds]
+    accdlg::check_connection
+    after cancel $guard
+    expect "$what während der Prüfung: sofort zu Ende" [expr {[clock milliseconds] - $start < 4000}] 1
+    expect "  mbsync ist beendet" [hanging] 0
+    expect "  Prüfeintrag und Dateien weg" [list [ring] [file exists $check]] {{a@example.org pw} 0}
+    expect "  keine Meldung, Dialog frei" [list $messages [free]] {{} {0 0 {}}}
+}
+tool mbsync {echo "Notice: something is deprecated" >&2; echo INBOX; echo Sent}
+setup {Eins a@example.org pw}
+accdlg::check_connection
+expect "Hinweise von mbsync sind keine Ordner" $accdlg::folders(eins) {INBOX Sent}
+tool mbsync {echo "Error: login failed" >&2; exit 1}
+set details ""
+rename tk_messageBox tk_messageBox_test
+proc tk_messageBox {args} { set ::details [dict get $args -detail]; return ok }
+accdlg::check_connection
+expect "Fehler von mbsync wird gezeigt" [string match "*login failed*" $details] 1
+rename tk_messageBox ""
+rename tk_messageBox_test tk_messageBox
+accdlg::cancel
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]
