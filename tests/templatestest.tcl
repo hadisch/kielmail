@@ -93,6 +93,12 @@ expect "changed signature stays" [templates::without_signature $privat "a\n-- \n
     "a\n-- \nDieter\nHamburg"
 expect "signature in the middle" [templates::without_signature $privat "a\n-- \nDieter\nKiel\n\n> Zitat"] \
     "a\n\n> Zitat"
+expect "own signature that begins like the account's stays (VM6)" \
+    [templates::without_signature $privat "a\n\n-- \nDieter\nKieler Yachtclub"] \
+    "a\n\n-- \nDieter\nKieler Yachtclub"
+expect "  the right one before it is found" \
+    [templates::without_signature $privat "a\n-- \nDieter\nKiel\n\n-- \nDieter\nKieler Yachtclub"] \
+    "a\n\n-- \nDieter\nKieler Yachtclub"
 expect "account without signature" [templates::without_signature $leer "a\n-- \nDieter"] "a\n-- \nDieter"
 
 # --- Failures ---

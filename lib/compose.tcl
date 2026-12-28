@@ -305,7 +305,7 @@ proc compose::toggle_bcc {w} {
 proc compose::insert_signature {w index} {
     variable data
     set t $w.text
-    set signature [string trimright [accounts::signature $data($w,id)] \n]
+    set signature [accounts::signature_text $data($w,id)]
     if {[$t compare $index == end]} {
         set index "end-1c"
     }
@@ -329,19 +329,15 @@ proc compose::insert_signature {w index} {
 proc compose::adopt_signature {w text} {
     variable data
     set t $w.text
-    set signature [string trimright [accounts::signature $data($w,id)] \n]
-    set block "\n-- \n$signature"        ;# built as a string, the space must stay
     set data($w,above) 0
-    set start -1
-    if {$signature ne ""} {
-        set start [string last $block $text]
-    }
-    if {$start < 0} {
+    set place [accounts::find_signature $data($w,id) $text]
+    if {$place eq ""} {
         # No known signature: empty range at the end, nothing is added
         $t mark set sigstart "end-1c"
         $t mark set sigend "end-1c"
     } else {
-        set end [expr {$start + [string length $block]}]
+        lassign $place start last
+        set end [expr {$last + 1}]       ;# behind the last character
         $t mark set sigstart "1.0 + $start chars"
         $t mark set sigend "1.0 + $end chars"
         # Text below the signature: a reply written above the quote

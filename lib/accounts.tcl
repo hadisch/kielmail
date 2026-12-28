@@ -227,6 +227,35 @@ proc accounts::signature {id} {
     return $text
 }
 
+# The signature as it stands in a mail, without the separator
+proc accounts::signature_text {id} {
+    return [string trimright [signature $id] \n]
+}
+
+# Find the exact signature of the account in the text of a mail, with the
+# empty line and the separator before it. Returns {start end}, the places
+# of the first and the last character, or "" if it is not there. Only
+# whole lines count: another signature may begin in the same way.
+proc accounts::find_signature {id text} {
+    set signature [signature_text $id]
+    if {$signature eq ""} {
+        return ""
+    }
+    # Built as a string: the space in "-- " must stay (DESIGN.md section 7)
+    set block "\n-- \n$signature"
+    set length [string length $block]
+    # From the end of the text to its start: the last one counts
+    set start [string last $block $text]
+    while {$start >= 0} {
+        if {[string index $text $start+$length] in [list "" \n]} {
+            return [list $start [expr {$start + $length - 1}]]
+        }
+        # string last finds matches that start at this place or before
+        set start [string last $block $text [expr {$start + $length - 2}]]
+    }
+    return ""
+}
+
 # Save the signature. Spaces at line ends stay as they are (section 7).
 proc accounts::set_signature {id text} {
     set f [signature_file $id]

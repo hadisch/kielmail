@@ -305,6 +305,29 @@ set w [compose::open_window $id [drafts::fields [lindex [files Drafts] 0] $id Dr
 expect "alter Entwurf: wie im Konto eingestellt" $compose::data($w,sign) 1
 compose::discard $w
 
+# --- Another account in "From" replaces only the signature of the account ---
+accounts::set_signature $other "Ohne Schlüssel"
+# Save the text of a window as a draft, open it, choose the other account
+proc change_account {id text} {
+    set r [drafts::store [dict create id $id to a@example.org cc "" bcc "" subject x \
+        body $text attachments {}] ""]
+    set w [compose::open_window $id [drafts::fields [lindex [drafts::find $r] 0] $id Drafts]]
+    drafts::remove_now $r
+    $w.h.from current [lsearch -exact -index 0 [compose::senders] $::other]
+    compose::account_changed $w
+    set text [$w.text get 1.0 end-1c]
+    compose::discard $w
+    return $text
+}
+accounts::set_signature $id "Dieter\nKiel"
+expect "Kontowechsel ersetzt die Signatur" [change_account $id "Text\n\n-- \nDieter\nKiel"] \
+    "Text\n\n-- \nOhne Schlüssel"
+expect "  aber keine eigene, die gleich beginnt (VM6)" \
+    [change_account $id "Text\n\n-- \nDieter\nKieler Yachtclub"] \
+    "Text\n\n-- \nDieter\nKieler Yachtclub\n-- \nOhne Schlüssel"
+accounts::set_signature $id ""
+accounts::set_signature $other ""
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]

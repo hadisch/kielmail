@@ -25,19 +25,12 @@ proc templates::has_folder {id} {
 
 # Remove the exact signature of the account, so that every new mail gets
 # the current one. A signature written by hand is different and stays.
-# Built as a string: the space in "-- " must stay (DESIGN.md section 7).
 proc templates::without_signature {id text} {
-    set signature [string trimright [accounts::signature $id] \n]
-    if {$signature eq ""} {
+    set place [accounts::find_signature $id $text]
+    if {$place eq ""} {
         return $text
     }
-    set block "\n-- \n$signature"
-    set start [string last $block $text]
-    if {$start < 0} {
-        return $text
-    }
-    set end [expr {$start + [string length $block] - 1}]
-    return [string replace $text $start $end]
+    return [string replace $text {*}$place]
 }
 
 # Save the fields of a compose window as a new template. Raises an error
