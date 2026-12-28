@@ -50,15 +50,16 @@ proc forward::fields {file {plain ""}} {
 }
 
 # A file name from a foreign mail, safe for the attachment line of mmime:
-# ">" separates path and name there (outgoing::build refuses it)
-proc forward::file_name {name} {
-    return [string map {> _} [attach::safe_name $name]]
+# ">" separates path and name there. keep_dot: see attach::safe_name
+proc forward::file_name {name {keep_dot 0}} {
+    return [string map {> _} [attach::safe_name $name $keep_dot]]
 }
 
 # Copy the attachments of a mail into a new folder. Returns a list of
 # three: the folder ("" if there are no attachments), the copied files
-# and the names of those that could not be copied.
-proc forward::copy_attachments {file} {
+# and the names of those that could not be copied. keep_dot = 1 for our own
+# drafts and templates: ".profile" keeps its dot.
+proc forward::copy_attachments {file {keep_dot 0}} {
     variable count
     set parts [message::own_attachments $file]
     if {[llength $parts] == 0} {
@@ -71,7 +72,7 @@ proc forward::copy_attachments {file} {
     set files {}
     set failed {}
     foreach part $parts {
-        set name [file_name [dict get $part name]]
+        set name [file_name [dict get $part name] $keep_dot]
         # Equal names get " (2)", so that no copy replaces another
         set target [attach::unique $folder $name]
         if {[catch {attach::write_part $file [dict get $part part] $target}]} {

@@ -130,7 +130,7 @@ proc templates::open_file {file} {
     }
     set id $convlist::id
     set values [fields $file $id]
-    if {[catch {forward::copy_attachments $file} copied]} {
+    if {[catch {forward::copy_attachments $file 1} copied]} {
         mainwindow::status [mc "The attachments could not be copied: %s" $copied] error
         return
     }

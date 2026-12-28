@@ -27,7 +27,9 @@ namespace eval attach {
 
 # Clean a file name from a mail: only the last part (no path, no "../"),
 # no control characters, no leading dots, spaces or "~", not too long.
-proc attach::safe_name {name} {
+# keep_dot = 1: one dot at the start may stay, for files the user has
+# attached themselves (".profile")
+proc attach::safe_name {name {keep_dot 0}} {
     # Slashes and backslashes would make it a path: keep the part after them
     set name [lindex [split $name "/\\"] end]
     # Control characters (newline, tab, ...) out
@@ -36,8 +38,12 @@ proc attach::safe_name {name} {
     # "gnp.exe" is shown as "exe.png"
     set name [message::plain_direction $name ""]
     # No hidden file and no name made only of dots ("..", ".")
+    set hidden [expr {$keep_dot && [string index $name 0] eq "."}]
     set name [string trimleft $name ". "]
     set name [string trimright $name " "]
+    if {$hidden && $name ne ""} {
+        set name .$name
+    }
     # Tcl 8.6 takes "~name" for the home folder of a user, even after
     # "file join" with a folder: the file could not be written
     regsub {^~} $name "_" name

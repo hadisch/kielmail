@@ -329,6 +329,37 @@ foreach {what type refused} {
     }
 }
 
+# --- Attachments with special names ---
+file mkdir $home/a>b
+set paths {}
+foreach name {a>b/plan.pdf a>b/x>y.pdf .profile {mit leer.txt}} {
+    set fd [open $home/$name w]
+    puts -nonewline $fd "Inhalt $name"
+    close $fd
+    lappend paths $home/$name
+}
+# An attached mail with 8-bit text (more in attachedmailtest.tcl)
+set fd [open $home/post.eml wb]
+puts -nonewline $fd "From: a@example.org\nSubject: innen\n\nInhalt post.eml"
+close $fd
+lappend paths $home/post.eml
+set text "Anhänge"
+foreach round {1 2 3} {
+    set r [drafts::store [fields $privat $text attachments $paths] ""]
+    set file [lindex [drafts::find $r] 0]
+    lassign [forward::copy_attachments $file 1] folder paths bad
+    drafts::remove_now $r
+}
+expect "Namen der Anhänge" [lmap p $paths {file tail $p}] {plan.pdf x_y.pdf .profile {mit leer.txt} post.eml}
+expect "  Inhalt" [lmap p $paths {
+    set fd [open $p]; set c [read $fd]; close $fd; regsub {^From.*\n\n} $c "" c; set c
+}] {{Inhalt a>b/plan.pdf} {Inhalt a>b/x>y.pdf} {Inhalt .profile} {Inhalt mit leer.txt} {Inhalt post.eml}}
+expect "  nichts bleibt liegen" [glob -nocomplain -directory $attach::dir link*] {}
+expect "fremde Namen: Punkt weg" [lmap n {.profile ..x ../.y . .. ...} {attach::safe_name $n}] \
+    {profile x y Anhang Anhang Anhang}
+expect "eigene Namen: nur ein Punkt bleibt" [lmap n {.profile ..x ../.y . .. ...} {attach::safe_name $n 1}] \
+    {.profile .x .y Anhang Anhang Anhang}
+
 # Clean up and report
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

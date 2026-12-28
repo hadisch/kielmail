@@ -227,7 +227,7 @@ proc drafts::open_file {file} {
         return
     }
     set values [fields $file $id $folder]
-    if {[catch {forward::copy_attachments $file} copied]} {
+    if {[catch {forward::copy_attachments $file 1} copied]} {
         mainwindow::status [mc "The attachments could not be copied: %s" $copied] error
         return
     }

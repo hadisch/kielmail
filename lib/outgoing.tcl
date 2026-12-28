@@ -195,14 +195,27 @@ proc outgoing::build {fields} {
     # --- With attachments: mmime builds the multipart message from lines
     #     "#type path>name"; the text is NOT among these lines.
     set lines ""
-    foreach path $attachments {
-        # ">" or a line break in the path would confuse the line of mmime
-        if {[regexp {[>\n]} $path] || ![file isfile $path]} {
-            error [mc "The attachment cannot be added: %s" $path]
+    set links {}
+    try {
+        foreach path $attachments {
+            if {![file isfile $path]} {
+                error [mc "The attachment cannot be added: %s" $path]
+            }
+            set type [mime_type $path]
+            # The user's own file: a dot at the start (".profile") may stay
+            set name [string map {> _} [attach::safe_name [attach::file_name $path] 1]]
+            # ">" or a line break in the path would confuse the line of
+            # mmime: such a file is given to it under another name
+            if {[regexp {[>\n]} $path]} {
+                set path [attachment_link $path]
+                lappend links $path
+            }
+            append lines "#$type $path>$name\n"
         }
-        append lines "#[mime_type $path] $path>[attach::safe_name [attach::file_name $path]]\n"
+        set multi [mmime_call {} [encoding convertto utf-8 "$head\n$lines"]]
+    } finally {
+        file delete {*}$links            ;# only the links, not the files
     }
-    set multi [mmime_call {} [encoding convertto utf-8 "$head\n$lines"]]
     # Boundary of the multipart message, from its Content-Type
     if {![regexp {boundary="([^"]+)"} $multi -> boundary]} {
         error [mc "The mail could not be built (unexpected output of mmime)."]
@@ -216,6 +229,20 @@ proc outgoing::build {fields} {
     # Insert it before the first part of the attachments
     set first [string first "--$boundary\n" $multi]
     return "[string range $multi 0 $first-1]$part[string range $multi $first end]"
+}
+
+# A symbolic link to a file, in our own folder for attachments. Returns its path.
+proc outgoing::attachment_link {path} {
+    file mkdir $attach::dir
+    file attributes $attach::dir -permissions 0700
+    set n 1
+    # "file type" also finds a link that points nowhere, "file exists" not
+    while {![catch {file type [file join $attach::dir link-[pid]-$n]}]} {
+        incr n
+    }
+    set link [file join $attach::dir link-[pid]-$n]
+    file link -symbolic $link [file normalize $path]
+    return $link
 }
 
 # mmime sends attachments of plain ASCII text as "7bit", as they are. Some
