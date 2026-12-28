@@ -1138,6 +1138,9 @@ proc accdlg::store_password {key password} {
 # did not work; err: the reason
 proc accdlg::keyring_problem {message err} {
     variable w
+    if {$err eq [mc "Cancelled."]} {
+        return                           ;# by the user, see keyring::cancel
+    }
     tk_messageBox -parent $w -icon error -title [mc "Keyring"] \
         -message $message \
         -detail "$err\n\n[mc "KielMail keeps passwords only in the keyring of the desktop (Secret Service, e.g. GNOME Keyring, KeePassXC or KWallet). Please make sure that one is installed, running and unlocked."]"

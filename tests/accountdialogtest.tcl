@@ -367,6 +367,7 @@ foreach {what button} {Speichern save "Verbindung prüfen" check} {
     expect "$what bei gesperrtem Schlüsselbund: Fenster lebt" [expr {$ticks > 10}] 1
     expect "  Abbrechen beendet das Warten" [expr {[clock milliseconds] - $start < 4000}] 1
     expect "  secret-tool ist beendet" [hanging] 0
+    expect "  ohne eine Meldung" $messages {}
     expect "  Dialog bleibt offen und ist frei" \
         [list [winfo exists .accounts] $accdlg::busy [.accounts.f.btn.save instate disabled]] {1 0 0}
     file delete $home/ring-hang
