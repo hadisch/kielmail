@@ -69,7 +69,15 @@ mail $privat Trash e1 "Alt <alt@example.org>" "Weg" "Kielregatta alt"
 mail $verein INBOX f1 "Dora <dora@example.org>" "Fremd" "Kielregatta im Verein"
 # A subject that would be dangerous as code
 mail $privat INBOX g1 "Eve <eve@example.org>" {[exit 7] $env(HOME)} "Klammerwort"
-exec notmuch new --quiet
+proc search::reload {} {}          ;# no window here
+namespace eval mainwindow {
+    variable status_kind ""
+    proc status {args} {}
+}
+search::update_index
+while {$search::running} {
+    vwait search::running
+}
 
 # Subjects of the conversations found
 proc subjects {conversations} {
@@ -122,16 +130,40 @@ expect "Suche trotz Hook aktuell" [subjects [search::find $privat Leuchtturm]] {
 expect "Suche führt keine Hooks aus" [file exists $home/hooks.log] 0
 file delete $home/hooks.log
 # The run in the background, after a fetch
-namespace eval mainwindow {
-    variable status_kind ""
-    proc status {args} {}
-}
 search::update_index
 while {$search::running} {
     vwait search::running
 }
 expect "Hintergrundlauf ohne Fehler" $search::last_error ""
 expect "Hintergrundlauf führt keine Hooks aus" [file exists $home/hooks.log] 0
+
+# --- While a fetch runs the index is not brought up to date: a mail that
+# was renamed in the meantime must still be found under its fixed name ---
+mail $privat INBOX "n1,U=12" "Nora <nora@example.org>" "Nummer im Namen" "Ankerkette"
+mail $privat INBOX n2 "Nora <nora@example.org>" "Ohne Nummer" "Ankerkette"
+mail $privat INBOX n22 "Nora <nora@example.org>" "Ähnlicher Name" "Ankerkette"
+expect "Namen mit ,U=" [lsort [subjects [search::find $privat Ankerkette]]] \
+    {{Nummer im Namen} {Ohne Nummer} {Ähnlicher Name}}
+set fetch::running $privat
+set dir [folders::path $privat INBOX]/cur
+file rename $dir/n1,U=12:2,S $dir/n1,U=12:2,FS
+file rename $dir/n2:2,S $dir/n2,U=13:2,FS
+expect "während des Abrufs umbenannt: alle Treffer da" \
+    [lsort [subjects [search::find $privat Ankerkette]]] \
+    {{Nummer im Namen} {Ohne Nummer} {Ähnlicher Name}}
+file delete $dir/n2,U=13:2,FS
+expect "  gelöscht: weg, keine andere dafür" \
+    [lsort [subjects [search::find $privat Ankerkette]]] \
+    {{Nummer im Namen} {Ähnlicher Name}}
+set fetch::running ""
+
+# The same Message-ID twice: one conversation, the copy in the inbox counts
+mail $privat Archives z1 "Zoe <zoe@example.org>" "Zweimal" "Doppelanker"
+mail $privat INBOX    z1 "Zoe <zoe@example.org>" "Zweimal" "Doppelanker"
+set r [search::find $privat Doppelanker]
+expect "doppelte Message-ID: eine Unterhaltung" [subjects $r] Zweimal
+expect "  Aktionen auf die im Posteingang" \
+    [lmap f [dict get [lindex $r 0] here] {search::folder_name $privat $f}] INBOX
 
 # Without an index the search says so instead of waiting
 file delete -force [toolconf::notmuch_db]

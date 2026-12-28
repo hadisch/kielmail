@@ -28,6 +28,7 @@ namespace eval search {
     variable limit 1000    ;# show at most so many conversations, the newest
     variable total 0       ;# how many the last search has found altogether
     variable last_error "" ;# message of notmuch after a failed run
+    variable fresh 0       ;# 1 = the index was updated just now (reload)
 }
 
 # Bring the index up to date. Does nothing without notmuch.
@@ -114,7 +115,21 @@ proc search::finished {ok text} {
         set last_error $text
         mainwindow::status [mc "The search index could not be updated (click for details)"] \
             error search::show_error
+        return
     }
+    reload
+}
+
+# The index is up to date now: load the results of a running search again.
+# They may lack mails that are new or were renamed during the fetch.
+proc search::reload {} {
+    variable fresh
+    if {$convlist::query eq ""} {
+        return
+    }
+    set fresh 1                          ;# no need to update the index again
+    set convlist::outdated 1
+    convlist::plan_folder_selected
 }
 
 # Click on the error in the status line: the message of notmuch,
@@ -209,6 +224,11 @@ proc search::find {id text} {
 # are read. Not while mbsync or the background run is at work.
 proc search::refresh {} {
     variable running
+    variable fresh
+    if {$fresh} {
+        set fresh 0
+        return
+    }
     if {$running || $fetch::running ne ""} {
         return
     }
@@ -267,7 +287,9 @@ proc search::thread_files {ids {query ""}} {
 }
 
 # Keep only existing files inside the account, outside spam and trash.
-# This check decides, whatever the query said.
+# This check decides, whatever the query said. While a fetch runs, the
+# index can be a little behind: a mail that got other flags or its number
+# from mbsync is looked up under the part of its name that stays.
 proc search::allowed {id files} {
     set standard [folders::standard $id]
     set blocked {}
@@ -279,8 +301,14 @@ proc search::allowed {id files} {
     set top [accounts::maildir $id]/
     set result {}
     foreach file $files {
-        if {![starts_with $file $top] || ![file isfile $file]} {
+        if {![starts_with $file $top]} {
             continue
+        }
+        if {![file isfile $file]} {
+            set file [lindex [convops::current_files [list $file]] 0]
+            if {$file eq ""} {
+                continue                 ;# deleted or moved to another folder
+            }
         }
         set keep 1
         foreach dir $blocked {

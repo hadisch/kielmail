@@ -148,6 +148,18 @@ mail INBOX blatt22 blatt22 "Anderes Blatt" Kladde
 file rename $top/INBOX/cur/blatt2,U=20:2,S $home/weg
 expect "  aber keine andere Mail" [convops::current_files [list $top/INBOX/cur/blatt2:2,S]] ""
 
+# --- Searched during a fetch: afterwards the new mails are there too (SM3) ---
+set fetch::running privat
+mail INBOX leine1 leine1 "Leine" Vorspring
+convlist::start_search privat Vorspring
+expect "Während des Abrufs noch nicht im Index" [subjects] {}
+set fetch::running ""
+search::update_index
+while {$search::running} { vwait search::running }
+pause 300
+expect "  danach erscheint sie von selbst" [subjects] Leine
+expect "  ohne ausgewählt zu werden" [selected] ""
+
 # --- An action waits for a fetch, meanwhile the user goes on (SM2) ---
 rename fetch::busy fetch::busy_real
 proc fetch::busy {id} { return $::busy }
