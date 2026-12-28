@@ -881,7 +881,10 @@ proc compose::autosave_all {} {
     variable timer
     set timer ""
     foreach w [windows] {
-        autosave $w
+        # An error in one window must not end the automatic save for all
+        if {[catch {autosave $w} err]} {
+            mainwindow::status [mc "The draft could not be saved automatically: %s" $err] error
+        }
     }
     if {[llength [windows]] > 0} {
         start_timer

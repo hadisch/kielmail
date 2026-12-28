@@ -181,6 +181,25 @@ expect "  Fenster ist zu" [winfo exists $w] 0
 catch {compose::discard $w}
 clean
 
+# --- An error in the automatic save (VN1) ---
+set windows [list [compose::open_window $id $values] [compose::open_window $id $values]]
+foreach w $windows {
+    $w.text insert 1.0 "Neu "
+}
+rename drafts::read_file drafts::read_file_real
+proc drafts::read_file {reference} { error "keine Rechte" }
+set compose::data([lindex $windows 0],draft) [list $id Drafts unlesbar]
+after cancel $compose::timer
+compose::autosave_all
+expect "Fehler beim Sichern: das andere Fenster wird gesichert" [llength [files Drafts]] 1
+expect "  die Automatik läuft weiter" [expr {$compose::timer ne ""}] 1
+rename drafts::read_file ""
+rename drafts::read_file_real drafts::read_file
+foreach w $windows {
+    compose::discard $w
+}
+clean
+
 # --- Question "Really send without encryption?" for a reply ---
 # The automatic save while the question is open must not save anything
 set w [compose::open_window $id [dict merge $values {encrypt 1}]]
