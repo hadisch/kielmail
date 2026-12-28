@@ -271,6 +271,48 @@ expect "Einrückungen nach vier Runden" $back $text
 # In the mail that is sent, a quote looks as RFC 3676 wants it
 expect "gesendetes Zitat bekommt kein Leerzeichen dazu" [outgoing::flowed ">  a"] ">  a"
 
+# --- Opening a draft or template of another program: nothing gets lost silently ---
+source -encoding utf-8 [file join $root lib templates.tcl]
+namespace eval convlist { variable id "" }
+set convlist::id $privat
+namespace eval compose {
+    proc window_of_draft {reference} { return "" }
+    proc open_window {id values} { incr ::opened; return . }
+}
+proc tk_messageBox {args} {
+    lappend ::messages [dict get $args -message]
+    append ::details [expr {[dict exists $args -detail] ? [dict get $args -detail] : ""}]
+    return ok
+}
+# A mail as another program would write it, in the drafts folder
+proc foreign {name type body} {
+    set file [folders::path $::privat Drafts]/cur/$name:2,DS
+    set fd [open $file w]
+    puts -nonewline $fd "From: ich@example.org\nTo: eva@example.org\nSubject: x\nMIME-Version: 1.0\nContent-Type: $type\n\n$body"
+    close $fd
+    return $file
+}
+set image "Content-Type: image/png\nContent-ID: <bild@x>\nContent-Disposition: inline\nContent-Transfer-Encoding: base64\n\niVBORw0KGgo=\n"
+set related [foreign bild {multipart/related; boundary="b"} \
+    "--b\nContent-Type: text/html\n\n<p>Hallo <img src=\"cid:bild@x\"></p>\n--b\n${image}--b--\n"]
+set calendar [foreign termin {multipart/mixed; boundary="b"} \
+    "--b\nContent-Type: text/plain\n\nHallo\n--b\nContent-Type: text/calendar\n\nBEGIN:VCALENDAR\n--b\n[string map {inline {attachment; filename="logo.png"}} $image]--b--\n"]
+set alternative [foreign beides {multipart/alternative; boundary="b"} \
+    "--b\nContent-Type: text/plain\n\nHallo\n--b\nContent-Type: text/html\n\n<p>Hallo</p>\n--b--\n"]
+foreach {what file lost} [list "Bild im Text" $related image/png \
+        "Termin ohne Namen" $calendar text/calendar "Text und HTML" $alternative ""] {
+    foreach open {drafts::open_file templates::open_file} {
+        set messages {}
+        set details ""
+        set opened 0
+        $open $file
+        expect "$open, $what: geöffnet" $opened 1
+        expect "  Hinweis auf fehlende Teile" \
+            [list [lsearch -glob $messages "*keinen Dateinamen*"] $details] \
+            [expr {$lost eq "" ? {-1 {}} : [list 0 $lost]}]
+    }
+}
+
 # Clean up and report
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

@@ -674,6 +674,9 @@ Von oben nach unten:
   Rechtsklickmenü, auf einer Karte auch über „Mehr“. Ein einfacher Klick
   zeigt den Entwurf nur an. Ist er schon offen, kommt sein Fenster nach
   vorn. Er bekommt keine zweite Signatur.
+  - Enthält der Entwurf Teile ohne Dateinamen (z. B. Bilder im Text, von einem
+    anderen Programm), sagt KielMail beim Öffnen, dass sie beim Speichern
+    verloren gehen. Dasselbe gilt für Vorlagen.
 - Unfertige Empfänger (z. B. `Hans`) bleiben im Entwurf erhalten; geprüft
   wird erst beim Senden.
 - Entwürfe mit HTML (z. B. aus dem Webmail): KielMail öffnet die

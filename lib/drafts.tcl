@@ -236,10 +236,23 @@ proc drafts::open_file {file} {
             -message [mc "These attachments could not be copied:"] \
             -detail [join $failed \n]
     }
+    drafts::say_unnamed $w $file [mc "Edit draft"]
     if {[message::has_html $file]} {
         tk_messageBox -parent $w -icon info -title [mc "Edit draft"] \
             -message [mc "This draft contains HTML. KielMail only writes plain text, so its formatting is lost when you save or send it."]
     }
+}
+
+# Say which parts the window could not take over (also for templates).
+# w: the new window; title: for the message
+proc drafts::say_unnamed {w file title} {
+    set types [message::unnamed_types $file]
+    if {[llength $types] == 0} {
+        return
+    }
+    tk_messageBox -parent $w -icon warning -title $title \
+        -message [mc "Some parts have no file name, e.g. pictures inside of the text. KielMail cannot take them over; they are lost when you save or send:"] \
+        -detail [join $types \n]
 }
 
 # Enter, double click, menu: open the newest draft of the selected

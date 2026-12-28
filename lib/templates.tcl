@@ -138,6 +138,7 @@ proc templates::open_file {file} {
             -message [mc "These attachments could not be copied:"] \
             -detail [join $failed \n]
     }
+    drafts::say_unnamed $w $file [mc "Use as new message"]
     if {[message::has_html $file]} {
         tk_messageBox -parent $w -icon info -title [mc "Use as new message"] \
             -message [mc "This template contains HTML. KielMail only writes plain text, so the new mail has no formatting."]

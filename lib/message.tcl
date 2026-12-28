@@ -15,6 +15,7 @@
 #                                 ;# used because the text part is HTML source
 #   message::attachments <file>   ;# list of dicts: part name size type
 #   message::own_attachments <file> ;# the same, for forwarding and drafts
+#   message::unnamed_types <file>   ;# types of the parts a draft would lose
 #   message::lines <text>         ;# list of {kind level line}, see there
 #   message::html_only <file>     ;# 1 if the mail has HTML but no text part
 #   message::all_headers <file>   ;# all header lines, decoded
@@ -505,6 +506,23 @@ proc message::own_attachments {file {plain ""}} {
             dict set part name message.eml
             lappend result $part
         }
+    }
+    return $result
+}
+
+# MIME types of the parts that a draft or template loses when it is opened
+# for editing: they are not the text and have no file name, so they are not
+# taken over as attachments. E.g. pictures inside of an HTML text.
+proc message::unnamed_types {file} {
+    set result {}
+    foreach part [read_parts [part_list $file]] {
+        set type [string tolower [dict get $part type]]
+        if {[dict get $part in_mail] || [dict get $part signature] || [dict get $part named]
+                || [string match multipart/* $type]
+                || $type in {text/plain text/html message/rfc822}} {
+            continue
+        }
+        lappend result $type
     }
     return $result
 }
