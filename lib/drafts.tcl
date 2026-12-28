@@ -15,7 +15,7 @@
 #   drafts::remember_sign <mail> <fields> ;# note the switch "Sign" in the mail
 #   drafts::remove <reference> ?sync?    ;# delete it (waits for a running fetch)
 #   drafts::read_file <reference>        ;# the saved mail as bytes, "" if missing
-#   drafts::restore <reference> <bytes>  ;# write a saved mail back as a draft
+#   drafts::restore <reference> <bytes> ?like? ;# write a saved mail back as a draft
 #   drafts::refresh <id> <folder> ?sync? ;# show the change, fetch soon
 # sync = 0: stay local for now (the automatic save every minute)
 #   drafts::fields <file> <id> <folder>  ;# dict for compose::open_window
@@ -82,11 +82,23 @@ proc drafts::store_mail {id mail old {sync 1}} {
     folderops::make_maildir $dir
     incr counter
     set base "[clock seconds].[pid]_d$counter.[info hostname]"
-    send::write_mail $dir "$base:2,DS" $mail
+    send::write_mail $dir "$base:2,[flags $old]" $mail
     if {$old ne ""} {
         remove $old $sync
     }
     return [list $id $folder $base]
+}
+
+# The flags for a draft that replaces the draft <old>: the star (F) stays
+proc drafts::flags {old} {
+    if {$old ne ""} {
+        foreach file [find $old] {
+            if {[regexp {:2,[A-Za-z]*F} [file tail $file]]} {
+                return DFS
+            }
+        }
+    }
+    return DS
 }
 
 # Delete a draft, but not while mbsync works on the account
@@ -114,15 +126,16 @@ proc drafts::read_file {reference} {
 }
 
 # Write a mail read with read_file back into its folder, as a new file.
-# Returns its reference.
-proc drafts::restore {reference bytes} {
+# Returns its reference. like: the draft that takes its place until now, it
+# has the star if there is one.
+proc drafts::restore {reference bytes {like ""}} {
     variable counter
     lassign $reference id folder
     set dir [folders::path $id $folder]
     folderops::make_maildir $dir
     incr counter
     set base "[clock seconds].[pid]_d$counter.[info hostname]"
-    send::write_mail $dir "$base:2,DS" $bytes
+    send::write_mail $dir "$base:2,[flags $like]" $bytes
     refresh $id $folder
     return [list $id $folder $base]
 }

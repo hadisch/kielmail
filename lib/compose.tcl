@@ -949,7 +949,7 @@ proc compose::revert_auto {w} {
     # First restore, then delete: at no moment is the text gone
     if {$data($w,original) ne ""} {
         lassign $data($w,original) reference bytes
-        drafts::restore $reference $bytes
+        drafts::restore $reference $bytes $data($w,draft)
     }
     drafts::remove $data($w,draft)
 }

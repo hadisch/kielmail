@@ -360,6 +360,17 @@ expect "fremde Namen: Punkt weg" [lmap n {.profile ..x ../.y . .. ...} {attach::
 expect "eigene Namen: nur ein Punkt bleibt" [lmap n {.profile ..x ../.y . .. ...} {attach::safe_name $n 1}] \
     {.profile .x .y Anhang Anhang Anhang}
 
+# --- The star of a draft stays ---
+set r [drafts::store [fields $privat Text] ""]
+set file [lindex [drafts::find $r] 0]
+file rename $file [string map {:2,DS ,U=4:2,DFS} $file]
+set r2 [drafts::store [fields $privat "Text neu"] $r]
+expect "Stern bleibt beim Speichern" [string match *:2,DFS [drafts::find $r2]] 1
+set back [drafts::restore $r Bytes $r2]
+expect "  und beim Verwerfen der Automatik" [string match *:2,DFS [drafts::find $back]] 1
+drafts::remove_now $r2
+drafts::remove_now $back
+
 # Clean up and report
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
