@@ -18,7 +18,7 @@ namespace eval compose {
     variable last_dir $::env(HOME)       ;# folder of the last file dialog
     variable autosave_ms 60000           ;# automatic save: every minute
     variable timer ""                    ;# "after" id of the next automatic save
-    variable answer ""                   ;# button pressed in the closing dialog
+    variable answer ""                   ;# button pressed in the closing dialog (one at a time)
 }
 
 # Open a window. id: account in "From"; fields (optional): dict with
@@ -965,11 +965,15 @@ proc compose::draft {w} {
 # Returns 1 if the window was closed, 0 if it stays open.
 proc compose::close_window {w} {
     variable data
-    # The question is already open (Ctrl+Q again, or the window's X)
-    if {[winfo exists $w.ask]} {
-        raise $w.ask
-        focus $w.ask.f.save
-        return 0
+    # The question is already open (Ctrl+Q again, or the window's X), also
+    # in another window: two at once would share one answer, and "Discard"
+    # in one of them would throw away the text of the other
+    foreach other [windows] {
+        if {[winfo exists $other.ask]} {
+            raise $other.ask
+            focus $other.ask.f.save
+            return 0
+        }
     }
     # The external editor is still open: what is written there would be
     # lost. On "yes" the window goes on as if the editor had not been used.

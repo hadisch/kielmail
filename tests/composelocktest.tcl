@@ -200,6 +200,31 @@ foreach w $windows {
 }
 clean
 
+# --- Two windows ask when closing: every answer is for its window (VH2) ---
+rename compose::ask_close ""
+rename compose::ask_close_real compose::ask_close
+set first [compose::open_window $id $values]
+set second [compose::open_window $id $values]
+$first.text insert 1.0 "Eins "
+$second.text insert 1.0 "Zwei "
+update
+after 300 {
+    compose::close_window $second
+}
+after 600 {
+    set questions [lmap w [list $first $second] {winfo exists $w.ask}]
+    $first.ask.f.discard invoke
+}
+# If nothing else ends the questions
+set guard [after 3000 {set compose::answer cancel}]
+compose::close_window $first
+after cancel $guard
+update
+expect "Nur eine Frage ist offen" $questions {1 0}
+expect "  Verwerfen gilt nur für das erste Fenster" \
+    [lmap w [list $first $second] {winfo exists $w}] {0 1}
+catch {compose::discard $second}
+
 # --- Question "Really send without encryption?" for a reply ---
 # The automatic save while the question is open must not save anything
 set w [compose::open_window $id [dict merge $values {encrypt 1}]]
