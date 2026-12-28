@@ -2085,6 +2085,8 @@ vorhanden sind, die Tk-Erweiterung tktray mit `package require`.
   kommt der Hinweis für dieses erneut.
 - **Hilfe → Systemprüfung** zeigt jederzeit alle Werkzeuge mit Status:
   vorhanden / fehlt / was dann nicht geht.
+  Sie prüft jedes Mal neu. Wurde notmuch inzwischen installiert, ist das
+  Suchfeld danach frei, ohne Neustart.
 - Menüpunkte und Knöpfe für fehlende Funktionen werden ausgeblendet
   oder deaktiviert, nicht erst beim Anklicken mit Fehler quittiert.
 - Die Paketnamen für **Debian und Arch/Artix** stehen in der

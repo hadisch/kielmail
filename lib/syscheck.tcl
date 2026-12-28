@@ -41,6 +41,8 @@ namespace eval syscheck {
 proc syscheck::run {} {
     variable tools
     variable found
+    # Tcl remembers where a program is, and also that there is none
+    array unset ::auto_execs
     foreach {name commands required debian arch effect} $tools {
         set found($name) 1
         foreach cmd $commands {
@@ -123,6 +125,7 @@ proc syscheck::dialog {} {
         return
     }
     run                                  ;# check again, something may have changed
+    search::set_available                ;# notmuch: the search field
 
     toplevel $d -background [theme::color bg]
     wm title $d [mc "System check"]

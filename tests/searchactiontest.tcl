@@ -249,6 +249,26 @@ convlist::end_search
 pause 100
 expect "Suche beendet: wieder der Ordner" [expr {[llength $convlist::conversations] > 1005}] 1
 
+# --- notmuch is installed while KielMail is running (SN2) ---
+# Without /usr/bin in the PATH, notmuch is "not installed"
+set path $env(PATH)
+set env(PATH) $home/bin
+array unset auto_execs
+syscheck::dialog
+destroy .syscheck
+expect "ohne notmuch: Suchfeld gesperrt" [.tb.search instate disabled] 1
+set env(PATH) $path
+syscheck::dialog
+destroy .syscheck
+expect "notmuch installiert, Systemprüfung: Suchfeld frei" [.tb.search instate disabled] 0
+expect "  Index wird aufgebaut" $search::running 1
+while {$search::running} {
+    vwait search::running
+}
+syscheck::dialog
+destroy .syscheck
+expect "nichts geändert: kein neuer Lauf" $search::running 0
+
 file delete -force $home
 puts [expr {$test_failed ? "$test_failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$test_failed ? 1 : 0}]

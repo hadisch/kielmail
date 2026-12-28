@@ -501,6 +501,18 @@ proc search::folder_title {standard name} {
 
 # --- Operation -----------------------------------------------------------------------
 
+# The search field can only be used with notmuch. Called again by the system
+# check: if notmuch was installed meanwhile, the index is built at once.
+proc search::set_available {} {
+    set was_off [.tb.search instate disabled]
+    if {![syscheck::have notmuch]} {
+        .tb.search state disabled
+    } elseif {$was_off} {
+        .tb.search state !disabled
+        update_index
+    }
+}
+
 # Key /: into the search field, the old text selected (not without notmuch)
 proc search::focus_field {} {
     if {[.tb.search instate disabled]} {
