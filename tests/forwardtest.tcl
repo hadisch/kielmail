@@ -103,7 +103,8 @@ foreach name {plan.pdf plan.pdf a>b.pdf ../../boese.sh .versteckt.txt} {
     append text "Content-Disposition: attachment; filename=\"$name\"\n"
     append text "Content-Transfer-Encoding: base64\n\n$base64\n"
 }
-# A signature file: it must stay behind
+# A signature file somebody attached: an attachment like the others (that
+# the signature of a signed mail stays behind: tests/attachedmailtest.tcl)
 append text "--G\nContent-Type: application/pgp-signature; name=\"signature.asc\"\n"
 append text "Content-Disposition: attachment; filename=\"signature.asc\"\n\nSIGNATUR\n"
 append text "--G--\n"
@@ -114,9 +115,9 @@ set names {}
 foreach file $files {
     lappend names [file tail $file]
 }
-expect "cleaned, unique names" $names {plan.pdf {plan (2).pdf} a_b.pdf boese.sh versteckt.txt}
+expect "cleaned, unique names" $names {plan.pdf {plan (2).pdf} a_b.pdf boese.sh versteckt.txt signature.asc}
 expect "nothing failed" $bad {}
-expect "all copies in their folder" [llength [glob -nocomplain -directory $folder *]] 5
+expect "all copies in their folder" [llength [glob -nocomplain -directory $folder *]] 6
 
 # Read a file as bytes
 proc bytes_of {path} {
@@ -136,7 +137,7 @@ set names {}
 foreach part $parts {
     lappend names [dict get $part name]
 }
-expect "names in the built mail" $names {plan.pdf {plan (2).pdf} a_b.pdf boese.sh versteckt.txt}
+expect "names in the built mail" $names {plan.pdf {plan (2).pdf} a_b.pdf boese.sh versteckt.txt signature.asc}
 set target [file join $home kontrolle]
 attach::write_part $out [dict get [lindex $parts 2] part] $target
 expect "bytes in the built mail" [expr {[bytes_of $target] eq $bytes}] 1

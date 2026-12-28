@@ -14,6 +14,7 @@
 #   message::text <file>          ;# list: the text, 1 if the HTML part was
 #                                 ;# used because the text part is HTML source
 #   message::attachments <file>   ;# list of dicts: part name size type
+#   message::own_attachments <file> ;# the same, for forwarding and drafts
 #   message::lines <text>         ;# list of {kind level line}, see there
 #   message::html_only <file>     ;# 1 if the mail has HTML but no text part
 #   message::all_headers <file>   ;# all header lines, decoded
@@ -339,10 +340,19 @@ proc message::own_text {file {keep_start 0} {plain ""}} {
 proc message::without_attachments {text markers} {
     set lines {}
     set in_attachment 0
+    set mail_depth 0                     ;# depth of the attached mail we are in, 0 = none
     foreach line [split $text \n] {
         set marker [marker_of $line $markers]
         if {$marker ne ""} {
-            set in_attachment [dict get $markers $marker]
+            # "--- " once per level
+            set depth [regexp -all -- {--- } $marker]
+            # Everything deeper than an attached mail belongs to that mail
+            if {$mail_depth > 0 && $depth > $mail_depth} {
+                continue
+            }
+            set is_mail [string match -nocase "* message/rfc822 *" $marker]
+            set mail_depth [expr {$is_mail ? $depth : 0}]
+            set in_attachment [expr {$is_mail || [dict get $markers $marker]}]
             continue
         }
         if {$in_attachment || $line eq "no filter or default handler"} {
@@ -353,12 +363,16 @@ proc message::without_attachments {text markers} {
     return [join $lines \n]
 }
 
-# 1 if a mail has an HTML part (also next to a text part)
+# 1 if a mail has an HTML part (also next to a text part). HTML in an
+# attached mail does not count.
 proc message::has_html {file} {
-    if {[catch {exec -ignorestderr mshow -t $file} text]} {
-        return 0
+    foreach part [read_parts [part_list $file]] {
+        if {[string equal -nocase [dict get $part type] text/html]
+                && ![dict get $part in_mail]} {
+            return 1
+        }
     }
-    return [regexp {\mtext/html\M} $text]
+    return 0
 }
 
 # --- The list of parts ---
@@ -461,12 +475,78 @@ proc message::attachments {file} {
 # The attachments from the list of parts (part_list)
 proc message::parse_attachments {text} {
     set result {}
-    foreach line [split $text \n] {
-        if {[regexp {^\s*([0-9]+): (\S+) size=([0-9]+) name="(.*)"$} $line \
-                -> part type size name]
-                && ![string equal -nocase $type application/pgp-signature]} {
-            lappend result [dict create part $part type $type size $size name $name]
+    foreach part [read_parts $text] {
+        # The signature of a signed mail is shown as a badge. A signature
+        # file somebody attached is an attachment like any other.
+        if {[dict get $part named] && !([dict get $part signature]
+                && [string equal -nocase [dict get $part type] application/pgp-signature])} {
+            lappend result $part
         }
+    }
+    return $result
+}
+
+# The attachments to take along when a mail is forwarded or a draft is
+# opened. Unlike message::attachments:
+#   - what is inside of an attached mail is not listed, that mail has it
+#   - an attached mail without a name is listed, as "message.eml"
+#   - no signature of the mail: it belongs to the original text and would
+#     look invalid in the new mail
+# plain: the bytes of a decrypted mail, instead of the file.
+proc message::own_attachments {file {plain ""}} {
+    set result {}
+    foreach part [read_parts [part_list $file $plain]] {
+        if {[dict get $part in_mail] || [dict get $part signature]} {
+            continue
+        }
+        if {[dict get $part named]} {
+            lappend result $part
+        } elseif {[string equal -nocase [dict get $part type] message/rfc822]} {
+            dict set part name message.eml
+            lappend result $part
+        }
+    }
+    return $result
+}
+
+# The list of parts (part_list) as a list of dicts:
+#   part type size   number, MIME type and bytes
+#   named name       1 if the part has a file name, and this name
+#   in_mail          1 if the part is inside of an attached mail
+#   signature        1 for the signature of a signed mail (GnuPG, S/MIME):
+#                    the second part of a multipart/signed
+proc message::read_parts {text} {
+    set result {}
+    set above {}                         ;# the parts this one is in: {depth type} ...
+    set before 0                         ;# depth of the line before
+    foreach line [split $text \n] {
+        if {![regexp {^( +)([0-9]+): (\S+) size=([0-9]+)(.*)$} $line \
+                -> indent part type size rest]} {
+            continue
+        }
+        set depth [string length $indent]
+        # Less or equally indented: those parts have ended
+        while {[llength $above] > 0 && [lindex $above end 0] >= $depth} {
+            set above [lrange $above 0 end-1]
+        }
+        set name ""
+        set named [regexp {^ name="(.*)"$} $rest -> name]
+        set in_mail 0
+        foreach outer $above {
+            if {[string equal -nocase [lindex $outer 1] message/rfc822]} {
+                set in_mail 1
+            }
+        }
+        # Not the first part of a multipart/signed: that is the signed one,
+        # and its line comes right after the less indented one
+        set signature [expr {
+            [string equal -nocase [lindex $above end 1] multipart/signed]
+            && $before >= $depth
+            && [regexp -nocase {^application/(pgp|pkcs7|x-pkcs7)-signature$} $type]}]
+        lappend result [dict create part $part type $type size $size \
+            named $named name $name in_mail $in_mail signature $signature]
+        lappend above [list $depth $type]
+        set before $depth
     }
     return $result
 }

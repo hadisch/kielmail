@@ -559,8 +559,15 @@ Von oben nach unten:
 - Die Anhänge werden in einen eigenen Ordner unter
   `~/.cache/kielmail/attachments` kopiert (Rechte `0700`, Namen bereinigt,
   `>` wird zu `_`). Er wird beim Schließen des Fensters gelöscht.
-- **Signaturdateien** (GnuPG, S/MIME) werden nicht mitgenommen, sie
-  passen nicht mehr zum weitergeleiteten Text.
+- **Die Signatur einer signierten Mail** (GnuPG, S/MIME) wird nicht
+  mitgenommen, sie passt nicht mehr zum weitergeleiteten Text. Gemeint ist
+  nur der zweite Teil von `multipart/signed`. Eine Signaturdatei, die jemand
+  angehängt hat (z. B. `datei.zip.asc`), ist ein Anhang wie jeder andere.
+- **Angehängte Mails** (`message/rfc822`) gelten als ein Anhang. Ihr Text
+  kommt nicht in den eigenen Text (auch nicht ins Zitat beim Antworten und
+  nicht in einen geöffneten Entwurf), und ihre Anhänge werden nicht einzeln
+  mitgenommen. Ohne Dateinamen heißt eine solche Mail `message.eml`. Auf
+  der Karte ist ihr Text weiterhin zu lesen.
 - **Ausführbare Anhänge:** Beim Senden fragt KielMail nach, Voreinstellung
   „Nein“. Das gilt für weitergeleitete **und** selbst hinzugefügte Dateien.
   Erkannt werden sie an der Endung (Liste in `lib/attach.tcl`), am
