@@ -10,7 +10,7 @@
 # KielMail itself only adds "format=flowed" to the Content-Type.
 #
 # Usage:
-#   outgoing::build <fields>    ;# the whole mail as text, see there
+#   outgoing::build <fields>    ;# the whole mail as bytes, see there
 #   outgoing::flowed <text>     ;# text of the editor -> format=flowed
 
 namespace eval outgoing {
@@ -108,8 +108,10 @@ proc outgoing::sender_address {id fields} {
 #   subject body text of the fields
 #   attachments  list of file paths (may be empty)
 #   in_reply_to references   for replies (may be empty)
-# Returns the mail as text (lines with \n), ready for msmtp and the
-# sent folder. Raises an error with a translated text on a problem.
+# Returns the mail as bytes (lines with \n), ready for msmtp and the
+# sent folder. Bytes and not text: an attached mail can have any charset,
+# or several, and must stay as it is. So nobody may decode the result.
+# Raises an error with a translated text on a problem.
 proc outgoing::build {fields} {
     set id [dict get $fields id]
     set address [sender_address $id $fields]
@@ -142,7 +144,7 @@ proc outgoing::build {fields} {
 
     # --- Text: signature separator, format=flowed, encoded by mmime -r
     set body [flowed [fix_signature [dict get $fields body]]]
-    set text_mail [mmime_call [list -r] "$head\n$body\n"]
+    set text_mail [mmime_call [list -r] [encoding convertto utf-8 "$head\n$body\n"]]
     # Split into header and encoded text at the first empty line
     set split [string first \n\n $text_mail]
     set text_head [string range $text_mail 0 $split-1]
@@ -168,7 +170,7 @@ proc outgoing::build {fields} {
         }
         append lines "#[mime_type $path] $path>[attach::safe_name [attach::file_name $path]]\n"
     }
-    set multi [mmime_call {} "$head\n$lines"]
+    set multi [mmime_call {} [encoding convertto utf-8 "$head\n$lines"]]
     # Boundary of the multipart message, from its Content-Type
     if {![regexp {boundary="([^"]+)"} $multi -> boundary]} {
         error [mc "The mail could not be built (unexpected output of mmime)."]
@@ -220,8 +222,13 @@ proc outgoing::protect_spaces {multi boundary} {
 proc outgoing::protect_part {part} {
     set split [string first \n\n $part]
     set head [string range $part 0 $split-1]
-    # An attached mail (message/...) must not be encoded (RFC 2046)
-    if {$split < 0 || [regexp -line -nocase {^Content-Type: *(message|multipart)/} $head]
+    # An attached mail (message/...) must not be encoded (RFC 2046). But
+    # its lines may end with CR LF: when sent, every line does, and a CR
+    # too many would make the signature of our mail invalid.
+    if {$split >= 0 && [regexp -line -nocase {^Content-Type: *message/} $head]} {
+        return [string map {\r\n \n} $part]
+    }
+    if {$split < 0 || [regexp -line -nocase {^Content-Type: *multipart/} $head]
             || ![regsub -line {^Content-Transfer-Encoding: 7bit$} $head \
                 "Content-Transfer-Encoding: quoted-printable" head]} {
         return $part
@@ -292,17 +299,17 @@ proc outgoing::wrap_encrypted {outer armored} {
     return $mail
 }
 
-# Run mmime with the text on stdin; returns its output.
+# Run mmime with these bytes on stdin; returns its output, also as bytes.
 # Without -r it reads "#type path" lines; only built by KielMail itself.
 proc outgoing::mmime_call {options input} {
     # Through a pipe, never through a file (see mime::feed)
-    set bytes [mime::feed [list mmime {*}$options] [encoding convertto utf-8 $input]]
+    set bytes [mime::feed [list mmime {*}$options] $input]
     if {$mime::failed || $bytes eq ""} {
         error [mc "The mail could not be built: %s" mmime]
     }
     # One line break at the end does not belong to the result
     regsub {\n$} $bytes "" bytes
-    return [encoding convertfrom utf-8 $bytes]
+    return $bytes
 }
 
 # MIME type of a file with "file", e.g. "application/pdf"

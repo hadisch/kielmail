@@ -54,7 +54,6 @@ foreach {name content encoding} $files {
 }
 set mail [outgoing::build [dict create id $id to du@example.org cc "" bcc "" \
     subject Test body "Hallo\n\n-- \nIch" attachments $paths]]
-set mail [encoding convertto utf-8 $mail]
 
 # The encodings in the order of the parts; the first one is the text
 set encodings [lmap {- value} [regexp -all -inline -line {^Content-Transfer-Encoding: (.*)$} $mail] {set value}]

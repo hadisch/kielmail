@@ -761,6 +761,10 @@ Von oben nach unten:
   Solche Teile kodiert KielMail deshalb neu als `quoted-printable`, ebenfalls
   mit `mmime -r`. Ausnahme: angehängte Mails (`message/…`), dort ist das nicht
   erlaubt (RFC 2046).
+- **Angehängte Mails bleiben Byte für Byte gleich**, egal in welcher
+  Kodierung ihr Text steht. Die fertige Mail wird deshalb überall als
+  Bytes weitergereicht, nie als Text. Nur Zeilenenden CR LF werden zu LF:
+  Beim Versand endet ohnehin jede Zeile auf CR LF.
 - **Sicherheit:** `mmime` liest im Modus mit Anhängen jede Zeile, die
   mit `#` beginnt, als „hänge diese Datei an“. Der Mailtext geht
   deshalb **nie** in diesem Modus durch `mmime`; sonst könnte eine Zeile
