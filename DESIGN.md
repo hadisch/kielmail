@@ -599,6 +599,9 @@ Von oben nach unten:
 - Umschaltknopf **Signieren** in der Werkzeugleiste, nur mit `gpg`. Er ist
   vorbelegt mit „Standardmäßig signieren“ des Kontos und folgt beim Wechsel
   des Absenders dem neuen Konto. Ohne Schlüssel im Konto ist er ausgegraut.
+- Ein **Entwurf merkt sich**, ob „Signieren“ an- oder ausgeschaltet war. Beim
+  Öffnen gilt der gemerkte Stand statt der Voreinstellung des Kontos (von
+  Dieter entschieden 28.12.2026).
 - Gesendet wird PGP/MIME (`multipart/signed`), mit Text und Anhängen. Die
   Signatur schützt diese Inhalte, **nicht** Betreff und Empfänger.
 - Die Passphrase fragt `gpg-agent` ab. Bricht man ab oder schlägt das Signieren
@@ -1094,6 +1097,17 @@ Aufruf: Menü Konten → Konten bearbeiten …
   ebenfalls löschen“, standardmäßig **aus**.
 - Das Passwort wird aus dem Schlüsselbund gelöscht, die Signaturdatei
   und die Datei der eigenen Kopfzeilen ebenfalls. Auf dem Server bleibt alles unverändert.
+
+### Anderer Server oder anderes Postfach
+
+Von Dieter entschieden 28.12.2026. Ändern sich beim Speichern der IMAP-Server
+oder der IMAP-Benutzer eines Kontos, das schon lokale Mails hat, fragt KielMail
+nach, denn mbsync darf den alten Stand nie mit einem fremden Postfach abgleichen:
+
+- **Dasselbe Postfach** mit neuer Serveradresse: Alles bleibt, wie es ist.
+- **Ein anderes Postfach:** Der alte lokale Ordner wird umbenannt und bleibt
+  erhalten, für das neue Postfach entsteht ein neuer, leerer Ordner.
+- KielMail löscht dabei **nie** automatisch Mails.
 
 ### Verbindung prüfen
 
@@ -1654,7 +1668,8 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
 - Nach jedem Abruf (`mbsync`) ruft KielMail `notmuch new` auf.
 - Konfiguration wie bei den anderen Werkzeugen von KielMail erzeugt
   (`~/.config/kielmail/notmuch`, Aufruf mit gesetztem `NOTMUCH_CONFIG`).
-  Eine vorhandene notmuch-Konfiguration des Nutzers bleibt unberührt.
+  Eine vorhandene notmuch-Konfiguration des Nutzers bleibt unberührt, auch
+  seine Hooks werden nicht ausgeführt (`notmuch new --no-hooks`).
 - Der erste Durchlauf dauert bei großem Archiv einige Minuten; KielMail
   zeigt dabei einen Hinweis, damit niemand denkt, es hänge. Der Index
   braucht grob ein Zehntel des Platzes der Mails.
@@ -1668,6 +1683,8 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
   Beenden. Bei jedem Treffer steht klein der Ordner, in dem er liegt
   (dritte Zeile, rechts).
 - Ein Klick auf einen Ordner in der linken Spalte beendet die Suche.
+- Gezeigt werden höchstens die **neuesten 1.000 Treffer**. Gibt es mehr, nennt
+  ein Hinweis die Gesamtzahl (von Dieter entschieden 28.12.2026).
 - Nach der Suche ist keine Unterhaltung ausgewählt, denn das Auswählen
   würde sie als gelesen markieren.
 - Einfache Eingabe: Wörter, gesucht wird in Betreff, Absender,
@@ -1682,6 +1699,9 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
   Unterhaltung**, in welchem Ordner sie auch liegen, **außer auf die in
   Gesendet** (eigene Antworten bleiben dort, wie in Abschnitt 17).
 - Liegt eine Unterhaltung **nur** in Gesendet, wirkt die Aktion dort.
+- Liegt **dieselbe Mail mehrfach** im Konto (z. B. eine Mail an sich selbst in
+  Posteingang und Gesendet), wirken Aktionen nur auf die **angezeigte Kopie**,
+  nie auf die anderen (von Dieter entschieden 28.12.2026).
 - Auch **Entwürfe und Vorlagen** bleiben unberührt, damit eine
   angefangene Antwort nicht mitarchiviert oder mitgelöscht wird.
 - Mails, die schon im Archiv oder im Zielordner liegen, bleiben, wo sie sind.
@@ -2175,6 +2195,10 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Hängender Versand: Abbruch nach 2 Minuten ohne Fortschritt (Abschnitt 8)
 - [x] Alias als Absender auch im Umschlag (Abschnitte 8 und 13)
 - [x] Fehler melden: nur Versionen, GitHub-Seite oder neue Mail, nie automatisch (Abschnitt 22)
+- [x] Mehrfach vorhandene Mails: Aktionen nur auf die angezeigte Kopie (Abschnitt 20)
+- [x] Konto auf anderen Server oder anderes Postfach umgestellt: nachfragen, nie löschen (Abschnitt 13)
+- [x] Entwurf merkt sich „Signieren“ (Abschnitt 8)
+- [x] Suche: höchstens die neuesten 1.000 Treffer, mit Gesamtzahl (Abschnitt 20)
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
 
 Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
