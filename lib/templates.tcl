@@ -49,6 +49,7 @@ proc templates::store {fields {allowed ""}} {
     dict set fields in_reply_to ""
     dict set fields references ""
     dict set fields body [without_signature $id [dict get $fields body]]
+    dict set fields for_draft 1
     set mail [outgoing::build $fields]
     if {$allowed ne "" && ![{*}$allowed]} {
         return ""

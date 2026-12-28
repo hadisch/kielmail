@@ -50,7 +50,7 @@ proc drafts::find {reference} {
 # allowed: command that is asked when the mail is built, just before it is
 # written; if it returns 0, nothing is saved and the result is "".
 proc drafts::store {fields old {sync 1} {allowed ""}} {
-    set mail [outgoing::build $fields]
+    set mail [outgoing::build [dict merge $fields {for_draft 1}]]
     if {$allowed ne "" && ![{*}$allowed]} {
         return ""
     }

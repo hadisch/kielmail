@@ -783,7 +783,9 @@ Von oben nach unten:
   Zeile, die nur aus `--` besteht). Andere Leerzeichen am Ende harter
   Zeilen werden entfernt, sonst läsen Empfänger sie als weiche Umbrüche.
 - Zeilen, die mit einem Leerzeichen oder `From ` beginnen, bekommen ein
-  Leerzeichen davor (Space-Stuffing, RFC 3676).
+  Leerzeichen davor (Space-Stuffing, RFC 3676), auch in der Signatur.
+  Eingerückte Zitate (`>  Text`) bekommen nur in Entwürfen und Vorlagen
+  eines dazu, weil `mflow` ihnen beim Öffnen eines zu viel nimmt.
 - Eigene Kopfzeilen des Kontos (Abschnitt 13) stehen nach `User-Agent`.
 - Betreff und Absendername mit Nicht-ASCII-Zeichen werden nach RFC 2047
   kodiert (`lib/mime.tcl`), ebenso die Namen in An, Kopie und Blindkopie

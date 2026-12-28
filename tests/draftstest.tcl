@@ -261,6 +261,16 @@ foreach typed [list \
     expect "  Kopie auch" [dict get $back cc] $typed
 }
 
+# --- Indented lines stay, however often the draft is saved and opened ---
+set text "  eingerückt\n From Haus aus\n\n> Zitat\n>   Tabelle  im Zitat\n>> tief\n>>     tiefer\n\n-- \nDieter\n   Kiel\n From Nord"
+set back $text
+foreach round {1 2 3 4} {
+    set back [round $back]
+}
+expect "Einrückungen nach vier Runden" $back $text
+# In the mail that is sent, a quote looks as RFC 3676 wants it
+expect "gesendetes Zitat bekommt kein Leerzeichen dazu" [outgoing::flowed ">  a"] ">  a"
+
 # Clean up and report
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

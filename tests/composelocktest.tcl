@@ -59,6 +59,7 @@ puts $fd "#!/bin/sh\ncat >/dev/null\nsleep 1\necho 'msmtp: cannot connect'\nexit
 close $fd
 file attributes [file join $home bin msmtp] -permissions 0755
 syscheck::run
+toolconf::write_mblaze         ;# settings of mblaze, as in the program
 
 # Two accounts, with and without a key
 set id [accounts::create Privat]

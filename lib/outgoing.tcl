@@ -23,7 +23,10 @@ namespace eval outgoing {
 # one line; here it is broken into lines of about 72 characters, every
 # line but the last of a paragraph ends with a space ("soft" break).
 # Quotes and the signature are not broken (tables, ASCII art stay).
-proc outgoing::flowed {text} {
+# for_draft 1: the text comes back into the editor. mflow removes a space
+# too many from indented quotes (">  a" becomes "> a"), so they get one
+# more. In a mail that is sent it would be wrong for the recipient.
+proc outgoing::flowed {text {for_draft 0}} {
     variable width
     set result {}
     set in_signature 0
@@ -36,7 +39,10 @@ proc outgoing::flowed {text} {
             continue
         }
         set line [string trimright $line " "]
-        if {$in_signature || [string index $line 0] eq ">"} {
+        if {[string index $line 0] eq ">"} {
+            if {$for_draft} {
+                regsub {^>+(?=  )} $line {& } line
+            }
             lappend result $line
             continue
         }
@@ -44,6 +50,10 @@ proc outgoing::flowed {text} {
         # start ("space stuffing", RFC 3676); the reader removes it
         if {[string index $line 0] eq " " || [string match "From *" $line]} {
             set line " $line"
+        }
+        if {$in_signature} {
+            lappend result $line
+            continue
         }
         lappend result {*}[wrap $line $width]
     }
@@ -128,6 +138,7 @@ proc outgoing::sender_address {id fields} {
 #   subject body text of the fields
 #   attachments  list of file paths (may be empty)
 #   in_reply_to references   for replies (may be empty)
+#   for_draft    optional: 1 = the mail is opened for writing again
 # Returns the mail as bytes (lines with \n), ready for msmtp and the
 # sent folder. Bytes and not text: an attached mail can have any charset,
 # or several, and must stay as it is. So nobody may decode the result.
@@ -163,7 +174,8 @@ proc outgoing::build {fields} {
     }
 
     # --- Text: signature separator, format=flowed, encoded by mmime -r
-    set body [flowed [fix_signature [dict get $fields body]]]
+    set for_draft [expr {[dict exists $fields for_draft] && [dict get $fields for_draft]}]
+    set body [flowed [fix_signature [dict get $fields body]] $for_draft]
     set text_mail [mmime_call [list -r] [encoding convertto utf-8 "$head\n$body\n"]]
     # Split into header and encoded text at the first empty line
     set split [string first \n\n $text_mail]
