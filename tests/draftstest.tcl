@@ -12,7 +12,7 @@ file mkdir $home
 set env(HOME) $home
 
 # The modules this test needs, in the same order as in kielmail.tcl
-foreach module {settings i18n keyring accounts syscheck toolconf mime folders message mailops threads gpg cardview attach outgoing reply send folderops drafts} {
+foreach module {settings i18n keyring accounts syscheck toolconf mime folders message mailops threads gpg cardview attach outgoing reply forward send folderops drafts} {
     source -encoding utf-8 [file join $root lib $module.tcl]
 }
 i18n::init [file join $root msgs] de
@@ -214,6 +214,34 @@ expect "bytes unchanged" [expr {[drafts::read_file $back] eq $bytes}] 1
 expect "one file after restoring" [llength [files $privat]] 1
 expect "missing draft reads empty" [drafts::read_file [list $privat Drafts gibtsnicht]] ""
 drafts::remove_now $back
+
+# --- The line breaks of format=flowed never change the text ---
+# The text comes back from the saved mail as it was written
+proc round {text {account ""}} {
+    set r [drafts::store [fields $::privat $text] ""]
+    set file [lindex [drafts::find $r] 0]
+    set result [dict get [drafts::fields $file $::privat Drafts] body]
+    # What the lines look like for a program that does not know flowed
+    set ::raw [split [exec mshow -O $file 1] \n]
+    drafts::remove_now $r
+    return $result
+}
+set word "Wort "
+set long [string repeat $word 14]        ;# 70 characters, the break comes next
+foreach {what text} [list \
+    "Zeichen > am Umbruch"       "${long}ab > cd und noch mehr Text dahinter" \
+    "mehrere > am Umbruch"       "${long}> > >> cd und noch mehr Text dahinter" \
+    "-- am Umbruch"              "${long}a -- cd und noch mehr Text dahinter, der lang ist" \
+    "-- am Zeilenanfang"         "-- [string repeat x 90] Ende" \
+    "doppelte Leerzeichen"       "${long}ab  cd und noch mehr Text dahinter" \
+    "From am Umbruch"            "${long}From hier an geht es noch weiter im Text" \
+    "eingerückt und lang"        "    ${long}${long}Ende" \
+    "nur > und kein guter Platz" "[string repeat x 80] >[string repeat y 80]" \
+] {
+    expect "Umbruch: $what" [round $text] $text
+    expect "  kein Zitat, keine Signatur daraus" \
+        [lsearch -all -inline -regexp $raw {^(>|-- $)}] {}
+}
 
 # Clean up and report
 file delete -force $home

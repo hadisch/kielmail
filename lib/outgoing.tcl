@@ -56,12 +56,18 @@ proc outgoing::flowed {text} {
 proc outgoing::wrap {line width} {
     set pieces {}
     while {[string length $line] > $width} {
-        # Last space within the width; none: the first space after it
-        set cut [string last " " $line $width]
-        if {$cut <= 0} {
-            set cut [string first " " $line $width]
-            if {$cut < 0} {
-                break                    ;# one long word: leave it
+        # Last good space within the width; none: the first one after it
+        set cut $width
+        while {$cut > 0 && ![can_break $line $cut]} {
+            incr cut -1
+        }
+        if {$cut == 0} {
+            set cut $width
+            while {$cut < [string length $line] && ![can_break $line $cut]} {
+                incr cut
+            }
+            if {$cut == [string length $line]} {
+                break                    ;# e.g. one long word: leave it
             }
         }
         lappend pieces [string range $line 0 $cut]        ;# with the space
@@ -69,6 +75,20 @@ proc outgoing::wrap {line width} {
     }
     lappend pieces $line
     return $pieces
+}
+
+# 1 if the line may be broken after the character at this place. It must be
+# a space, and the two lines must not get another meaning: a line starting
+# with ">" is a quote, exactly "-- " starts the signature, and a space or
+# "From " at the start would need space stuffing.
+proc outgoing::can_break {line place} {
+    if {[string index $line $place] ne " "} {
+        return 0
+    }
+    set before [string trim [string range $line 0 $place]]
+    set after [string range $line $place+1 end]
+    return [expr {$before ni {"" "--"} && $after ne ""
+        && [string index $after 0] ni {" " ">"} && ![string match "From *" $after]}]
 }
 
 # The separator of the signature must be exactly "-- " (DESIGN.md

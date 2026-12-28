@@ -751,6 +751,9 @@ Von oben nach unten:
   (RFC 3676) um:
   - Umbruch bei etwa 72 Zeichen, weiche Umbrüche enden mit einem
     Leerzeichen.
+  - Umbrochen wird nur dort, wo der Text seine Bedeutung behält: nie vor
+    `>` (würde zum Zitat), vor `From ` oder einem Leerzeichen und nie so,
+    dass eine Zeile nur `-- ` lautet (würde zur Signatur).
   - Zitierte Zeilen und die Signatur werden **nicht** neu umbrochen
     (Tabellen und ASCII-Kunst bleiben heil).
 - Kopfzeile: `Content-Type: text/plain; charset=utf-8; format=flowed`.
