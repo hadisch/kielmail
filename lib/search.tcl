@@ -51,9 +51,9 @@ proc search::update_index {} {
         return
     }
 
-    # No index yet: this run can take minutes, so say what is going on.
-    # An error in the status line stays visible.
-    set first [expr {![file isdirectory [file join [toolconf::notmuch_db] xapian]]}]
+    # No complete index yet: this run can take minutes, so say what is going
+    # on. An error in the status line stays visible.
+    set first [expr {![is_complete]}]
     if {$first && $mainwindow::status_kind ne "error"} {
         mainwindow::status [mc "Building the search index for the first time. This can take a few minutes …"]
     }
@@ -71,6 +71,19 @@ proc search::update_index {} {
     set running 1
     fconfigure $fd -encoding utf-8 -blocking 0
     fileevent $fd readable [list search::on_output $fd]
+}
+
+# An empty file next to the index: the first build has come to its end. If
+# KielMail is closed before that, the index lacks most of the mails, and
+# nothing else would show it.
+proc search::mark {} {
+    return [file join [toolconf::notmuch_db] kielmail-complete]
+}
+
+# 1 if there is an index with all mails
+proc search::is_complete {} {
+    return [expr {[file isdirectory [file join [toolconf::notmuch_db] xapian]]
+        && [file exists [mark]]}]
 }
 
 # Called whenever notmuch has written something, and at its end
@@ -100,9 +113,12 @@ proc search::finished {ok text} {
     variable first
     variable last_error
 
-    # The first build is done: replace the hint
-    if {$ok && $first && $mainwindow::status_kind ne "error"} {
-        mainwindow::status [mc "The search index is ready."]
+    # The first build is done: remember that, and replace the hint
+    if {$ok && $first} {
+        close [open [mark] w]
+        if {$mainwindow::status_kind ne "error"} {
+            mainwindow::status [mc "The search index is ready."]
+        }
     }
     # Mails changed during the run. A failure may come from a file that
     # was moved meanwhile, so the next run decides.
@@ -154,9 +170,8 @@ proc search::find {id text} {
     if {$text eq ""} {
         return {}
     }
-    # No index yet, or the first build is still running
-    set index [file join [toolconf::notmuch_db] xapian]
-    if {![file isdirectory $index] || ($running && $first)} {
+    # No index yet, or the first build is still running or was cut short
+    if {![is_complete] || ($running && $first)} {
         error [mc "The search index is not ready yet."]
     }
     refresh

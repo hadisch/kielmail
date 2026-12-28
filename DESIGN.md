@@ -1718,7 +1718,9 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
   seine Hooks werden nicht ausgeführt (`notmuch new --no-hooks`).
 - Der erste Durchlauf dauert bei großem Archiv einige Minuten; KielMail
   zeigt dabei einen Hinweis, damit niemand denkt, es hänge. Der Index
-  braucht grob ein Zehntel des Platzes der Mails.
+  braucht grob ein Zehntel des Platzes der Mails. Ist er vollständig, legt
+  KielMail daneben die leere Datei `kielmail-complete` an. Fehlt sie (z. B.
+  weil KielMail vorher beendet wurde), gilt der Index als nicht fertig.
 
 ### Bedienung
 

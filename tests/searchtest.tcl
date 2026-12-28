@@ -182,6 +182,20 @@ foreach {text part} {date:gestern {*Suchtext*date specification 'gestern'*} {Roh
         [string match $part $message] [string match *Query* $message]] {1 1 0}
 }
 
+# --- The first run was cut short (KielMail was closed): not ready yet ---
+set mark [file join [toolconf::notmuch_db] kielmail-complete]
+expect "nach dem ersten Lauf vollständig" [file exists $mark] 1
+file delete $mark
+expect "abgebrochener erster Lauf: noch nicht fertig" \
+    [list [catch {search::find $privat Rohr} message] $message] \
+    {1 {Der Suchindex ist noch nicht fertig.}}
+search::update_index
+expect "  der nächste Lauf gilt als erster" $search::first 1
+while {$search::running} {
+    vwait search::running
+}
+expect "  danach geht die Suche" [subjects [search::find $privat Rohr]] Rohr
+
 # Without an index the search says so instead of waiting
 file delete -force [toolconf::notmuch_db]
 expect "ohne Index eine Meldung" [catch {search::find $privat Kielregatta} message] 1
