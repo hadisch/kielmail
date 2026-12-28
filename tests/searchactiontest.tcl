@@ -124,6 +124,48 @@ convops::archive
 expect "Archiviert mit ,U=: nächste gewählt" \
     [dict get [lindex $convlist::conversations $convlist::selected] subject] "Nummer zwei"
 
+# --- Many hits: only the newest 1000, with the total number (SM4) ---
+for {set i 0} {$i < 1010} {incr i} {
+    set fd [open $top/INBOX/cur/viele$i:2,S w]
+    puts $fd "From: a@example.org\nTo: ich@example.org\nSubject: Nummer $i\nMessage-ID: <viele$i@example.org>"
+    puts $fd "Date: [clock format [expr {1700000000 + 3600 * $i}] -format "%a, %d %b %Y %H:%M:%S +0000" -gmt 1]\n\nHeuhaufen"
+    close $fd
+}
+mail Junk spam1 spam1 "Spam" Heuhaufen
+convlist::start_search privat Heuhaufen
+expect "Viele Treffer: die neuesten 1000" \
+    [list [llength [subjects]] [lindex [subjects] 0] [lindex [subjects] end]] \
+    {1000 {Nummer 1009} {Nummer 10}}
+expect "  Hinweis mit der Gesamtzahl, ohne Spam" \
+    [string match "*1000*1010*" [.mid.bar.l cget -text]] 1
+
+if {[info exists env(SHOT)]} {
+    update
+    exec scrot -o $env(SHOT)
+}
+
+# After an action the results are loaded once, not a second time because
+# the left column was drawn anew
+pause 300
+set loads 0
+trace add execution search::find enter {apply {args { incr ::loads }}}
+convlist::select 0
+convops::toggle_star
+pause 300
+expect "Stern lädt die Treffer einmal" $loads 1
+expect "  und ist zu sehen" [dict get [lindex $convlist::conversations 0] flagged] 1
+# After a fetch they are loaded again, for new mails
+foldertree::fill
+pause 300
+expect "nach einem Abruf neu geladen" $loads 2
+
+convlist::start_search privat Kompass
+expect "wenige Treffer: kein Hinweis" [.mid.bar.l cget -text] "Suche: Kompass"
+# The end of the search shows the folder again
+convlist::end_search
+pause 100
+expect "Suche beendet: wieder der Ordner" [expr {[llength $convlist::conversations] > 1005}] 1
+
 file delete -force $home
 puts [expr {$test_failed ? "$test_failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$test_failed ? 1 : 0}]

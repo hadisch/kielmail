@@ -633,3 +633,6 @@
 ::msgcat::mcset de "Same mailbox" "Dasselbe Postfach"
 ::msgcat::mcset de "Another mailbox" "Anderes Postfach"
 ::msgcat::mcset de "The folder with the local mails could not be renamed." "Der Ordner mit den lokalen Mails konnte nicht umbenannt werden."
+
+# Search with very many hits (lib/convlist.tcl)
+::msgcat::mcset de "Newest %d of %d" "Neueste %d von %d"

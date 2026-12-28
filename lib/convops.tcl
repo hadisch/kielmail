@@ -204,7 +204,7 @@ proc convops::run {action id folder groups unread flagged index {target ""}} {
     } else {
         convlist::show $id $folder
     }
-    foldertree::fill
+    foldertree::fill 0                   ;# the list is up to date already
     mailops::sync_soon $id
 }
 
@@ -365,7 +365,7 @@ proc convops::mail_now {action id file target} {
             convlist::reload_select $index
         }
     }
-    foldertree::fill
+    foldertree::fill 0                   ;# the list is up to date already
     mailops::sync_soon $id
 }
 

@@ -1712,8 +1712,9 @@ Mailtext, Zitate und Signatur: Abschnitt 7. Ordnersymbole: Abschnitt 18.
   Beenden. Bei jedem Treffer steht klein der Ordner, in dem er liegt
   (dritte Zeile, rechts).
 - Ein Klick auf einen Ordner in der linken Spalte beendet die Suche.
-- Gezeigt werden höchstens die **neuesten 1.000 Treffer**. Gibt es mehr, nennt
-  ein Hinweis die Gesamtzahl (von Dieter entschieden 28.12.2026).
+- Gezeigt werden höchstens die **neuesten 1.000 Treffer** (Unterhaltungen).
+  Gibt es mehr, steht unter „Suche: <begriff>“ die Gesamtzahl (von Dieter
+  entschieden 28.12.2026).
 - Nach der Suche ist keine Unterhaltung ausgewählt, denn das Auswählen
   würde sie als gelesen markieren.
 - Einfache Eingabe: Wörter, gesucht wird in Betreff, Absender,

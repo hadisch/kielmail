@@ -28,6 +28,8 @@ namespace eval convlist {
     variable pending_cards ""  ;# "after" id of a planned card view update
     variable query ""          ;# text of the running search, "" = no search
     variable search_row ""     ;# row of the left column when the search began
+    variable outdated 1        ;# 1 = the list must be loaded again, even if
+                               ;# the same folder is selected (folder_selected)
     variable search_error ""   ;# message if the search failed
     variable marked            ;# conversations of a multiple selection:
     set marked [dict create]   ;#   dict key -> 1 (see convlist::key)
@@ -42,8 +44,16 @@ proc convlist::folder_selected {} {
     variable pending
     variable query
     variable search_row
+    variable outdated
     set pending ""
     set row [lindex [.left.tv selection] 0]
+    # An action has just loaded the list and then drawn the left column anew
+    # (foldertree::fill 0): nothing to do, if the same folder is selected
+    set same [expr {$query ne "" ? $row eq $search_row
+        : $row eq "f:$convlist::id:$convlist::folder"}]
+    if {$same && !$outdated} {
+        return
+    }
     # The tree was only rebuilt (e.g. after a fetch): the search goes on
     if {$query ne "" && $row eq $search_row} {
         show $convlist::id $convlist::folder
@@ -99,6 +109,7 @@ proc convlist::show {new_id new_folder} {
     set id $new_id
     set folder $new_folder
     set selected -1
+    variable outdated 0                  ;# loaded now
     if {$id eq ""} {
         set conversations {}
         set shown 0
@@ -117,6 +128,9 @@ proc convlist::show {new_id new_folder} {
         set conversations {}
     } else {
         set search_error ""
+    }
+    if {$query ne ""} {
+        show_bar
     }
     . configure -cursor ""
 
@@ -222,10 +236,20 @@ proc convlist::start_search {new_id text} {
     set shown 0
     variable marked [dict create]
     variable anchor -1
-    .mid.bar.l configure -text [mc "Search: %s" $text]
     pack .mid.bar -side top -fill x -before .mid.sb
     show $id $folder
     focus .mid.t
+}
+
+# The text in the bar: what was searched for and, if not all conversations
+# are in the list, how many there are
+proc convlist::show_bar {} {
+    variable query
+    set text [mc "Search: %s" $query]
+    if {$search::total > $search::limit} {
+        append text \n [mc "Newest %d of %d" $search::limit $search::total]
+    }
+    .mid.bar.l configure -text $text
 }
 
 # Forget the search and hide its bar. Does not load anything.
@@ -249,6 +273,7 @@ proc convlist::end_search {} {
     }
     clear_search
     set shown 0
+    variable outdated 1                  ;# the list still shows the hits
     folder_selected
     focus .mid.t
 }

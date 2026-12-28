@@ -21,8 +21,13 @@ namespace eval foldertree {
 }
 
 # (Re)build the whole tree. Open/closed rows and the selection are kept.
-proc foldertree::fill {} {
+# reload = 1: mails may have changed, the middle column is loaded again.
+# 0: it has just been loaded (after an action, lib/convops.tcl).
+proc foldertree::fill {{reload 1}} {
     variable filled
+    if {$reload} {
+        set ::convlist::outdated 1
+    }
     set tv .left.tv
 
     # Remember which rows were there, which were open, which was selected

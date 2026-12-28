@@ -25,6 +25,8 @@ namespace eval search {
     variable again 0       ;# 1 if mails changed during the run: run once more
     variable first 0       ;# 1 while the index is built for the first time
     variable output ""     ;# what notmuch has written so far
+    variable limit 1000    ;# show at most so many conversations, the newest
+    variable total 0       ;# how many the last search has found altogether
     variable last_error "" ;# message of notmuch after a failed run
 }
 
@@ -129,7 +131,10 @@ proc search::show_error {} {
 proc search::find {id text} {
     variable running
     variable first
+    variable limit
+    variable total
 
+    set total 0
     set text [string trim $text]
     if {$text eq ""} {
         return {}
@@ -141,16 +146,24 @@ proc search::find {id text} {
     }
     refresh
 
-    # 1. The mails with a hit, and the conversations they belong to
+    # 1. What to look for
     set query [build_query $id $text]
     if {$query eq ""} {
         return {}                        ;# account without folders
     }
-    set hits [allowed $id [split [exec -ignorestderr notmuch search --output=files $query] \n]]
-    if {[llength $hits] == 0} {
+    # The conversations with a hit, only the newest ones (DESIGN.md, section
+    # 20): with many thousands the window would stand still for seconds
+    set ids [split [exec -ignorestderr notmuch search --output=threads \
+        --sort=newest-first --limit=$limit $query] \n]
+    if {[llength $ids] == 0} {
         return {}
     }
-    set ids [split [exec -ignorestderr notmuch search --output=threads $query] \n]
+    set total [llength $ids]
+    if {$total == $limit} {
+        set total [exec -ignorestderr notmuch count --output=threads $query]
+    }
+    # The mails with a hit in them
+    set hits [allowed $id [thread_files $ids $query]]
 
     # 2. All mails of these conversations, also those without a hit
     set files [allowed $id [thread_files $ids]]
@@ -236,13 +249,18 @@ proc search::quoted {text} {
     return [string map {\" \"\"} $text]
 }
 
-# All files of the given conversations ("thread:..."). Asked in small
-# groups, because a command line cannot be arbitrarily long.
-proc search::thread_files {ids} {
+# All files of the given conversations ("thread:..."), or with a query only
+# those of the mails that match it. Asked in small groups, because a
+# command line cannot be arbitrarily long.
+proc search::thread_files {ids {query ""}} {
     set files {}
     for {set i 0} {$i < [llength $ids]} {incr i 100} {
         set group [lrange $ids $i [expr {$i + 99}]]
-        set found [exec -ignorestderr notmuch search --output=files [join $group " or "]]
+        set wanted "([join $group " or "])"
+        if {$query ne ""} {
+            append wanted " and ($query)"
+        }
+        set found [exec -ignorestderr notmuch search --output=files $wanted]
         lappend files {*}[split $found \n]
     }
     return $files
