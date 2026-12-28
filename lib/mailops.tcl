@@ -7,6 +7,7 @@
 #
 # Usage:
 #   mailops::when_free <id> <cmd>          ;# run cmd when mbsync is not busy
+#   mailops::finish                        ;# before quitting: run what still waits
 #   mailops::move <files> <id> <folder>    ;# into another folder
 #   mailops::archive <files> <id>          ;# into the year folders of the archive
 #   mailops::destroy <files>               ;# delete for ever
@@ -17,17 +18,60 @@
 namespace eval mailops {
     variable timers            ;# timers(<id>) = "after" id of the planned fetch
     array set timers {}
+    variable waiting {}        ;# actions that wait for a fetch: {id cmd} ...
 }
 
 # Run a command as soon as mbsync does not work on the account. While a
 # fetch runs, check again every half second (DESIGN.md, section 17).
 # cmd is a list (command and arguments), it is never evaluated as script.
 proc mailops::when_free {id cmd} {
+    variable waiting
     if {[fetch::busy $id]} {
-        after 500 [list mailops::when_free $id $cmd]
+        # The first one starts the timer, see run_waiting
+        if {[llength $waiting] == 0} {
+            after 500 mailops::run_waiting
+        }
+        lappend waiting [list $id $cmd]
         return
     }
     {*}$cmd
+}
+
+# Every half second while something waits: start what can run now
+proc mailops::run_waiting {} {
+    variable waiting
+    set still {}
+    foreach entry $waiting {
+        lassign $entry id cmd
+        if {[fetch::busy $id]} {
+            lappend still $entry
+        } else {
+            # On its own: a question it asks must not hold up the others
+            after idle $cmd
+        }
+    }
+    set waiting $still
+    if {[llength $waiting] > 0} {
+        after 500 mailops::run_waiting
+    }
+}
+
+# Before quitting: run what still waits for a fetch. Otherwise a mail that
+# was deleted would be back at the next start, and a draft would still be
+# there although it was sent. The fetch is stopped for that, waiting could
+# take long; the next one goes on where this one ended.
+proc mailops::finish {} {
+    variable waiting
+    while {[llength $waiting] > 0} {
+        set waiting [lassign $waiting entry]
+        lassign $entry id cmd
+        fetch::stop $id
+        # An error must not keep the others from being done
+        if {[catch {{*}$cmd} err]} {
+            tk_messageBox -parent . -icon error -title "KielMail" \
+                -message [mc "The action failed: %s" $err]
+        }
+    }
 }
 
 # Fetch the account 5 seconds after the last action; every further action

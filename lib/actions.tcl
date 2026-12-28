@@ -22,6 +22,7 @@ proc action::quit {} {
     if {[llength [send::active]] > 0 && ![send::ask_quit]} {
         return
     }
+    mailops::finish                      ;# actions that wait for a fetch
     mainwindow::save_geometry            ;# size and column widths for next time
     browser::cleanup                     ;# files written for the browser
     attach::cleanup                      ;# attachments copied for opening

@@ -11,11 +11,13 @@
 #   fetch::show_errors      ;# click on the error in the status line
 #   fetch::then <id> <cmd>  ;# fetch, then call <cmd> 1 (success) or 0 (error)
 #   fetch::busy <id>        ;# 1 while the account is fetched or a step waits
+#   fetch::stop <id>        ;# end the fetch of the account, before quitting
 
 namespace eval fetch {
     variable queue {}          ;# accounts waiting to be fetched
     variable running ""        ;# account being fetched right now ("" = none)
     variable output ""         ;# what mbsync has written so far
+    variable channel ""        ;# the pipe to mbsync while it runs
     variable last              ;# last(<id>) = time of the last fetch (seconds)
     array set last {}
     variable errors            ;# errors(<id>) = message of mbsync, if it failed
@@ -130,8 +132,27 @@ proc fetch::next {} {
         done $id
         return
     }
+    variable channel $fd
     fconfigure $fd -encoding utf-8 -blocking 0
     fileevent $fd readable [list fetch::on_output $fd $id]
+}
+
+# End mbsync, if it works on this account. Only before quitting: nothing
+# is shown, and no other fetch is started. mbsync keeps a journal, so the
+# next fetch goes on from there.
+proc fetch::stop {id} {
+    variable running
+    variable queue {}
+    variable channel
+    if {$running ne $id || $id eq ""} {
+        return
+    }
+    fileevent $channel readable {}
+    catch {exec kill {*}[pid $channel]}
+    # Blocking: close waits until mbsync has really ended
+    fconfigure $channel -blocking 1
+    catch {close $channel}
+    set running ""
 }
 
 # Called whenever mbsync has written something, and at its end
