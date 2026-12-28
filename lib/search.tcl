@@ -1,7 +1,7 @@
 # KielMail - search with notmuch (DESIGN.md, section 20)
 #
 # Index: after every fetch
-#   notmuch new --quiet
+#   notmuch new --no-hooks --quiet
 # runs in the background (open | with fileevent), so the window can
 # still be used. notmuch only reads the mails, it never changes them
 # (settings in toolconf::write_notmuch).
@@ -57,8 +57,9 @@ proc search::update_index {} {
 
     # Single arguments, no shell. 2>@1: error messages together with
     # the normal output; </dev/null: notmuch never waits for input.
+    # --no-hooks: scripts for the user's own notmuch are none of our business.
     set output ""
-    set cmd [list notmuch new --quiet </dev/null 2>@1]
+    set cmd [list notmuch new --no-hooks --quiet </dev/null 2>@1]
     if {[catch {open |$cmd r} fd]} {
         # notmuch could not be started at all
         finished 0 $fd
@@ -194,7 +195,7 @@ proc search::refresh {} {
     if {$running || $fetch::running ne ""} {
         return
     }
-    catch {exec -ignorestderr notmuch new --quiet </dev/null}
+    catch {exec -ignorestderr notmuch new --no-hooks --quiet </dev/null}
 }
 
 # The query for notmuch: the input in brackets, limited to the account,

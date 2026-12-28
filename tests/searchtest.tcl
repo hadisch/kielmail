@@ -106,6 +106,33 @@ file rename $old [file join [folders::path $privat INBOX] cur b1:2,FS]
 set r [search::find $privat Müller]
 expect "umbenannte Mail wird gefunden" [names [dict get [lindex $r 0] files]] b1
 
+# Hooks of the user's own notmuch must never run: they belong to another
+# index, the window would wait for them, and a failing pre-new hook stops
+# the update (DESIGN.md, section 20)
+set hooks [file join $home .config notmuch default hooks]
+file mkdir $hooks
+foreach hook {pre-new post-new} {
+    set fd [open [file join $hooks $hook] w]
+    puts $fd "#!/bin/sh\necho $hook >>\"$home/hooks.log\"\nexit 1"
+    close $fd
+    file attributes [file join $hooks $hook] -permissions 0755
+}
+mail $privat INBOX h1 "Hans <hans@example.org>" "Neu eins" "Leuchtturm"
+expect "Suche trotz Hook aktuell" [subjects [search::find $privat Leuchtturm]] {{Neu eins}}
+expect "Suche führt keine Hooks aus" [file exists $home/hooks.log] 0
+file delete $home/hooks.log
+# The run in the background, after a fetch
+namespace eval mainwindow {
+    variable status_kind ""
+    proc status {args} {}
+}
+search::update_index
+while {$search::running} {
+    vwait search::running
+}
+expect "Hintergrundlauf ohne Fehler" $search::last_error ""
+expect "Hintergrundlauf führt keine Hooks aus" [file exists $home/hooks.log] 0
+
 # Without an index the search says so instead of waiting
 file delete -force [toolconf::notmuch_db]
 expect "ohne Index eine Meldung" [catch {search::find $privat Kielregatta} message] 1

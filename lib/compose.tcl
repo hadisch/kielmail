@@ -425,6 +425,8 @@ proc compose::encrypt_changed {w} {
         set data($w,draft) ""
         set data($w,auto) 0
         set data($w,original) ""
+        # The text is now only in this window: closing it must ask
+        set data($w,saved) ""
     }
 }
 

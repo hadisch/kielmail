@@ -152,6 +152,23 @@ expect "  Ja: aus" $compose::data($w,encrypt) 0
 expect "  immer noch kein Entwurf" [files Drafts] {}
 compose::discard $w
 
+# --- "Encrypt" deletes the saved draft: the text is then only in the window ---
+set w [compose::open_window $id $values]
+$w.text insert 1.0 "Neu "
+compose::save_draft $w
+expect "Entwurf gespeichert" [llength [files Drafts]] 1
+$w.tb.encrypt invoke                     ;# deletes the draft (answer: yes)
+expect "  Verschlüsseln: Entwurf gelöscht" [files Drafts] {}
+set messages {}
+set answer no
+expect "  Schließen fragt nach" [compose::close_window $w] 0
+expect "  Frage" $messages [list "Diese Mail soll verschlüsselt werden und wird nicht als Entwurf gespeichert. Schließen und den Text verlieren?"]
+expect "  Fenster bleibt offen" [winfo exists $w] 1
+set answer yes
+if {[winfo exists $w]} {
+    compose::discard $w
+}
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]
