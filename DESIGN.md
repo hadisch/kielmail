@@ -1098,6 +1098,9 @@ Aufruf: Menü Konten → Konten bearbeiten …
   die Domain erkannt, ist der Anbieter vorgewählt. Sonst wählt man ihn
   von Hand (nötig z. B. bei united-domains, wo jeder Kunde seine eigene
   Domain hat) oder nimmt „Anderer“.
+- Erkannt wird erst, wenn die Adresse fertig ist (Feld verlassen), nicht beim
+  Tippen. Von Hand eingetragene Server überschreibt die Erkennung nicht, nur
+  die Auswahl in der Liste.
 - Unbekannte Domain und „Anderer“: Felder bleiben leer, Eingabe von Hand.
 - Vorbelegte Werte bleiben jederzeit änderbar.
 

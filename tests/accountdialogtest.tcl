@@ -575,6 +575,35 @@ foreach {port valid} {993 1 010 0 0993 0 65535 1 65536 0 0 0 "" 0 143a 0} {
     expect "Port \"$port\" gültig" [accounts::valid_port $port] $valid
 }
 
+# --- The provider is only recognized when the address is complete (KN3) ---
+# Type an address key by key, then leave the field
+proc type_address {text} {
+    set entry .accounts.f.nb.general.address
+    focus -force $entry
+    $entry delete 0 end
+    foreach char [split $text ""] {
+        $entry insert end $char
+        update
+    }
+    focus -force .accounts.f.nb.general.name
+    update
+}
+setup {}
+add Neu
+type_address info@web.design
+expect "info@web.design ist nicht WEB.DE" \
+    [list $accdlg::form(provider) $accdlg::form(imap_server)] {{} {}}
+type_address info@web.de
+expect "info@web.de schon" $accdlg::form(provider) web.de
+expect "  Benutzer folgt der Adresse" $accdlg::form(imap_user) info@web.de
+type_address info@example.org
+type_address info@posteo.de
+expect "anderer Anbieter: seine Server" $accdlg::form(imap_server) posteo.de
+set accdlg::form(imap_server) mein.server.example
+type_address info@web.de
+expect "eigener Server bleibt" $accdlg::form(imap_server) mein.server.example
+accdlg::cancel
+
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
 exit [expr {$failed ? 1 : 0}]

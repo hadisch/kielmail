@@ -20,6 +20,7 @@ namespace eval accdlg {
     variable current ""        ;# id of the account shown in the form
     variable loading 0         ;# 1 while the form is filled (see traces)
     variable old_address ""    ;# address before the last change
+    variable known_address ""  ;# address the provider was last looked up for
     variable copy {}           ;# the settings as changed in the dialog
     variable snapshot          ;# settings when the dialog was opened
     variable removed {}        ;# accounts to remove: {id delete_mail ...}
@@ -30,7 +31,9 @@ namespace eval accdlg {
     variable replaced {}       ;# passwords before saving: {entry password ...}
     variable signatures        ;# signatures(<id>) = signature text
     variable headers           ;# headers(<id>) = text of the own header lines
+    variable fetch_typed       ;# fetch_typed(<id>) = {automatic minutes}, as typed
     array set form {}
+    array set fetch_typed {}
     array set passwords {}
     array set cd_passwords {}
     array set signatures {}
@@ -141,6 +144,8 @@ proc accdlg::build_list {f} {
 # Right: the tabs with the settings of the selected account
 proc accdlg::build_tabs {nb} {
     ttk::notebook $nb
+    # A click on a tab does not always take the focus from the address
+    bind $nb <<NotebookTabChanged>> accdlg::recognize_provider
     tab_general  $nb.general
     tab_server   $nb.server
     tab_folders  $nb.folders
@@ -215,6 +220,7 @@ proc accdlg::tab_general {t} {
 
     # The user names follow the address (DESIGN.md, section 13)
     trace add variable ::accdlg::form(address) write accdlg::address_changed
+    bind $t.address <FocusOut> accdlg::recognize_provider
 }
 
 # Spinbox only usable with automatic fetching
@@ -304,12 +310,29 @@ proc accdlg::address_changed {args} {
         }
     }
     set old_address $form(address)
+}
 
-    # Known domain of another provider: choose it and fill in the servers
-    set id [providers::for_address $form(address)]
-    if {$id ne "" && $id ne $form(provider)} {
-        use_provider $id
+# The address is complete (its field was left, or another tab, account or
+# button was chosen). Known domain of another provider: choose it and fill
+# in the servers. Not while typing: "web.de" is also the start of
+# "web.design". Servers entered by hand stay.
+proc accdlg::recognize_provider {} {
+    variable form
+    variable known_address
+    if {![info exists form(address)] || $form(address) eq $known_address} {
+        return                           ;# nothing new
     }
+    set known_address $form(address)
+    set id [providers::for_address $form(address)]
+    if {$id eq "" || $id eq $form(provider)} {
+        return
+    }
+    foreach key {imap_server smtp_server} {
+        if {$form($key) ne "" && $form($key) ne [providers::get $form(provider) $key]} {
+            return                       ;# entered by hand
+        }
+    }
+    use_provider $id
 }
 
 # A provider was chosen in the list by hand
@@ -613,6 +636,7 @@ proc accdlg::load_form {id} {
         $text insert end [accounts::headers $id]
     }
     set old_address $form(address)
+    set ::accdlg::known_address $form(address)
     set current $id
     set loading 0
     fetch_changed
@@ -631,6 +655,7 @@ proc accdlg::store_form {id} {
     variable gpg_keys
     variable fetch_typed
 
+    recognize_provider                   ;# the cursor may still be in the address
     foreach key $fields {
         on_copy accounts::put $id $key [string trim $form($key)]
     }
