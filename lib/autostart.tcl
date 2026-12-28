@@ -38,12 +38,14 @@ proc autostart::read_file {} {
 
 # 1 if the file exists and the desktop has not switched it off.
 # XFCE writes "Hidden=true" into the file when the user switches the
-# entry off under "Session and Startup".
+# entry off under "Session and Startup", GNOME a key of its own.
 proc autostart::enabled {} {
     if {![file exists [file_path]]} {
         return 0
     }
-    return [expr {![regexp -line -nocase {^Hidden\s*=\s*true\s*$} [read_file]]}]
+    set text [read_file]
+    return [expr {![regexp -line -nocase {^Hidden\s*=\s*true\s*$} $text]
+        && ![regexp -line -nocase {^X-GNOME-Autostart-enabled\s*=\s*false\s*$} $text]}]
 }
 
 # 1 if KielMail runs from the Debian package (DESIGN.md, section 22)
@@ -122,7 +124,7 @@ proc autostart::set_enabled {on} {
 
 # Called once at start: if the repository has been moved, the command in
 # the file points to the old folder. Then the file is written anew,
-# without asking. A switched-off file (Hidden=true) stays as it is.
+# without asking. A switched-off file stays as it is.
 proc autostart::repair {} {
     if {![enabled] || [problem] ne ""} {
         return

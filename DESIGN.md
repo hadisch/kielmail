@@ -2029,9 +2029,9 @@ voraus (KISS). Zusätzlich gibt es ein Debian-Paket (siehe unten).
   Das verstehen XFCE, KDE, MATE, LXQt, Cinnamon und GNOME.
 - **Die Datei ist die Einstellung**, in `kielmail.conf` steht nichts
   dazu. Der Haken ist gesetzt, wenn die Datei da ist und nicht
-  `Hidden=true` enthält. So schreibt XFCE unter „Sitzung und
-  Startverhalten“ das Abschalten in die Datei; KielMail zeigt dann keinen
-  Haken. Wird der Haken wieder gesetzt, schreibt KielMail die Datei neu.
+  `Hidden=true` oder `X-GNOME-Autostart-enabled=false` enthält. So
+  schreiben XFCE („Sitzung und Startverhalten“) und GNOME das Abschalten in
+  die Datei; KielMail zeigt dann keinen Haken. Wird der Haken wieder gesetzt, schreibt KielMail die Datei neu.
 - **Befehl:** `Exec=<programm> --autostart`. Beim Debian-Paket ist das
   Programm `kielmail` (KielMail liegt in `/usr/share/kielmail`), sonst der
   Pfad zu `kielmail.tcl`, in Anführungszeichen, wenn er sie braucht.
@@ -2275,10 +2275,10 @@ Mailkontos an neue Vorstandsmitglieder).
 - [x] Suche: höchstens die neuesten 1.000 Treffer, mit Gesamtzahl (Abschnitt 20)
 - [x] Neues Konto findet lokale Mails eines entfernten Kontos vor: nachfragen (Abschnitt 13)
 - [ ] GNOME Shell mit Tray-Erweiterung: Klicks auf das Symbol ungeprüft, womöglich dasselbe Problem wie bei Cinnamon (Abschnitt 22)
-
-Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
-Programmieren auftauchen, werden hier ergänzt.
 - [ ] **Adressen mit Umlaut-Domain** (z. B. `info@müller.example`): KielMail nimmt sie
   weder im Kontendialog noch als Empfänger an. In der Form `xn--…` geht es. Soll
   KielMail umrechnen? Tcl 8.6 kann das nicht selbst, nötig wäre ein weiteres
   Werkzeug (`idn2`) oder nur ein Hinweis auf die Form `xn--…`. (REVIEW.md: KN11)
+
+Alle übrigen Punkte des Entwurfs sind entschieden. Neue Fragen, die beim
+Programmieren auftauchen, werden hier ergänzt.
