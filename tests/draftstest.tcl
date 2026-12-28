@@ -243,6 +243,24 @@ foreach {what text} [list \
         [lsearch -all -inline -regexp $raw {^(>|-- $)}] {}
 }
 
+# --- Unfinished recipients with umlauts ---
+foreach typed [list \
+    {Jörg, "Müller, Eva" <eva@example.org>, Bärbel} \
+    {"Müller, Eva", "Groß, Änne" <aenne@example.org>} \
+    {Jörg <jörg@example>, "Müller, Eva" <eva@example.org>} \
+    "[string repeat {Übergröße } 12]Ende, Hans <hans@example.org>" \
+] {
+    set text $typed
+    foreach round {1 2 3} {
+        set r [drafts::store [fields $privat Text to $text cc $text] ""]
+        set back [drafts::fields [lindex [drafts::find $r] 0] $privat Drafts]
+        set text [dict get $back to]
+        drafts::remove_now $r
+    }
+    expect "Empfänger nach drei Runden: [string range $typed 0 30]" $text $typed
+    expect "  Kopie auch" [dict get $back cc] $typed
+}
+
 # Clean up and report
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

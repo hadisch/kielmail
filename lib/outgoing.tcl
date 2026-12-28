@@ -348,9 +348,16 @@ proc outgoing::encode_recipients {text} {
     set result {}
     foreach entry [send::split_addresses [one_line $text]] {
         # Plain ASCII entries stay exactly as they were typed
-        if {[mime::is_ascii $entry]
-                || ![regexp {^(.*)<([^<>]*)>\s*$} $entry -> name address]} {
+        if {[mime::is_ascii $entry]} {
             lappend result $entry
+            continue
+        }
+        # Unfinished, only possible in a draft (no address yet, or one with
+        # an umlaut): encoded as a whole. mmime would encode it together
+        # with the entries after it, and opening the draft would mix them up.
+        if {![regexp {^(.*)<([^<>]*)>\s*$} $entry -> name address]
+                || ![mime::is_ascii $address]} {
+            lappend result [mime::encode_header $entry]
             continue
         }
         set name [string trim $name]
