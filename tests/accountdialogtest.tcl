@@ -49,6 +49,7 @@ namespace eval fetch {
 }
 namespace eval mainwindow { proc status {args} {} }
 namespace eval foldertree { proc fill {} {} }
+namespace eval convlist { proc plan_folder_selected {} {} }
 namespace eval carddav { proc sync_changed {} {} }
 # Messages are collected, every question gets the answer in ::answer
 proc tk_messageBox {args} {
@@ -326,6 +327,58 @@ set fetch_busy 1
 accdlg::save
 expect "Abruf läuft, Mails behalten: entfernen geht" [on_disk] {}
 expect "  Mails sind noch da" [has_mail eins] 1
+
+# --- The dialog works on a copy of its own (KH2) --------------------------------------------
+# Something else saves the settings while the dialog has unsaved changes
+setup {Eins a@example.org pw Zwei b@example.org pw}
+edit eins address neu@example.org
+edit zwei                                ;# takes over the form of the first
+add Drei address c@example.org password pw {*}$server
+edit eins
+expect "Dialog offen: Konten im Programm unverändert" \
+    [lmap id [accounts::ids] {accounts::get $id address}] {a@example.org b@example.org}
+settings::put general mode dark
+settings::save
+expect "  nichts Ungespeichertes in der Datei" [on_disk] {eins a@example.org zwei b@example.org}
+expect "  Liste zeigt die Änderungen" [.accounts.f.left.tv item eins -text] "Eins\nneu@example.org"
+accdlg::cancel
+expect "Abbrechen: Konten wie vorher" \
+    [lmap id [accounts::ids] {accounts::get $id address}] {a@example.org b@example.org}
+expect "  fremde Änderung bleibt" [settings::get general mode] dark
+
+# Save: the changes of the dialog and those made meanwhile, both count
+setup {Eins a@example.org pw Zwei b@example.org pw}
+edit eins sender_name Dieter
+settings::put general mode light
+accounts::put eins addresses_collected 1 ;# e.g. after the first fetch
+remove zwei
+accdlg::save
+settings::load
+expect "Speichern: Änderung im Dialog" [accounts::get eins sender_name] Dieter
+expect "  und die von außerhalb" \
+    [list [settings::get general mode] [accounts::get eins addresses_collected]] {light 1}
+expect "  entferntes Konto weg" [accounts::ids] eins
+
+# "Check connection" uses what is typed in the dialog, not what is saved.
+# The stand-in for mbsync keeps the configuration it gets.
+foreach {tool script} {
+    mbsync {cp "$2" "$HOME/seen"; echo INBOX; echo Sent}
+    msmtp  {exit 0}
+} {
+    set fd [open [file join $home bin $tool] w]
+    puts $fd "#!/bin/sh\n$script"
+    close $fd
+    file attributes [file join $home bin $tool] -permissions 0755
+}
+setup {Eins a@example.org pw}
+add Neu address n@example.org password pw imap_server neu.example.org smtp_server smtp.example.org
+accdlg::check_connection
+set fd [open $home/seen]
+expect "Verbindung prüfen: Werte aus dem Dialog" [regexp {Host neu.example.org} [read $fd]] 1
+close $fd
+expect "  Ordner vorgeschlagen" $accdlg::form(folder_sent) Sent
+expect "  Prüfeintrag wieder weg" [ring] {a@example.org pw}
+accdlg::cancel
 
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]

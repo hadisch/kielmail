@@ -28,7 +28,7 @@ proc accdlg::check_connection {} {
     if {$id eq ""} {
         return
     }
-    set address [accounts::get $id address]
+    set address [on_copy accounts::get $id address]
     set key check:$address
     set dir [check_dir]
 
@@ -36,13 +36,13 @@ proc accdlg::check_connection {} {
 
     # IMAP: list of folders; a local folder in the temporary directory
     toolconf::write_file $dir/mbsyncrc \
-        [toolconf::mbsync_account $id $key $dir/mail]
+        [on_copy toolconf::mbsync_account $id $key $dir/mail]
     file mkdir $dir/mail
     lassign [run_tool [list mbsync -c $dir/mbsyncrc --list $id]] imap_status imap_output
 
     # SMTP: server and encryption
     toolconf::write_file $dir/msmtprc \
-        "[toolconf::msmtp_defaults][toolconf::msmtp_account $id $key]"
+        "[toolconf::msmtp_defaults][on_copy toolconf::msmtp_account $id $key]"
     lassign [run_tool [list msmtp -C $dir/msmtprc -a $id --serverinfo]] smtp_status smtp_output
 
     check_cleanup $key $dir
@@ -67,7 +67,7 @@ proc accdlg::check_connection {} {
         lappend lines [mc "IMAP: the connection failed."]
         lappend details "IMAP (mbsync):\n[string trim $imap_output]"
         # Hint from the provider list, e.g. for GMX and WEB.DE
-        set provider [accounts::get $id provider]
+        set provider [on_copy accounts::get $id provider]
         if {[providers::get $provider imap_switch] eq "yes"} {
             lappend details [mc "With %s, IMAP must first be switched on in the settings of the mailbox." \
                 [providers::get $provider name]]
@@ -98,13 +98,13 @@ proc accdlg::send_test_mail {} {
     if {$id eq ""} {
         return
     }
-    set address [accounts::get $id address]
+    set address [on_copy accounts::get $id address]
     set key check:$address
     set dir [check_dir]
 
     busy_on [mc "Sending the test mail …"]
     toolconf::write_file $dir/msmtprc \
-        "[toolconf::msmtp_defaults][toolconf::msmtp_account $id $key]"
+        "[toolconf::msmtp_defaults][on_copy toolconf::msmtp_account $id $key]"
     # "--": everything after it is a recipient, never an option
     lassign [run_tool [list msmtp -C $dir/msmtprc -a $id -- $address] \
         [test_mail $id]] status output
@@ -123,9 +123,9 @@ proc accdlg::send_test_mail {} {
 
 # The test mail: plain text, the body in base64 (it may contain umlauts)
 proc accdlg::test_mail {id} {
-    set address [accounts::get $id address]
+    set address [on_copy accounts::get $id address]
     set body [mc "This is a test mail from KielMail. If you can read it, sending mail works."]
-    append mail "From: [mime::address [accounts::get $id sender_name] $address]\n"
+    append mail "From: [mime::address [on_copy accounts::get $id sender_name] $address]\n"
     append mail "To: $address\n"
     append mail "Subject: [mime::encode_header [mc "KielMail test mail"]]\n"
     append mail "Date: [mime::date]\n"
@@ -151,10 +151,10 @@ proc accdlg::check_prepare {} {
     }
     store_form $current
     set id $current
-    set problems [accounts::check $id]
+    set problems [on_copy accounts::check $id]
     if {[llength $problems] > 0} {
         tk_messageBox -parent $w -icon warning -title [mc "Check connection"] \
-            -message [mc "Please check the account \"%s\":" [accounts::get $id name]] \
+            -message [mc "Please check the account \"%s\":" [on_copy accounts::get $id name]] \
             -detail [join $problems \n]
         return ""
     }
@@ -168,7 +168,7 @@ proc accdlg::check_prepare {} {
             -message [mc "Please enter the password first (tab \"Server\")."]
         return ""
     }
-    if {![store_password check:[accounts::get $id address] $password]} {
+    if {![store_password check:[on_copy accounts::get $id address] $password]} {
         return ""
     }
     return $id

@@ -33,8 +33,8 @@ proc fetch::start {} {
 
 # Fetch all accounts (F5, menu, start)
 proc fetch::all {} {
-    # Not while "Edit accounts" is open: unsaved accounts are not in the
-    # mbsyncrc yet. They are fetched at the next tick after saving.
+    # Not while "Edit accounts" is open: saving there may have to delete or
+    # rename local folders, and must not do that while mbsync is at work.
     if {[accdlg::is_open]} {
         mainwindow::status [mc "Please close \"Edit accounts\" first."]
         return

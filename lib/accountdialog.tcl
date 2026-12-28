@@ -4,9 +4,10 @@
 # selected account in tabs, below the buttons.
 #
 # How editing works:
-# - When the dialog opens, a copy of all settings is made.
-# - Changes go directly into the settings in memory.
-# - "Cancel" puts the copy back, "Save" writes everything to disk.
+# - When the dialog opens, it makes its own copy of the settings. All
+#   changes go into this copy (accdlg::on_copy), so nothing unsaved gets
+#   into the file when another part of KielMail saves the settings.
+# - "Cancel" throws the copy away, "Save" takes over what was changed.
 # - Passwords, signatures, own header lines and removed accounts are only kept in the
 #   dialog and handled on "Save", because they live outside the
 #   settings file (keyring, signature and header files, mail folders).
@@ -19,6 +20,7 @@ namespace eval accdlg {
     variable current ""        ;# id of the account shown in the form
     variable loading 0         ;# 1 while the form is filled (see traces)
     variable old_address ""    ;# address before the last change
+    variable copy {}           ;# the settings as changed in the dialog
     variable snapshot          ;# settings when the dialog was opened
     variable removed {}        ;# accounts to remove: {id delete_mail ...}
     variable gpg_keys {}       ;# secret keys: {label fingerprint ...}
@@ -50,6 +52,7 @@ namespace eval accdlg {
 
 proc accdlg::show {} {
     variable w
+    variable copy
     variable snapshot
     variable removed
     variable current
@@ -58,6 +61,7 @@ proc accdlg::show {} {
         return
     }
     set snapshot [settings::snapshot]
+    set copy $snapshot
     set removed {}
     set current ""
     array unset ::accdlg::passwords
@@ -84,12 +88,30 @@ proc accdlg::show {} {
 
     fill_list
     # Show the first account, or an empty, disabled form
-    set first [lindex [accounts::ids] 0]
+    set first [lindex [on_copy accounts::ids] 0]
     if {$first ne ""} {
         $w.f.left.tv selection set $first
     } else {
         form_state disabled
     }
+}
+
+# Run one command on the dialog's copy of the settings, e.g.
+#   on_copy accounts::get $id address
+# The commands of accounts.tcl and toolconf.tcl work on the settings in
+# memory, so the copy takes their place for this one command. Only for
+# commands that return at once: nothing else may run in this moment.
+proc accdlg::on_copy {args} {
+    variable copy
+    set real [settings::snapshot]
+    settings::restore $copy
+    set failed [catch {{*}$args} result]
+    set copy [settings::snapshot]
+    settings::restore $real              ;# in any case, also after an error
+    if {$failed} {
+        error $result
+    }
+    return $result
 }
 
 # Left: list of accounts (name, below it the address) with + and -
@@ -439,7 +461,7 @@ proc accdlg::fill_list {} {
     variable removed
     set tv $w.f.left.tv
     $tv delete [$tv children {}]
-    foreach id [accounts::ids] {
+    foreach id [on_copy accounts::ids] {
         if {[dict exists $removed $id]} {
             continue
         }
@@ -455,7 +477,7 @@ proc accdlg::fill_list {} {
 
 # Two lines: account name, below it the address
 proc accdlg::list_text {id} {
-    return "[accounts::get $id name]\n[accounts::get $id address]"
+    return "[on_copy accounts::get $id name]\n[on_copy accounts::get $id address]"
 }
 
 # Another account was selected in the list
@@ -484,7 +506,7 @@ proc accdlg::add {} {
         store_form $current              ;# keep the changes of the old one
         set current ""
     }
-    set id [accounts::create $name]
+    set id [on_copy accounts::create $name]
     fill_list
     form_state normal
     $w.f.left.tv selection set $id
@@ -500,7 +522,7 @@ proc accdlg::remove {} {
     if {$current eq ""} {
         return
     }
-    set delete_mail [ask_remove [accounts::get $current name]]
+    set delete_mail [ask_remove [on_copy accounts::get $current name]]
     if {$delete_mail eq ""} {
         return                           ;# cancelled
     }
@@ -534,17 +556,17 @@ proc accdlg::load_form {id} {
 
     set loading 1
     foreach key $fields {
-        set form($key) [accounts::get $id $key]
+        set form($key) [on_copy accounts::get $id $key]
     }
     # Provider: its name, or "Other" if none was chosen
-    set form(provider) [accounts::get $id provider]
+    set form(provider) [on_copy accounts::get $id provider]
     if {$form(provider) ne ""} {
         set form(provider_label) [providers::get $form(provider) name]
     } else {
         set form(provider_label) [mc "Other"]
     }
     # 0 minutes means: fetch only by hand
-    set minutes [accounts::get $id fetch_minutes]
+    set minutes [on_copy accounts::get $id fetch_minutes]
     set form(fetch_auto) [expr {$minutes > 0}]
     set form(fetch_minutes) [expr {$minutes > 0 ? $minutes : 15}]
     # Passwords: only what was typed in this dialog; empty = keep
@@ -553,7 +575,7 @@ proc accdlg::load_form {id} {
     # GnuPG key: the label that belongs to the stored fingerprint
     set form(gpg_label) [mc "(none)"]
     foreach {label fpr} $gpg_keys {
-        if {$fpr eq [accounts::get $id gpg_key]} {
+        if {$fpr eq [on_copy accounts::get $id gpg_key]} {
             set form(gpg_label) $label
         }
     }
@@ -592,10 +614,10 @@ proc accdlg::store_form {id} {
     variable gpg_keys
 
     foreach key $fields {
-        accounts::put $id $key [string trim $form($key)]
+        on_copy accounts::put $id $key [string trim $form($key)]
     }
-    accounts::put $id provider $form(provider)
-    accounts::put $id fetch_minutes \
+    on_copy accounts::put $id provider $form(provider)
+    on_copy accounts::put $id fetch_minutes \
         [expr {$form(fetch_auto) ? [string trim $form(fetch_minutes)] : 0}]
     set passwords($id) $form(password)
     set cd_passwords($id) $form(carddav_password)
@@ -606,7 +628,7 @@ proc accdlg::store_form {id} {
             set fingerprint $fpr
         }
     }
-    accounts::put $id gpg_key $fingerprint
+    on_copy accounts::put $id gpg_key $fingerprint
     # end-1c: without the newline the text widget always adds at the end
     set signatures($id) [$w.f.nb.signature.text get 1.0 end-1c]
     set headers($id) [$w.f.nb.headers.text get 1.0 end-1c]
@@ -660,17 +682,15 @@ proc accdlg::set_state {widget state} {
 
 proc accdlg::cancel {} {
     variable w
-    variable snapshot
     variable busy
     if {$busy} {
         return                           ;# a check is running
     }
-    settings::restore $snapshot          ;# forget all changes
-    close_dialog
+    close_dialog                         ;# forget all changes
 }
 
-# Is the dialog open? While it is, the settings may hold accounts that
-# are not saved yet and so are missing in the mbsyncrc (fetch.tcl).
+# Is the dialog open? While it is, no fetch is started (fetch.tcl), because
+# saving may have to delete or rename local folders.
 proc accdlg::is_open {} {
     variable w
     return [winfo exists $w]
@@ -700,16 +720,16 @@ proc accdlg::save {} {
 
     # 1. Check all accounts that stay; stop at the first with problems
     set keep {}
-    foreach id [accounts::ids] {
+    foreach id [on_copy accounts::ids] {
         if {![dict exists $removed $id]} {
             lappend keep $id
         }
     }
     foreach id $keep {
-        set problems [accounts::check $id]
+        set problems [on_copy accounts::check $id]
         # Checked here and not in accounts::check: a bad address typed by
         # hand into the file must not stop the fetching of the account
-        lappend problems {*}[accounts::check_aliases [accounts::get $id aliases]]
+        lappend problems {*}[accounts::check_aliases [on_copy accounts::get $id aliases]]
         set new_pw [expr {[info exists passwords($id)] ? $passwords($id) : ""}]
         if {$new_pw eq "" && [old_password $id] eq ""} {
             lappend problems [mc "No password has been entered."]
@@ -727,7 +747,7 @@ proc accdlg::save {} {
                 $w.f.nb select $w.f.nb.headers
             }
             tk_messageBox -parent $w -icon warning -title [mc "Edit accounts"] \
-                -message [mc "Please check the account \"%s\":" [accounts::get $id name]] \
+                -message [mc "Please check the account \"%s\":" [on_copy accounts::get $id name]] \
                 -detail [join $problems \n]
             return
         }
@@ -741,7 +761,7 @@ proc accdlg::save {} {
             continue
         }
         set dir [accounts::old_maildir $id]
-        set answer [ask_mailbox [accounts::get $id name] $dir]
+        set answer [ask_mailbox [on_copy accounts::get $id name] $dir]
         if {$answer eq ""} {
             return                       ;# cancelled: go on editing
         }
@@ -762,7 +782,7 @@ proc accdlg::save {} {
         if {[fetch::busy $id]} {
             tk_messageBox -parent $w -icon info -title [mc "Edit accounts"] \
                 -message [mc "Mail is being fetched for this account right now. Please try again in a moment."] \
-                -detail [accounts::get $id name]
+                -detail [on_copy accounts::get $id name]
             return
         }
     }
@@ -783,6 +803,7 @@ proc accdlg::save {} {
     # 6. The settings file, without the removed accounts. If it cannot be
     # written, everything is put back and the dialog stays open.
     set before [settings::snapshot]
+    take_over $keep
     foreach id [dict keys $removed] {
         settings::remove_section "account $id"
     }
@@ -812,8 +833,24 @@ proc accdlg::save {} {
     accounts::forget_passwords [old_addresses]
 
     foldertree::fill                     ;# show the accounts in the main window
+    # The shown folder may be gone (account removed, another mailbox)
+    convlist::plan_folder_selected
     carddav::sync_changed                ;# new or removed CardDAV address
     close_dialog
+}
+
+# Take the changes of the dialog over into the settings. Only values that
+# differ from those at the opening: others may have been changed meanwhile
+# by another part of KielMail, e.g. after a fetch.
+proc accdlg::take_over {keep} {
+    variable copy
+    foreach id $keep {
+        dict for {key value} [dict get $copy "account $id"] {
+            if {$value ne [snapshot_get $id $key]} {
+                accounts::put $id $key $value
+            }
+        }
+    }
 }
 
 # --- Another mailbox (DESIGN.md, section 13) -----------------------------------------------
@@ -825,8 +862,8 @@ proc accdlg::mailbox_changed {id} {
     if {$server eq "" || [llength [folders::all $id]] == 0} {
         return 0                         ;# new, or never fetched
     }
-    return [expr {![string equal -nocase $server [accounts::get $id imap_server]]
-        || [snapshot_get $id imap_user] ne [accounts::get $id imap_user]}]
+    return [expr {![string equal -nocase $server [on_copy accounts::get $id imap_server]]
+        || [snapshot_get $id imap_user] ne [on_copy accounts::get $id imap_user]}]
 }
 
 # Rename the local folders. aside: {id new-path ...}. If one fails, those
@@ -865,19 +902,19 @@ proc accdlg::wanted_passwords {keep} {
     # First the mail passwords stored so far, then those typed in the dialog:
     # if two accounts have the same address, the new password counts
     foreach id $keep {
-        dict set wanted [accounts::get $id address] [old_password $id]
+        dict set wanted [on_copy accounts::get $id address] [old_password $id]
     }
     foreach id $keep {
         if {[info exists passwords($id)] && $passwords($id) ne ""} {
-            dict set wanted [accounts::get $id address] $passwords($id)
+            dict set wanted [on_copy accounts::get $id address] $passwords($id)
         }
     }
     # CardDAV: the one typed, the one stored before, or the mail password
     foreach id $keep {
-        if {[accounts::get $id carddav_url] eq ""} {
+        if {[on_copy accounts::get $id carddav_url] eq ""} {
             continue
         }
-        set address [accounts::get $id address]
+        set address [on_copy accounts::get $id address]
         set password [expr {[info exists cd_passwords($id)] ? $cd_passwords($id) : ""}]
         if {$password eq ""} {
             set password [keyring::lookup carddav:[snapshot_get $id address]]

@@ -1015,6 +1015,9 @@ Aufruf: Menü Konten → Konten bearbeiten …
 - Rechts die Einstellungen des gewählten Kontos in sieben Reitern
   (`ttk::notebook`).
 - Unten: „Verbindung prüfen“ links, „Abbrechen“ und „Speichern“ rechts.
+- Der Dialog arbeitet auf einer **eigenen Kopie** der Einstellungen. Bis zum
+  „Speichern“ sieht der Rest von KielMail nichts von den Änderungen, und sie
+  gelangen nicht in die Datei. „Speichern“ übernimmt nur geänderte Werte.
 
 ### Reiter
 
