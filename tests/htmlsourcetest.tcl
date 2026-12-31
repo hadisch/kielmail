@@ -1,6 +1,6 @@
 #!/usr/bin/env tclsh
-# KielMail - test of mails with HTML source in the text part, or with an
-# empty text part next to the HTML part
+# KielMail - test of mails with HTML source, style sheets or scripts in the
+# text part, or with an empty text part next to the HTML part
 # (DESIGN.md, section 5; message::use_html_part). Runs without a window.
 # Uses a temporary home folder, only addresses at example.org, sends nothing.
 # Usage: tclsh tests/htmlsourcetest.tcl
@@ -92,8 +92,9 @@ proc check {what content text note} {
     set card [cardview::content $file]
     expect "Karte" [dict get $card body] $text
     expect "  Hinweis" [dict get $card html_only] $note
-    # The preview has everything on one line
-    expect "  Vorschau" [threads::preview $file] [string trim [regsub -all {\s+} $text " "]]
+    # The preview has everything on one line, at most 200 characters
+    expect "  Vorschau" [threads::preview $file] \
+        [string range [string trim [regsub -all {\s+} $text " "]] 0 199]
     expect "  Antwort" [string match "*\n[reply::quote $text]\n" [dict get [reply::fields $file 0] body]] 1
     expect "  Weiterleiten" [string match "*\n\n$text\n" [dict get [forward::fields $file] body]] 1
     # A draft or template opened again shows the same
@@ -174,6 +175,69 @@ foreach {what text shown note} [list \
     expect "Hinweis" [dict get [cardview::content $file] html_only] $note
     expect "  Zitat" [message::own_text $file] $shown
 }
+
+# --- Style sheets and scripts in the text part ---
+# Some senders make the text part by only removing the tags from the HTML
+# part. The content of <style> and <script> then stays as text.
+set css "body { margin: 0; padding: 0 }
+/* Schrift für Überschriften */
+.titel > a { color: #336699; font-family: Arial, sans-serif }
+@media only screen and (max-width: 600px) {
+    .spalte { width: 100% !important }
+}"
+set js "window.daten = window.daten || {};
+function zaehlen(x) { window.daten.push(x); }"
+# An HTML page with this in its head
+proc page {head {body "<p>Schöne Grüße aus Köln</p>"}} {
+    return "<!DOCTYPE html>\n<html><head>$head</head>\n<body>$body</body></html>"
+}
+set gap "\n\n   \n\t\n\n"
+set css_page [page "<style type=\"text/css\">\n$css\n</style>"]
+set stripped "$gap$css$gap    Schöne Grüße aus Köln$gap"
+
+foreach {charset encoding} {
+    utf-8 8bit   utf-8 base64   utf-8 quoted-printable   iso-8859-1 quoted-printable
+} {
+    check "CSS im Textteil, $charset, $encoding" [group alternative \
+        [part text/plain $stripped $charset $encoding] \
+        [part text/html $css_page $charset $encoding]] $good 1
+}
+foreach {what text head} [list \
+    "Leerraum zusammengefasst" [regsub -all {\s+} $stripped " "]  "<style>$css</style>" \
+    "<STYLE> groß geschrieben" $stripped                          "<STYLE>$css</STYLE >" \
+    "zweiter <style>-Block"    $stripped "<style>i { top: 0 }</style><style>$css</style>" \
+    "nur eine Regel"           "p {margin:0}\n\nHallo"            "<style>p {margin:0}</style>" \
+    "Skript"                   "$js\n\nSchöne Grüße aus Köln"     "<script>$js</script>" \
+    "Skript ohne Klammern {}"  "var kunde = 4711;\n\nHallo"       "<script>var kunde = 4711;</script>" \
+] {
+    check "CSS/Skript im Textteil, $what" [group alternative [part text/plain $text] \
+        [part text/html [page $head]]] $good 1
+}
+check "CSS im Textteil, HTML in related" [group alternative [part text/plain $stripped] \
+    [group related [part text/html $css_page] [part image/png xx utf-8 base64 bild.png]]] $good 1
+
+# CSS that is there on purpose: the text part stays
+set example "Hallo Jürgen,\n\nso geht es:\n\n$css\n\nViele Grüße"
+check "CSS-Beispiel, reine Textmail" [part text/plain $example] $example 0
+check "CSS-Beispiel, HTML-Teil ohne <style>" [group alternative [part text/plain $example] \
+    [part text/html $html]] $example 0
+check "CSS-Beispiel, anderer <style>-Block" [group alternative [part text/plain $example] \
+    [part text/html [page "<style>p.MsoNormal { margin: 0cm }</style>"]]] $example 0
+# The HTML part has the same rules, but also shows them to the reader
+check "CSS-Beispiel, auch im HTML-Teil sichtbar" [group alternative [part text/plain $example] \
+    [part text/html [page "<style>$css</style>" \
+        "<p>so geht es:</p><pre>[string map {> &gt;} $css]</pre>"]]] $example 0
+check "CSS im Textteil, HTML-Teil ist leer" [group alternative [part text/plain $example] \
+    [part text/html [page "<style>$css</style>" ""]]] $example 0
+check "HTML-Teil mit <style>, Textteil in Ordnung" [group alternative \
+    [part text/plain "Hallo; {Jürgen}"] [part text/html $css_page]] "Hallo; {Jürgen}" 0
+
+# An attached style sheet says nothing about the text part
+set file [mail [group mixed [group alternative [part text/plain "Hallo Jürgen"] \
+    [part text/html $css_page]] [part text/plain $css utf-8 8bit stil.txt]]]
+puts "--- CSS-Datei als Anhang"
+expect "kein Hinweis" [dict get [cardview::content $file] html_only] 0
+expect "  Zitat" [message::own_text $file] "Hallo Jürgen"
 
 # --- Empty text part: only white space or invisible characters ---
 # The smallest mail of this kind, written out. The boundary comes from a
@@ -281,6 +345,10 @@ expect "  Zitat" [message::own_text "" 0 $bytes] $good
 set bytes [group alternative [part text/plain $mixed] [part text/html $mixed_html]]
 expect "Tabelle im Text: Karte" [message::plain_body $bytes] $mixed_good
 expect "  Zitat" [message::own_text "" 0 $bytes] $mixed_good
+set bytes [encoding convertto utf-8 [group alternative [part text/plain $stripped utf-8 base64] \
+    [part text/html $css_page utf-8 base64]]]
+expect "CSS im Textteil: Karte" [message::plain_body $bytes] $good
+expect "  Zitat" [message::own_text "" 0 $bytes] $good
 expect "leerer Textteil: Karte" [message::plain_body $newsletter] $good
 expect "  Zitat" [message::own_text "" 0 $newsletter] $good
 
@@ -325,6 +393,8 @@ check "ohne w3m, leerer Textteil" $newsletter "" 1
 # Partly readable text must not get lost
 check "ohne w3m, Tabelle im Text" [group alternative [part text/plain $mixed] \
     [part text/html $mixed_html]] $mixed 0
+check "ohne w3m, CSS im Text" [group alternative [part text/plain $example] \
+    [part text/html $css_page]] $example 0
 
 file delete -force $home
 puts [expr {$failed ? "$failed Fehler" : "Alle Tests bestanden"}]
