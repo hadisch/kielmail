@@ -14,7 +14,7 @@ the KISS principle as far as possible.
 
 Website: [kielmail.org](https://kielmail.org/)
 
-Current version: 0.21.1
+Current version: 0.21.2
 
 KielMail does not rebuild what already exists. It bundles proven tools under
 one interface: mbsync, msmtp, mblaze, secret-tool, notmuch, khard,
@@ -205,7 +205,7 @@ nach dem KISS-Prinzip.
 
 Website: [kielmail.org](https://kielmail.org/de/)
 
-Aktuelle Version: 0.21.1
+Aktuelle Version: 0.21.2
 
 KielMail baut nichts nach, was es schon gibt. Es bündelt bewährte Werkzeuge
 unter einer Oberfläche: mbsync, msmtp, mblaze, secret-tool, notmuch, khard,
