@@ -244,8 +244,8 @@ proc cardview::render {} {
 proc cardview::content {file} {
     variable cache
     if {![info exists cache($file)]} {
-        # as_html: the text part was HTML source by mistake, so the mail is
-        # treated like one that has only HTML (DESIGN.md, section 5)
+        # as_html: the text part was of no use (message::use_html_part), so
+        # the mail is treated like one that has only HTML (DESIGN.md, section 5)
         lassign [message::text $file] body as_html
         set cache($file) [dict create header [message::header $file] \
             body $body attachments [message::attachments $file] \

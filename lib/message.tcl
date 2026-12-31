@@ -194,16 +194,17 @@ proc message::plain_body {plain} {
 # (DESIGN.md, section 5). The mail must have both as versions of the same
 # text, and the text part is
 #   - empty: only white space and invisible characters, or
-#   - HTML source by mistake: a whole page, or tags in the text.
+#   - HTML source by mistake: a whole page, or tags, style sheets or
+#     scripts of the HTML part in the text.
 # text: what mshow printed, with the empty lines at the start.
-# For normal mails these are three comparisons, no program is started.
+# For normal mails these are a few comparisons, no program is started.
 proc message::use_html_part {text file {plain ""}} {
     variable prefer_html
     # Nothing to see in the first line of the text. (mshow prints one empty
     # line before it, where the header would end.) Only then the text part
     # can be empty, and it is worth a closer look: mshow also prints
     # attached text files, they must not count.
-    if {[starts_blank $text] && [has_html_version $file $plain]} {
+    if {[starts_blank $text] && [html_version $file $plain] ne ""} {
         set markers [markers_of [part_list $file $plain]]
         if {[is_blank [without_attachments [show $file $plain] $markers]]} {
             return 1
@@ -212,24 +213,104 @@ proc message::use_html_part {text file {plain ""}} {
     # The whole text is a page. \ufeff is the byte order mark some programs
     # write at the start.
     if {[regexp -nocase {^[\s\ufeff]*<(!doctype\s+html|html)\M} $text]} {
-        return [has_html_version $file $plain]
+        return [expr {[html_version $file $plain] ne ""}]
     }
     # HTML source somewhere in the text. This text is partly readable, so
     # without w3m it is better than nothing and stays.
-    if {![has_closing_tag $text] || ![syscheck::have w3m]
-            || ![has_html_version $file $plain]} {
+    # A text without a tag and without signs of CSS or a script needs no
+    # closer look.
+    if {(![has_closing_tag $text] && ![looks_like_code $text]) || ![syscheck::have w3m]} {
+        return 0
+    }
+    set number [html_version $file $plain]
+    if {$number eq ""} {
         return 0
     }
     # Compare both versions without attachments: a text file with HTML in it
     # says nothing about the mail
     set markers [markers_of [part_list $file $plain]]
-    if {![has_closing_tag [without_attachments [show $file $plain] $markers]]} {
+    set text [without_attachments [show $file $plain] $markers]
+    set has_tag [has_closing_tag $text]
+    set code [code_in $text [code_pieces [part_source $file $number $plain]]]
+    if {!$has_tag && [llength $code] == 0} {
         return 0
     }
+    # An empty HTML version must not replace the text
     set html [without_attachments [show $file $plain -A $prefer_html] $markers]
-    # A tag that is visible in the HTML version too is there on purpose
-    # (a mail about HTML). An empty version must not replace the text.
-    return [expr {[string trim $html] ne "" && ![has_closing_tag $html]}]
+    if {[string trim $html] eq ""} {
+        return 0
+    }
+    # What is visible in the HTML version too is there on purpose (a mail
+    # about HTML or CSS). Anything else got into the text by mistake.
+    if {$has_tag && ![has_closing_tag $html]} {
+        return 1
+    }
+    return [expr {[llength [code_in $html $code]] < [llength $code]}]
+}
+
+# 1 if a text could contain CSS or a script: a curly brace, or a line that
+# ends with ";". Only a quick check, so that normal mails (also with ";-)")
+# start no other program. \u007b is the opening brace: written as it is,
+# Tcl would count it as the start of a block.
+proc message::looks_like_code {text} {
+    return [regexp {\u007b|;\s*(\n|$)} $text]
+}
+
+# The content of all <style> and <script> blocks of an HTML page, squeezed
+# and cut into pieces at every closing brace (\u007d), so one piece is about
+# one CSS rule. A list.
+# "string first" instead of a regexp: with a large page a regexp that looks
+# for the next closing tag takes half a minute.
+proc message::code_pieces {html} {
+    set html [squeeze $html]
+    set lower [string tolower $html]     ;# tags can be written in any case
+    set pieces {}
+    foreach tag {style script} {
+        set end 0
+        while {[set start [string first <$tag $lower $end]] >= 0} {
+            # The block: from the end of the tag to the closing tag
+            set start [string first > $lower $start]
+            set end [string first </$tag $lower $start]
+            if {$start < 0 || $end < 0} {
+                break                    ;# never closed
+            }
+            set block [string range $html $start+1 $end-1]
+            foreach piece [split $block \u007d] {
+                # Something short could be in any text by chance
+                if {[string length $piece] >= 10} {
+                    lappend pieces $piece
+                }
+            }
+        }
+    }
+    return $pieces
+}
+
+# Those of the pieces (see code_pieces) that are in this text
+proc message::code_in {text pieces} {
+    set text [squeeze $text]
+    return [lmap piece $pieces {
+        if {[string first $piece $text] < 0} continue
+        set piece
+    }]
+}
+
+# A text without white space and without everything that is not ASCII. Then
+# line breaks and the charset make no difference when texts are compared.
+proc message::squeeze {text} {
+    return [regsub -all {[^!-~]+} $text ""]
+}
+
+# One part of a mail as it is, decoded (base64, quoted-printable) but not
+# converted from its charset. plain: the bytes of a decrypted mail.
+proc message::part_source {file number {plain ""}} {
+    if {$plain ne ""} {
+        return [mime::feed [list mshow -O - $number] $plain]
+    }
+    if {[catch {exec -ignorestderr mshow -O $file $number} source]} {
+        return ""
+    }
+    return $source
 }
 
 # 1 if a text has no visible character
@@ -251,41 +332,41 @@ proc message::has_closing_tag {text} {
     return [regexp -nocase {</(table|tr|td|th|div|span|font|p)\s*>} $text]
 }
 
-# 1 if the first text part is in a multipart/alternative group that also has
-# an HTML part, so that both are versions of the same text
-proc message::has_html_version {file {plain ""}} {
-    # The parts as a list of {depth type named}
+# The number of the HTML part that is another version of the first text part:
+# both are in the same multipart/alternative group. "" if there is none.
+proc message::html_version {file {plain ""}} {
+    # The parts as a list of {depth type named number}
     set parts {}
     foreach line [split [part_list $file $plain] \n] {
-        if {[regexp {^( +)[0-9]+: (\S+) size=[0-9]+(.*)$} $line -> indent type rest]} {
+        if {[regexp {^( +)([0-9]+): (\S+) size=[0-9]+(.*)$} $line -> indent number type rest]} {
             lappend parts [list [string length $indent] [string tolower $type] \
-                [regexp { name="} $rest]]
+                [regexp { name="} $rest] $number]
         }
     }
     # The text part, and going back from it the group it is in: the
     # first line that is less indented
     set start [lsearch -exact -index 1 $parts text/plain]
     if {$start < 0} {
-        return 0
+        return ""
     }
     set depth [lindex $parts $start 0]
     while {$start >= 0 && [lindex $parts $start 0] >= $depth} {
         incr start -1
     }
     if {$start < 0 || [lindex $parts $start 1] ne "multipart/alternative"} {
-        return 0
+        return ""
     }
     # Is there an HTML part in this group? With a name it is an attachment.
     foreach part [lrange $parts $start+1 end] {
-        lassign $part part_depth type named
+        lassign $part part_depth type named number
         if {$part_depth < $depth} {
             break                        ;# the group ends here
         }
         if {$type eq "text/html" && !$named} {
-            return 1
+            return $number
         }
     }
-    return 0
+    return ""
 }
 
 # The attachments of a decrypted mail, like message::attachments
@@ -355,7 +436,7 @@ proc message::own_text {file {keep_start 0} {plain ""}} {
     variable prefer_html
     set markers [markers_of [part_list $file $plain]]
     set text [without_attachments [show $file $plain] $markers]
-    # Text part empty or HTML source: take the HTML part, as in the card
+    # Text part of no use (empty, HTML source): take the HTML part, as in the card
     if {[use_html_part $text $file $plain]} {
         set text [without_attachments [show $file $plain -A $prefer_html] $markers]
     }

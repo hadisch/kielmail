@@ -302,7 +302,7 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
   HTML in den `text/plain`-Teil. Eine solche Mail wird wie eine reine
   HTML-Mail behandelt (Karte, Vorschau, Antworten, Weiterleiten; Hinweis
   mit den Browser-Links). Beide Bedingungen müssen erfüllt sein:
-  1. Der Textteil enthält HTML-Quellcode. Dafür gibt es zwei Regeln
+  1. Der Textteil enthält HTML-Quellcode. Dafür gibt es drei Regeln
      (Groß-/Kleinschreibung egal):
      - **Ganze Seite:** Der Text beginnt mit `<!DOCTYPE html` oder `<html`
        (Leerraum und BOM davor erlaubt).
@@ -314,20 +314,36 @@ Verworfen: ein Rahmen pro Karte in einem scrollbaren Canvas
        Textdateien im Anhang zählen auf beiden Seiten nicht. Ohne w3m oder
        bei leerem Ergebnis von w3m bleibt der Textteil ebenfalls stehen,
        damit der lesbare Text nicht verloren geht.
+     - **Stile und Skripte:** Der Text enthält Inhalt aus einem `<style>`-
+       oder `<script>`-Block des HTML-Teils, der im umgewandelten HTML-Teil
+       nicht sichtbar ist. Das passiert, wenn der Absender aus dem HTML-Teil
+       nur die Tags entfernt. Verglichen wird stückweise (bis zur nächsten
+       schließenden geschweiften Klammer, ab 10 Zeichen), ohne Leerraum und
+       ohne Zeichen außerhalb von ASCII. CSS-Code, der in keinem solchen
+       Block steht oder auch im HTML-Teil zu lesen ist, ist Absicht, und der
+       Textteil bleibt. Für Anhänge, ohne w3m und bei leerem Ergebnis von
+       w3m gilt dasselbe wie bei „Mittendrin“.
   2. Dieselbe `multipart/alternative`-Gruppe enthält einen
      `text/html`-Teil (auch in einem `multipart/related` darin). Ein Teil
      mit Dateinamen ist ein Anhang und zählt nicht. Ohne HTML-Teil bleibt
      der Quellcode stehen.
 
   Umsetzung (auch für leere Textteile): `message::use_html_part` prüft den
-  Text, den `mshow` ohnehin liefert. Nur wenn eine der Regeln dort zutrifft
-  oder die erste Zeile des Textes leer ist, liest KielMail die Liste
+  Text, den `mshow` ohnehin liefert. Nur wenn eine der Regeln dort zutrifft,
+  die erste Zeile des Textes leer ist oder der Text nach Code aussieht
+  (geschweifte Klammer oder Semikolon am Zeilenende), liest KielMail die Liste
   der Teile und ruft `mshow` noch einmal mit `-A text/html:…` auf
   (HTML-Teil bevorzugt).
   Für normale Mails läuft kein weiteres Programm. Entschlüsselte Mails
   gehen dabei wie immer nur durch Pipes; den Browser-Hinweis gibt es bei
   ihnen nicht, wie bei verschlüsselten reinen HTML-Mails.
-- Knopf **„Im Browser öffnen“** zeigt bei Bedarf das HTML-Original.
+- **Keine weiteren Erkennungsregeln** (entschieden 31.12.2026): Für kaputte
+  Textteile kommen künftig keine Regeln mehr dazu. Die drei Fälle oben
+  (leer, HTML-Quellcode, Stile und Skripte) bleiben die einzigen. Zeigt
+  KielMail einen anderen kaputten Textteil an, hilft „Im Browser öffnen“.
+- **„Im Browser öffnen“** zeigt bei Bedarf das HTML-Original. Hat eine Mail
+  einen HTML-Teil, ist der Eintrag immer verfügbar, auch wenn KielMail den
+  Textteil anzeigt (Ausnahmen: ohne xdg-open und bei verschlüsselten Mails).
 - Bilder von fremden Servern werden nie nachgeladen.
 
 ### Im Browser öffnen

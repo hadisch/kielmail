@@ -13,7 +13,7 @@ file mkdir $home
 set env(HOME) $home
 
 # The modules this test needs, in the same order as in kielmail.tcl
-foreach module {settings i18n keyring accounts syscheck toolconf mime folders message threads gpg cardview attach outgoing reply send forward folderops drafts templates} {
+foreach module {settings i18n keyring accounts syscheck toolconf mime folders message browser threads gpg cardview attach outgoing reply send forward folderops drafts templates} {
     source -encoding utf-8 [file join $root lib $module.tcl]
 }
 i18n::init [file join $root msgs] de
@@ -375,6 +375,19 @@ check "kleine Einrückung bleibt" [part text/html "<pre>a\n        b          c<
 set wide "Hallo\n[string repeat { } 160]Köln[string repeat { } 50]Kiel"
 check "Textmail mit vielen Leerzeichen" [part text/plain $wide] $wide 0
 
+# --- "Open in browser" depends only on the HTML part, not on the shown text ---
+puts "--- Im Browser öffnen"
+foreach {what content part} [list \
+    "Textteil wird angezeigt"   [group alternative [part text/plain Hallo] [part text/html $html]] 3 \
+    "HTML in related"           [group alternative [part text/plain Hallo] \
+        [group related [part text/html $html] [part image/png xx utf-8 base64 bild.png]]] 4 \
+    "Typ groß geschrieben"      [group alternative [part Text/Plain Hallo] [part Text/HTML $html]] 3 \
+    "Textteil ist kaputt"       [group alternative [part text/plain $stripped] [part text/html $css_page]] 3 \
+    "kein HTML-Teil"            [part text/plain Hallo] "" \
+] {
+    expect $what [browser::html_part [mail $content]] $part
+}
+
 # --- No additional programs for normal mails ---
 puts "--- Aufwand"
 set file [mail [group alternative [part text/plain "Hallo"] [part text/html $html]]]
@@ -383,6 +396,10 @@ trace add execution message::show enter {incr ::calls ;#}
 trace add execution message::part_list enter {incr ::calls ;#}
 message::text $file
 expect "normale Mail: nur ein mshow" $calls 1
+set file [mail [group alternative [part text/plain "Hallo ;-) Tee; Kaffee"] [part text/html $css_page]]]
+set calls 0
+message::text $file
+expect "auch mit Smiley und Semikolon" $calls 1
 
 # --- Without w3m: like a mail that has only HTML today ---
 puts "--- ohne w3m"
